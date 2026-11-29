@@ -1,25 +1,51 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
+type GeocodeBatch = {
+  error?: string
+  updated: number
+  remaining: number
+  batchSize: number
+  nextCursor: string | null
+}
+
 export function RegeocodeButton() {
+  const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState("")
 
   async function run() {
     setBusy(true)
     setMessage("")
+    let updated = 0
+    let remaining = 0
+    let afterId: string | null = null
+
     try {
-      const response = await fetch("/api/properties/geocode", { method: "POST" })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || "Unable to update locations")
-      setMessage(`${data.updated} location${data.updated === 1 ? "" : "s"} updated${data.remaining ? ` · ${data.remaining} still need an address match` : ""}`)
-      window.location.reload()
+      while (true) {
+        const response: Response = await fetch("/api/properties/geocode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ afterId }),
+        })
+        const data: GeocodeBatch = await response.json()
+        if (!response.ok) throw new Error(data.error || "Unable to update locations")
+
+        updated += data.updated
+        remaining = data.remaining
+        afterId = data.nextCursor
+        setMessage(`${updated} location${updated === 1 ? "" : "s"} updated · ${remaining} still need coordinates`)
+
+        if (!afterId || data.batchSize < 5) break
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to update locations")
     } finally {
+      router.refresh()
       setBusy(false)
     }
   }

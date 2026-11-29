@@ -9,7 +9,6 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { PropertyMap, type MapProperty } from "@/components/property-map"
 import { RegeocodeButton } from "@/components/regeocode-button"
-import { getDb, neonConfigured } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
 import { formatKenyaCurrency } from "@/lib/utils"
 
@@ -180,7 +179,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
             </div>
           </dl>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-pine" style={{ width: `${Math.min(100, coverage)}%` }} />
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, coverage)}%` }} />
           </div>
         </Panel>
       </div>
@@ -233,17 +232,15 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
 }
 
 async function countAll(): Promise<number> {
-  if (neonConfigured()) {
-    try {
-      const sql = getDb()
-      const rows = await sql`select count(*)::int as n from public.properties`
-      return rows[0]?.n ?? 0
-    } catch (err) {
-      // Neon is unreachable — fall back to Supabase rather than reporting 0.
-      console.warn("[properties map] neon count failed, falling back to supabase", err)
-    }
-  }
   const supa = await createClient()
-  const { count } = await supa.from("properties").select("*", { count: "exact", head: true })
+  const { count, error } = await supa
+    .from("properties")
+    .select("id", { count: "exact", head: true })
+
+  if (error) {
+    console.warn("[properties map] property count failed", error.message)
+    return 0
+  }
+
   return count ?? 0
 }

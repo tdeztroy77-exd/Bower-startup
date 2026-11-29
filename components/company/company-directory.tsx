@@ -192,7 +192,7 @@ export function CompanyDirectory({
                     setRole("")
                     setStatus("active")
                   }}
-                  className="mt-4 text-[13px] font-semibold text-pine hover:underline"
+                  className="mt-4 text-[13px] font-semibold text-primary hover:underline"
                 >
                   Clear filters
                 </button>
@@ -200,7 +200,7 @@ export function CompanyDirectory({
                 <button
                   type="button"
                   onClick={() => setInviteOpen(true)}
-                  className="mt-4 text-[13px] font-semibold text-pine hover:underline"
+                  className="mt-4 text-[13px] font-semibold text-primary hover:underline"
                 >
                   Invite a teammate
                 </button>

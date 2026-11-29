@@ -4,67 +4,50 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Bower — design tokens. "Nocturne".
+ * Bower — design tokens.
  *
- * Three brand colours and one canvas:
+ * The palette is built around one confident signal colour (forest green) on
+ * a near-white canvas, with cool mineral neutrals. Green is reserved for
+ * money-positive states, primary actions and the active navigation item;
+ * destructive red and amber are used sparingly so a screen full of panels
+ * still reads calmly. Every surface is white, every border is a hairline,
+ * and depth comes from a single soft shadow — not from heavy chrome.
  *
- *   PINE INK  #07231C   the structural colour. Dark surfaces, the band,
- *                        the footer, the hero panel — the anchor that
- *                        stops a cream workspace reading as generic.
- *   LIME      #D8F25C   the loud one. The primary action, the active
- *                        navigation marker, the focus ring, the number
- *                        that matters. Used sparingly, or it stops being
- *                        a signal.
- *   MINT      #1FC78A   the live one. Presence, "someone is here right
- *                        now", healthy states.
- *
- * The canvas stays warm cream (#F4F3EC) and the type stays editorial
- * (Fraunces for display, a neutral sans for the interface). That pairing
- * — warm paper, cool ink, one electric accent — is the whole identity.
- *
- * `primary` is LIME because it is the action colour and it is always
- * paired with `primary-foreground` (pine ink), which keeps the label
- * legible. `pine` is the brand colour for text, icons and outlines,
- * where lime would be unreadable.
+ * The rule that keeps this palette professional: the primary is DARK, so
+ * it can be an action, a link, a progress fill, a chart bar or a piece of
+ * type without any of them becoming unreadable. A light accent cannot do
+ * all five, which is why there is exactly one warm accent (clay) and it
+ * only ever appears as a mark, a wash or a highlight.
  */
 :root {
-  --background: #f4f3ec;
-  --foreground: #0b1210;
+  --background: #f7f4ec;
+  --foreground: #151b17;
 
   --card: #ffffff;
-  --card-foreground: #0b1210;
+  --card-foreground: #151b17;
 
   --popover: #ffffff;
-  --popover-foreground: #0b1210;
+  --popover-foreground: #151b17;
 
-  /* LIME — the action colour. Always paired with pine ink. */
-  --primary: #d8f25c;
-  --primary-foreground: #07231c;
-
-  /* PINE — the brand colour for text, icons, rules and outlines. */
-  --pine: #0e4a37;
-  --pine-foreground: #f1f8f4;
-
-  /* The loud accent, named for the places it is used as a surface
-     rather than as a text colour. */
-  --brand-lime: #d8f25c;
-  --brand-lime-soft: #edf6c2;
+  /* Bower forest: actions, links, fills, charts, money-positive states. */
+  --primary: #17624a;
+  --primary-foreground: #fdfbf5;
 
   /* Sage surface for icon tiles and selected states. */
-  --secondary: #e9ede4;
-  --secondary-foreground: #16382b;
+  --secondary: #e9f0e9;
+  --secondary-foreground: #1c4a39;
 
-  --muted: #edebe1;
-  --muted-foreground: #6b736c;
+  --muted: #efebe1;
+  --muted-foreground: #687069;
 
-  /* Lime wash for hovered icon tiles. */
-  --accent: #edf6c2;
-  --accent-foreground: #34430d;
+  /* Clay: the one warm accent, used sparingly. */
+  --accent: #f2e6d7;
+  --accent-foreground: #6d4327;
 
-  --destructive: #b3382e;
+  --destructive: #b0443b;
   --destructive-foreground: #ffffff;
 
-  --success: #17855c;
+  --success: #2c7a57;
   --success-foreground: #ffffff;
 
   --warning: #a86a1d;
@@ -73,87 +56,82 @@
   --info: #3f6e8c;
   --info-foreground: #ffffff;
 
-  /* Clay: the warm note in the wordmark's full stop. */
-  --clay: #c0874f;
+  --clay: #b5764a;
 
   /* Violet: the company-directory hue for admin/holiday chips. */
   --violet: #6d4ba3;
   --violet-foreground: #ffffff;
 
-  /* Brand ink — the deep structural surface. Pine, near-black, used
-     where a product needs an anchor: the company band, the invitation
-     email header, the footer. It is the one place the palette goes
-     dark, and it is what stops a warm cream workspace from reading as
-     a generic admin panel. */
-  --brand-ink: #07231c;
-  --brand-ink-soft: #0c3329;
-  --brand-ink-foreground: #ecf3f0;
-  --brand-ink-muted: #8fafa5;
+  /* Clay as a surface — the warm band on the public site. */
+  --brand-clay: #b5764a;
+  --brand-clay-soft: #f2e6d7;
 
-  /* MINT — the signal hue for live presence and activity states. */
-  --live: #1fc78a;
-  --live-foreground: #04231a;
+  /* Brand ink — the deep forest surface. The one place the palette goes
+     dark: the company band, the footer, the auth aside, the invitation
+     email header. It anchors a warm cream workspace. */
+  --brand-ink: #0e3b2c;
+  --brand-ink-soft: #144a37;
+  --brand-ink-foreground: #f1f6f2;
+  --brand-ink-muted: #a3c2b4;
+  /* Warm sand, for accents that sit on an ink surface. */
+  --brand-ink-accent: #e3b489;
 
-  --border: #e0dccc;
+  /* Live — the signal hue for presence and activity states. */
+  --live: #2c7a57;
+  --live-foreground: #ffffff;
+
+  --border: #e2dccf;
   --input: #ffffff;
-  --ring: #0e4a37;
+  --ring: #17624a;
 
-  --chart-1: #0e4a37;
-  --chart-2: #1fc78a;
-  --chart-3: #c0874f;
-  --chart-4: #6d4ba3;
-  --chart-5: #3f6e8c;
+  --chart-1: #17624a;
+  --chart-2: #d9a36a;
+  --chart-3: #7c9a8a;
+  --chart-4: #c08552;
+  --chart-5: #8b5e4a;
 
   --radius: 0.75rem;
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #46544c;
-  --sidebar-primary: #0e4a37;
-  --sidebar-primary-foreground: #f1f8f4;
-  --sidebar-accent: #edf6c2;
-  --sidebar-accent-foreground: #16382b;
-  --sidebar-border: #eae6da;
-  --sidebar-ring: #0e4a37;
+  --sidebar-foreground: #4e5a52;
+  --sidebar-primary: #17624a;
+  --sidebar-primary-foreground: #fdfbf5;
+  --sidebar-accent: #e9f0e9;
+  --sidebar-accent-foreground: #1c4a39;
+  --sidebar-border: #ece7db;
+  --sidebar-ring: #17624a;
 
-  --shadow-card: 0 1px 2px rgba(7, 35, 28, 0.05), 0 8px 24px -20px rgba(7, 35, 28, 0.26);
-  --shadow-lift: 0 2px 4px rgba(7, 35, 28, 0.06), 0 18px 40px -26px rgba(7, 35, 28, 0.4);
+  --shadow-card: 0 1px 2px rgba(28, 35, 29, 0.04), 0 8px 24px -20px rgba(28, 35, 29, 0.24);
+  --shadow-lift: 0 2px 4px rgba(28, 35, 29, 0.05), 0 18px 40px -28px rgba(28, 35, 29, 0.38);
 }
 
 .dark {
-  --background: #0c1310;
-  --foreground: #e8ede9;
+  --background: #101512;
+  --foreground: #edf1ea;
 
-  --card: #141c18;
-  --card-foreground: #e8ede9;
+  --card: #171d18;
+  --card-foreground: #edf1ea;
 
-  --popover: #141c18;
-  --popover-foreground: #e8ede9;
+  --popover: #171d18;
+  --popover-foreground: #edf1ea;
 
-  /* LIME reads even louder against pine ink. */
-  --primary: #d8f25c;
-  --primary-foreground: #07231c;
+  --primary: #7fc3a4;
+  --primary-foreground: #0b2a1e;
 
-  /* Light pine for text and icons on a dark canvas. */
-  --pine: #7fd3ac;
-  --pine-foreground: #04231a;
-
-  --brand-lime: #d8f25c;
-  --brand-lime-soft: #22301a;
-
-  --secondary: #1a2721;
+  --secondary: #1c2a22;
   --secondary-foreground: #cbe4d5;
 
-  --muted: #1a241e;
-  --muted-foreground: #9faba3;
+  --muted: #1c241e;
+  --muted-foreground: #a2aea5;
 
-  --accent: #22301a;
-  --accent-foreground: #dff08a;
+  --accent: #2a231b;
+  --accent-foreground: #ead7c0;
 
   --destructive: #e07a70;
   --destructive-foreground: #2a0b08;
 
-  --success: #3fc793;
-  --success-foreground: #04231a;
+  --success: #63c79b;
+  --success-foreground: #05231b;
 
   --warning: #e0b36a;
   --warning-foreground: #2a1d00;
@@ -166,35 +144,39 @@
   --violet: #b79ce0;
   --violet-foreground: #1b0f33;
 
-  --brand-ink: #050f0c;
-  --brand-ink-soft: #0a201a;
+  --brand-clay: #d9a36a;
+  --brand-clay-soft: #2a231b;
+
+  --brand-ink: #0a2820;
+  --brand-ink-soft: #11352a;
   --brand-ink-foreground: #eaf2ee;
-  --brand-ink-muted: #7f9d92;
+  --brand-ink-muted: #9dbdaf;
+  --brand-ink-accent: #e3b489;
 
-  --live: #34e0a1;
-  --live-foreground: #04231a;
+  --live: #63c79b;
+  --live-foreground: #05231b;
 
-  --border: #263029;
-  --input: #101814;
-  --ring: #d8f25c;
+  --border: #2a332c;
+  --input: #16201a;
+  --ring: #7fc3a4;
 
-  --chart-1: #7fd3ac;
-  --chart-2: #34e0a1;
-  --chart-3: #d9a36a;
-  --chart-4: #b79ce0;
-  --chart-5: #86aec7;
+  --chart-1: #7fc3a4;
+  --chart-2: #d9a36a;
+  --chart-3: #9db8ab;
+  --chart-4: #c08552;
+  --chart-5: #d99a82;
 
-  --sidebar: #101814;
-  --sidebar-foreground: #b6c6bd;
-  --sidebar-primary: #d8f25c;
-  --sidebar-primary-foreground: #07231c;
-  --sidebar-accent: #22301a;
-  --sidebar-accent-foreground: #dff08a;
-  --sidebar-border: #222c26;
-  --sidebar-ring: #d8f25c;
+  --sidebar: #131a15;
+  --sidebar-foreground: #b9c9c0;
+  --sidebar-primary: #7fc3a4;
+  --sidebar-primary-foreground: #0b2a1e;
+  --sidebar-accent: #1c2a22;
+  --sidebar-accent-foreground: #cbe4d5;
+  --sidebar-border: #243028;
+  --sidebar-ring: #7fc3a4;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-lift: 0 18px 40px -26px rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
 }
 
 @theme inline {
@@ -211,10 +193,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-pine: var(--pine);
-  --color-pine-foreground: var(--pine-foreground);
-  --color-brand-lime: var(--brand-lime);
-  --color-brand-lime-soft: var(--brand-lime-soft);
+  --color-brand-clay: var(--brand-clay);
+  --color-brand-clay-soft: var(--brand-clay-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -236,6 +216,7 @@
   --color-brand-ink-soft: var(--brand-ink-soft);
   --color-brand-ink-foreground: var(--brand-ink-foreground);
   --color-brand-ink-muted: var(--brand-ink-muted);
+  --color-brand-ink-accent: var(--brand-ink-accent);
   --color-live: var(--live);
   --color-live-foreground: var(--live-foreground);
   --color-border: var(--border);
@@ -339,10 +320,10 @@
   }
 
   /* Workspace surface: the off-white canvas behind dashboard cards, with
-     a pine warmth in the corner so the canvas is not a dead flat sheet. */
+     a forest warmth in the corner so the canvas is not a dead flat sheet. */
   .workspace-surface {
     background:
-      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--pine) 7%, transparent), transparent 60%),
+      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 60%),
       var(--background);
   }
 
@@ -440,43 +421,43 @@
     animation: shimmer 1.6s linear infinite;
   }
 
-  /* The company band: a deep pine surface with a light sweep across it.
+  /* The company band: a deep forest surface with a light sweep across it.
      Built from gradients rather than an image, so it is crisp at any
      resolution, weighs nothing, and re-tints itself in dark mode. */
   .brand-sweep {
     background:
-      radial-gradient(120% 140% at 10% 0%, color-mix(in srgb, var(--brand-lime) 22%, transparent) 0%, transparent 56%),
-      radial-gradient(90% 120% at 88% 16%, color-mix(in srgb, var(--live) 26%, transparent) 0%, transparent 62%),
+      radial-gradient(120% 140% at 10% 0%, color-mix(in srgb, var(--live) 30%, transparent) 0%, transparent 56%),
+      radial-gradient(90% 120% at 88% 16%, color-mix(in srgb, var(--brand-ink-accent) 16%, transparent) 0%, transparent 62%),
       linear-gradient(135deg, var(--brand-ink) 0%, var(--brand-ink-soft) 58%, var(--brand-ink) 100%);
   }
 
-  /* A lime band: the loudest surface in the system. One per page. */
-  .band-lime {
+  /* The clay band — the warm surface on the public site. One per page. */
+  .band-clay {
     background:
-      radial-gradient(70rem 34rem at 82% 12%, color-mix(in srgb, #ffffff 42%, transparent) 0%, transparent 62%),
-      radial-gradient(50rem 28rem at 8% 92%, color-mix(in srgb, var(--live) 26%, transparent) 0%, transparent 58%),
-      linear-gradient(135deg, #e6f87f 0%, var(--brand-lime) 46%, #c9e63f 100%);
+      radial-gradient(70rem 34rem at 84% 10%, color-mix(in srgb, #ffffff 46%, transparent) 0%, transparent 62%),
+      radial-gradient(50rem 28rem at 4% 94%, color-mix(in srgb, var(--brand-clay) 20%, transparent) 0%, transparent 58%),
+      linear-gradient(135deg, #f7eee2 0%, #f0e2cf 52%, #e8d7c1 100%);
     color: var(--brand-ink);
   }
 
-  /* A mint band — the cooler sibling, used where the section is about
+  /* The sage band — the cool sibling, used where the section is about
      something arriving rather than about money. */
-  .band-mint {
+  .band-sage {
     background:
-      radial-gradient(64rem 30rem at 12% 8%, color-mix(in srgb, #ffffff 34%, transparent) 0%, transparent 60%),
-      linear-gradient(135deg, #d8f6e8 0%, #b9ecd6 52%, #a3e3ca 100%);
-    color: #06301f;
+      radial-gradient(64rem 30rem at 12% 6%, color-mix(in srgb, #ffffff 40%, transparent) 0%, transparent 60%),
+      linear-gradient(135deg, #ecf2ec 0%, #dfe9df 52%, #d0ded1 100%);
+    color: var(--brand-ink);
   }
 
-  /* The marker swipe: a lime highlighter behind one word of a headline.
+  /* The marker swipe: a clay highlighter behind one word of a headline.
      It is the one piece of pure decoration in the system, and it is
      allowed exactly one use per page — on the word that matters. */
-  .marker-lime {
+  .marker-clay {
     background-image: linear-gradient(
       to top,
-      color-mix(in srgb, var(--brand-lime) 85%, transparent) 0%,
-      color-mix(in srgb, var(--brand-lime) 85%, transparent) 30%,
-      transparent 30%
+      color-mix(in srgb, var(--brand-clay) 30%, transparent) 0%,
+      color-mix(in srgb, var(--brand-clay) 30%, transparent) 32%,
+      transparent 32%
     );
     background-repeat: no-repeat;
     padding-inline: 0.06em;
@@ -498,31 +479,30 @@
   }
 
   /* The ambient colour field. The public site is warm cream by default;
-     this is the wash of saturated colour behind the hero so the first
-     screen reads as alive rather than as a static poster. The stops are
-     positioned so the blooms land inside the first screen rather than
-     above it. */
+     this is a restrained wash of colour behind the hero so the first
+     screen is not a flat sheet. It stays inside the brand palette —
+     forest, clay, live green — and never fights the type. */
   .field-color {
     background:
-      radial-gradient(30rem 20rem at 82% 20%, color-mix(in srgb, var(--brand-lime) 52%, transparent) 0%, transparent 64%),
-      radial-gradient(26rem 18rem at 68% 66%, color-mix(in srgb, var(--live) 26%, transparent) 0%, transparent 60%),
-      radial-gradient(24rem 16rem at 4% 26%, color-mix(in srgb, var(--clay) 16%, transparent) 0%, transparent 56%);
+      radial-gradient(30rem 20rem at 84% 16%, color-mix(in srgb, var(--primary) 15%, transparent) 0%, transparent 64%),
+      radial-gradient(26rem 18rem at 70% 70%, color-mix(in srgb, var(--clay) 14%, transparent) 0%, transparent 60%),
+      radial-gradient(24rem 16rem at 4% 22%, color-mix(in srgb, var(--live) 10%, transparent) 0%, transparent 56%);
   }
 
-  /* The primary action: lime with a light source at the top left, so it
-     reads as a physical button rather than a flat block of colour. */
+  /* The primary action: forest green with a light source at the top left,
+     so it reads as a physical button rather than a flat block of colour. */
   .btn-sheen {
     background-image:
-      radial-gradient(120% 140% at 10% -12%, color-mix(in srgb, #ffffff 46%, transparent) 0%, transparent 54%),
-      linear-gradient(180deg, #e4f97e 0%, var(--brand-lime) 58%, #c3dd3c 100%);
+      radial-gradient(120% 140% at 10% -12%, color-mix(in srgb, #ffffff 24%, transparent) 0%, transparent 54%),
+      linear-gradient(180deg, #1d7357 0%, var(--primary) 58%, #12513d 100%);
   }
 
   /* Colour that reads as a light source rather than a border. */
   .shadow-glow {
-    box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--brand-lime) 72%, transparent);
+    box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--primary) 44%, transparent);
   }
   .shadow-glow-strong {
-    box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--brand-lime) 84%, transparent);
+    box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--primary) 58%, transparent);
   }
 
   .shadow-card {
@@ -539,6 +519,19 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+
+  /* Vertical column rules, the way a printed ledger or a balance sheet is
+     ruled. Used on the hero ledger and the pricing table. */
+  .rule-columns {
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(100% / 5 - 1px),
+      color-mix(in srgb, var(--border) 70%, transparent) calc(100% / 5 - 1px),
+      color-mix(in srgb, var(--border) 70%, transparent) calc(100% / 5)
+    );
   }
 
   .animate-rise {
@@ -642,6 +635,9 @@
   }
 }
 
+/* The rent ticker runs left to right at a constant pace. The track holds
+   two identical copies of the row list, so the loop is seamless. */
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -654,15 +650,284 @@
 }
 
 /* ------------------------------------------------------------------
- * Bower marketing voice
- * The workspace stays sans and compact; the public site gets a display
- * serif so the brand reads editorial rather than "dashboard".
+ * The public site
+ *
+ * The workspace is a calm cream product. The public site is the front
+ * door — a different room of the same building, with its own palette:
+ *
+ *   INK    #071F32   the canvas everything sits on
+ *   PANEL  #E4ECF1   the light panels that float on it
+ *   MINT   #34F5C5   the one action colour
+ *
+ * Satoshi (self-hosted from Fontshare) carries the whole site. A single
+ * geometric sans at large sizes is what makes the page read as a
+ * company that has been around for years rather than one that launched
+ * last week.
  * ------------------------------------------------------------------ */
+.bower-marketing {
+  --m-ink: #071f32;
+  --m-ink-soft: #0b2a41;
+  --m-ink-deep: #051827;
+  --m-line: rgba(255, 255, 255, 0.09);
+  --m-line-strong: rgba(255, 255, 255, 0.16);
+  --m-panel: #e4ecf1;
+  --m-panel-2: #d5e1ea;
+  --m-panel-ink: #0a1c2b;
+  --m-panel-muted: #4d667a;
+  --m-accent: #34f5c5;
+  --m-accent-ink: #042a21;
+  --m-accent-soft: rgba(52, 245, 197, 0.13);
+
+  /* ---------------------------------------------------------------
+     The theme tokens, re-pointed at the navy system.
+
+     The public site is not a reskin of the workspace — it is a
+     different room. Every interior page is written against the theme
+     tokens (text-foreground, bg-card, border-border, text-muted-foreground),
+     so rather than rewriting nineteen pages, the tokens themselves are
+     re-pointed inside .bower-marketing. Because @theme inline maps the
+     utilities straight onto these variables, every one of those pages
+     comes with it.
+
+     The one thing that must NOT be re-pointed is the product itself:
+     the dashboard previews on this site are windows into the cream
+     workspace, so they re-declare the product tokens under
+     .bower-product below.
+     --------------------------------------------------------------- */
+  --background: #071f32;
+  --foreground: #ffffff;
+
+  --card: #0b2a41;
+  --card-foreground: #ffffff;
+
+  --popover: #0b2a41;
+  --popover-foreground: #ffffff;
+
+  --primary: #34f5c5;
+  --primary-foreground: #042a21;
+
+  --secondary: #123049;
+  --secondary-foreground: #d3e5f0;
+
+  --muted: #102a41;
+  --muted-foreground: #9fb8c9;
+
+  --accent: #14344f;
+  --accent-foreground: #d9e8f2;
+
+  --destructive: #e0776c;
+  --destructive-foreground: #2a0a07;
+
+  --success: #5fd6a8;
+  --success-foreground: #042a21;
+
+  --warning: #e0b25c;
+  --warning-foreground: #2a1d04;
+
+  --info: #8fbadd;
+  --info-foreground: #06161f;
+
+  --border: rgba(255, 255, 255, 0.13);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #34f5c5;
+
+  background-color: var(--m-ink);
+  color: #ffffff;
+  font-family: var(--font-bower-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/*
+ * A window into the product.
+ *
+ * The dashboard and company previews on the public site are screenshots of
+ * the real workspace, so they keep the workspace palette — cream canvas,
+ * forest green, clay — whatever the page around them is doing. Without
+ * this they would inherit the navy tokens above and stop looking like the
+ * product they are showing.
+ */
+.bower-marketing .bower-product {
+  --background: #f7f4ec;
+  --foreground: #151b17;
+
+  --card: #ffffff;
+  --card-foreground: #151b17;
+
+  --popover: #ffffff;
+  --popover-foreground: #151b17;
+
+  --primary: #17624a;
+  --primary-foreground: #fdfbf5;
+
+  --secondary: #e9f0e9;
+  --secondary-foreground: #1c4a39;
+
+  --muted: #efebe1;
+  --muted-foreground: #687069;
+
+  --accent: #f2e6d7;
+  --accent-foreground: #6d4327;
+
+  --destructive: #b0443b;
+  --destructive-foreground: #ffffff;
+
+  --success: #2c7a57;
+  --success-foreground: #ffffff;
+
+  --warning: #a86a1d;
+  --warning-foreground: #ffffff;
+
+  --info: #3f6e8c;
+  --info-foreground: #ffffff;
+
+  --border: #e2dccf;
+  --input: #ffffff;
+  --ring: #17624a;
+}
+
 .bower-marketing h1,
-.bower-marketing h2 {
-  font-family: var(--font-display);
+.bower-marketing h2,
+.bower-marketing h3 {
+  font-family: var(--font-bower-sans), ui-sans-serif, system-ui, sans-serif;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
+}
+
+/* The announcement bar: the only fully saturated band on the site. */
+.m-banner {
+  background: var(--m-accent);
+  color: var(--m-accent-ink);
+}
+
+/* The floating navigation — a pill, not a bar. It sits on the canvas
+   rather than being part of it. */
+.m-nav {
+  background: rgba(10, 32, 51, 0.72);
+  border: 1px solid var(--m-line-strong);
+  border-radius: 999px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* A light panel floating on the navy. */
+.m-panel {
+  background: var(--m-panel);
+  color: var(--m-panel-ink);
+  border-radius: 20px;
+}
+
+/* A card on the navy: a border and a radius, never a shadow. */
+.m-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--m-line);
+  border-radius: 20px;
+}
+
+.m-card-hover {
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-card-hover:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--m-line-strong);
+}
+
+/* The action: mint, fully rounded, never squared off. */
+.m-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--m-accent);
+  color: var(--m-accent-ink);
+  font-weight: 700;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -14px rgba(52, 245, 197, 0.6);
+}
+
+/* The outline action. */
+.m-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--m-line-strong);
+  color: #ffffff;
+  font-weight: 700;
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-cta-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Hairline rules on the navy. */
+.m-rule {
+  border-color: var(--m-line);
+}
+
+/* The quiet body colour on the navy. */
+.m-muted {
+  color: rgba(228, 236, 241, 0.66);
+}
+
+/* A very soft mint bloom behind the hero product. */
+.m-bloom {
+  background: radial-gradient(
+    60rem 40rem at 70% 18%,
+    rgba(52, 245, 197, 0.16) 0%,
+    transparent 62%
+  );
+}
+
+/* The gutter a full-bleed track uses so its first and last cards line up
+   with the text grid, while the cards in between run off the edges of the
+   screen. It mirrors .container-x exactly — same max width, same padding —
+   so a bleeding track and the copy beside it never disagree. */
+.m-bleed {
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) {
+  .m-bleed {
+    padding-inline: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .m-bleed {
+    padding-inline: max(2rem, calc((100vw - 1180px) / 2 + 2rem));
+  }
+}
+
+/* A horizontal track with no scrollbar drawn on it. The scroll still works,
+   the arrow buttons and dots drive it. */
+.m-scroll-x {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.m-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* The full-width light sheet that rises out of the navy. A rounded top
+   edge is what makes it read as a sheet coming up over the page rather
+   than as another block of white. */
+.m-sheet {
+  background: #ffffff;
+  color: var(--m-panel-ink);
+  border-radius: 28px 28px 0 0;
+}
+
+/* The closing band — white, and deliberately not the blue-grey of the
+   trust panel, so the page has two distinct light moments. */
+.m-band-light {
+  background: #ffffff;
+  color: var(--m-panel-ink);
 }
 
 @keyframes bower-rise {

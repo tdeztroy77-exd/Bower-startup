@@ -44,7 +44,7 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring">
         <Avatar className="size-8">
-          <AvatarFallback className="bg-secondary text-[11px] font-semibold text-pine">
+          <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
             {initials(name, email)}
           </AvatarFallback>
         </Avatar>

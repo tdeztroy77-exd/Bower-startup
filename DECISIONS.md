@@ -682,3 +682,287 @@ backed by `next-themes`, with the dark theme re-tuned rather than
 inverted.
 
 **The rule:** the theme changes the canvas. The brand does not change.
+
+---
+
+# Pass four — the palette revert and the structural rebuild
+
+## D31 — The lime/pine palette is reverted; forest and clay return
+
+The "Nocturne" palette (D29, D30) was chosen deliberately and built
+mechanically, and it was still wrong. Two reasons, and the second is the
+one that matters:
+
+1. **A light accent cannot do five jobs.** Lime was the action colour,
+   so it could not also be a link, a progress fill, a chart bar and a
+   piece of type. The "lime rule" in D29 exists only because that
+   constraint is expensive — every lime usage that was not a button had
+   to be re-routed to pine, and the dashboard ended up with a progress
+   bar, a collection rate and a chart in three different greens.
+2. **It changed nothing structural.** The dashboard was still twelve
+   boxes. Recolouring a card buffet does not make it a console, and
+   shipping a palette that reads as a template is worse than shipping a
+   plain one that reads as a product.
+
+**Decision:** revert to the original palette — forest `#17624A` as
+`--primary`, clay `#B5764A` as the single warm accent, cream `#F7F4EC`
+as the canvas. The deep-forest `--brand-ink` surface is kept (it is
+structure, not colour) and the lime band becomes a clay band, the mint
+band becomes a sage band.
+
+**How:** the same mechanical transform, run in reverse. 187 `text-pine`
+→ `text-primary`, 56 `border-pine` → `border-primary`, the `brand-lime`
+token renamed to `brand-clay`, `band-lime` → `band-clay`, `band-mint` →
+`band-sage`, `marker-lime` → `marker-clay`. 98 files. The `--pine` and
+`--brand-lime` tokens were removed entirely so neither can creep back.
+
+**The rule that replaces the lime rule:** the primary is dark, so it can
+be an action, a link, a progress fill, a chart bar and type at the same
+time. One accent, no exceptions, no workarounds.
+
+---
+
+## D32 — The dashboard is three surfaces, not twelve
+
+The dashboard opened with four stat cards, a second row of four
+attention tiles, a third row of four portfolio tiles, two donut charts
+and three more panels. Every object had the same weight, so the page
+could not say what to do first.
+
+**Decision:** rebuild it as an operating console with three surfaces.
+
+- **The pulse** — one ruled strip of six numbers (`pulse-strip.tsx`).
+  Read across, not down.
+- **The queue** — the work that is waiting, one dense `h-14` row each,
+  ordered by what it costs to leave it, with a severity rail on the
+  leading edge (`work-queue.tsx`). Each row is one button.
+- **The rail** — portfolio health, service priority and activity: the
+  context around the work (`portfolio-rail.tsx`).
+
+**Three things that came out of it:**
+
+- The lease feed moved *into* the queue, so a row can name a person
+  ("Grace Njeri — Westlands Annex, 21 days") instead of counting them.
+- Recharts is no longer imported by the dashboard. The six-month history
+  is a pair of 14px bars per month; the full chart stays in Reports,
+  where exploration is the point. A dashboard is a decision surface.
+- The occupancy donut and the expense donut were removed. One ring
+  (occupancy, the ratio a landlord checks first) and a horizontal
+  priority bar replaced them.
+
+**The rule:** if a panel does not answer a question the person arrived
+with, it does not go on the dashboard.
+
+---
+
+## D33 — The public site opens with the ledger
+
+The hero was a framed screenshot of the product. A screenshot has to be
+trusted, and it looks like every other SaaS hero.
+
+**Decision:** open with the **rent ledger** — a real HTML table of
+property, tenant, amount due, amount paid and status
+(`components/marketing/rent-ledger.tsx`). It is the most characteristic
+thing about running a portfolio, it is the product's actual subject, and
+a row that says "KSh 20,000 of 52,000" argues for itself.
+
+**Two supporting changes:**
+
+- The three equal feature cards became a **day in the life** — four
+  moments along a spine (`day-spine.tsx`). The order a landlord works
+  in is the information; a row of three cards says nothing about order.
+- The eight-cell catalogue grid became a **hairline index** — two columns
+  of ruled rows. A table of contents, not a wall of tiles.
+
+The marketing product preview was rewritten to mirror the new dashboard
+architecture, so the page shows the real thing rather than a picture of
+an older thing.
+
+---
+
+## D34 — No accent picker, still
+
+Unchanged from D30 and now doubly justified: the palette is the brand,
+and the theme switch (Light / Dark / System) already covers the one
+variable a user legitimately wants to change.
+
+---
+
+# Pass five — the landing page, rebuilt as an editorial document
+
+## D35 — The marketing site was still a template
+
+Pass four fixed the dashboard and reorganised the landing page's content.
+The page was still the same **arrangement**: a centred headline, two
+buttons, a centred proof row, then a stack of "heading + paragraph +
+screenshot on one side" sections that alternated left and right, six
+times, inside one centred container.
+
+Researching what actually ships in 2026 (v0.dev, Linear, Attio, Vercel,
+Raycast, Ramp, Resend, Cursor — captured live to `/workspace/refs3/`)
+turned up a consistent set of structural moves, and none of them were in
+that page:
+
+| Reference | What it does |
+|---|---|
+| **Linear** | Headline **left-aligned**, product **full-bleed and cropped by the fold**. No centred anything. |
+| **Vercel** | Three-column asymmetric hero: headline left, mark centre, three short lines right. Enormous whitespace. |
+| **Attio** | Product framed but **cut by the fold**, so the screen ends mid-document. |
+| **v0.dev** | The product *is* the hero — the first thing on the page is the thing you would use. |
+| **Ramp** | Bento with size as hierarchy, uniform gutters. |
+| **Anthropic / Notion / PostHog** | The editorial counter-programming camp: cream, serif, whitespace. |
+
+The conclusion: **the centred hero with a framed screenshot is the thing
+that has to go.** Not the colours, not the copy — the arrangement.
+
+## D36 — The hero is a ledger that runs off the screen
+
+The hero is now an editorial grid:
+
+- The headline sits in the **left five columns**, left-aligned, aligned
+  to the navigation's own container edge (a rule + label above it, not a
+  pill).
+- The **rent ledger** occupies the right seven columns and **bleeds off
+  the right edge of the screen** — the `status` column is cut by the
+  viewport, so the first screen ends mid-statement.
+- The hero is exactly **one screen tall** (`100svh - 6.5rem`), so the
+  ledger is always cut by the fold, at every viewport height.
+
+The ledger is a real `<table>` with sixteen rows. A product screenshot has
+to be trusted; a row that says "KSh 20,000 of 52,000" argues for itself.
+
+`.bleed-right` is the utility that makes this work: it pulls a grid
+column past the container's content edge by exactly the distance to the
+viewport edge, so the element ends flush with the screen.
+
+## D37 — Three new editorial devices
+
+`components/marketing/editorial.tsx`:
+
+- **`LedgerTicker`** — a full-bleed row of real rent rows that scrolls
+  edge to edge. It is the only ambient motion on the site and every item
+  in it is information. Two identical copies of the row list, so the
+  loop is seamless.
+- **`Manifesto`** — one enormous line in the display serif on the ink
+  surface, with a narrow column of three facts beside it. The page needs
+  somewhere to make a claim it has already earned, and it needs to be a
+  *different shape* from the sections around it.
+- **`RuledMatrix`** — a hairline grid of capabilities that runs to the
+  edges of the screen, uniform rules, no floating cards.
+- Plus **`PriceTable`** and **`RuledFaq`**, both edge-to-edge ruled
+  documents. The pricing page stopped being a pricing card and became a
+  spec sheet.
+
+## D38 — What was removed
+
+- The centred hero. The pill eyebrow. The centred proof row.
+- The alternating 50/50 split-with-screenshot, which appeared six times.
+- The floating capability grid, the floating pricing card, the floating
+  FAQ card.
+- `Section`'s `band` prop is still there for the sub-pages, but the home
+  page no longer uses it — the rhythm now comes from full-bleed bands,
+  ruled matrices and the ink manifesto, not from alternating colours.
+
+## The lesson, again, sharper
+
+Two passes of "reorganising" did not change the page, because the
+arrangement was the thing. **Changing what a page says is not changing
+what a page is.** The device that actually changed it — bleeding a
+document off the edge of the screen and cutting it by the fold — is a
+thing no centred-hero template has, because it requires giving up the
+container.
+
+---
+
+# Pass five — the public site becomes the front door
+
+## D39 — The public site is a different room, not a reskin
+
+The workspace is bone, forest and clay: warm, quiet, built for a landlord
+staring at a ledger. The public site is now a deep navy canvas
+(`#071F32`) with light panels (`#E4ECF1`) floating on it and exactly one
+action colour — mint (`#34F5C5`).
+
+The rule that made this work is the same one that governs the product:
+**one accent, no exceptions.** Mint is the action, the link, the number,
+the progress fill and the type. Nothing else is saturated.
+
+Two palettes in one company is not a contradiction — it is a front door
+and a room behind it. The `/brand` page now documents both, because a
+brand page that only described the old one would have been a lie.
+
+## D40 — Letter.ai's structure, not just its colour
+
+The brief was to clone Letter.ai in design *and* structure. That meant
+copying devices, not swapping a palette:
+
+| Letter.ai | Bower |
+|---|---|
+| Announcement bar in the accent colour | Same — mint band above the nav |
+| Pill navigation floating on the canvas | Same — `max-w-[1240px]`, `h-14`, `rounded-full`, blur |
+| Centred hero over a darkened full-bleed image | Centred hero over the darkened product, cropped by the fold |
+| Light trust panel with a logo wall | Same — a light panel with East African markets |
+| One enormous number, centred, inline in a sentence | Same — `BigStatement` |
+| Hairline accordion of feature rows | Same — `FeatureAccordion` |
+| Testimonial carousel, centre card lit, sides running off the edge | Same — `QuoteRail` |
+| Full-width light sheet with a rounded top | Same — `PrivacySheet` |
+| Two-column FAQ | Same — `FaqSplit` |
+| White closing band with the product | Same — `ClosingLight` |
+
+The hero's "darkened image" is the part that needed adapting: Letter has
+a stock photograph, Bower has a product. A light interface behind white
+type is unreadable, so the dashboard preview sits under an 82% navy
+scrim with a 2px blur. It reads as depth of field, and the copy wins.
+
+## D41 — Satoshi, self-hosted
+
+Letter's typeface is Satoshi. So is the public site's now, self-hosted
+from Fontshare at three weights (400/500/700) in `app/fonts/`. The
+workspace keeps Fraunces (`--font-bower-display`) for brand moments and
+the system sans for chrome.
+
+`next/font/local` handles the wiring; `--font-bower-sans` is applied to
+`.bower-marketing` only, so the workspace is untouched.
+
+## D42 — The theme tokens are re-pointed, not rewritten
+
+Nineteen interior pages are written against the theme tokens
+(`text-foreground`, `bg-card`, `border-border`, `text-muted-foreground`).
+Repainting the canvas to navy would have left every one of them with
+near-black text on a near-black background.
+
+Because `@theme inline` maps the utilities straight onto the variables,
+the fix is to re-point the tokens **inside `.bower-marketing`** rather
+than to rewrite nineteen pages. `text-foreground` then resolves to white
+on the public site and to near-black in the workspace, with no per-page
+edits.
+
+The one thing that must not be re-pointed is the product itself. The
+dashboard previews are windows into the workspace, so they carry a
+`.bower-product` class that re-declares the cream/forest palette. Without
+it the previews would turn navy and stop looking like the product they
+are showing.
+
+**A contrast audit is worth more than a screenshot here.** The first
+audit found all nineteen pages failing. After the re-point, three remain,
+all of them 6.5px labels inside the product previews that match the real
+workspace exactly — a 4.48:1 against a required 4.5:1, inherited from
+the product's own palette and deliberately not "fixed", because the
+preview has to look like the product.
+
+## D43 — What still needs a human
+
+The pass wrote the structure and the honest facts. It could not write
+the proof.
+
+- The three testimonial quotes are **placeholders**. They read as real
+  people with real portfolios. They must be replaced before launch.
+- The trust panel's "Trusted by hundreds of landlords and agencies
+  across East Africa" and its eight city marks are marketing claims the
+  company has to stand behind.
+- The "97%" collection rate is quoted from Bower's own published
+  resource; it is a rate, not a guarantee, and the page should say so
+  if it is going to keep using it.
+
+The Forrester Wave announcement that Letter carries was replaced with a
+true one — M-Pesa STK prompts — because Letter's award is Letter's.

@@ -268,3 +268,136 @@ power-user software, but this product is used on phones in daylight in
 Kenya. Cream-first with a real, reachable dark theme is the right call
 for this audience, and the research's own warning applies — "one mode"
 is the failure, not "light first".
+
+---
+
+# Pass four — the palette revert and the structural rebuild
+
+## What was wrong with pass three
+
+Pass three bought a new palette and kept the old structure. It was
+a lot of tokens and effort spent on the smallest part of the problem,
+and it introduced two regressions that a careful eye catches
+immediately:
+
+1. **A light accent cannot be a link, a fill and a chart bar at the
+   same time.** Lime was the action colour, so the "lime rule" had to
+   exist — every lime usage that was not a button had to be re-routed
+   to pine. The dashboard ended up with a progress bar, a collection
+   rate and a chart in three different greens, and the rule itself was
+   the smell: a palette that needs a rule to explain itself is a
+   palette that was chosen for the wrong reason.
+2. **The dashboard was still twelve boxes.** Four stat cards, four
+   attention tiles, four portfolio tiles, two donuts and three panels.
+   Recolouring a card buffet does not make it a console.
+
+The public site was the other half of the problem. It was the same
+split hero, the same three feature cards and the same eight-cell grid,
+in new colours — which is exactly what "it still looks the same"
+means.
+
+## What pass four actually did
+
+### Colour — reverted
+
+The original palette came back: forest `#17624A` as `--primary`, clay
+`#B5764A` as the one warm accent, cream `#F7F4EC` as the canvas. The
+deep-forest `--brand-ink` surface was kept, because it is structure.
+The lime band became a clay band, the mint band became a sage band,
+the marker became clay.
+
+The transform ran in reverse across 98 files: 187 `text-pine` →
+`text-primary`, 56 `border-pine` → `border-primary`, the `brand-lime`
+token renamed to `brand-clay`. The `--pine` and `--brand-lime` tokens
+were deleted outright so neither can creep back.
+
+The payoff is that the "lime rule" is gone. The primary is dark, so it
+can be an action, a link, a progress fill, a chart bar and type at the
+same time. There is nothing to remember.
+
+### Structure — the dashboard
+
+Three surfaces, in this order:
+
+1. **The pulse** — one ruled strip of six numbers. Read across.
+2. **The queue** — the work that is waiting, dense `h-14` rows ordered
+   by what it costs to leave it, each row one button, each with a
+   severity rail. The lease feed moved into it, so a row can name a
+   person instead of counting them.
+3. **The rail** — portfolio health (one ring), service priority
+   (horizontal bars) and recent activity.
+
+Recharts left the dashboard entirely: the six-month history is now a
+pair of 14px bars per month, and the full chart stays in Reports where
+exploration is the point. The occupancy and expense donuts are gone.
+
+### Structure — the public site
+
+- **The hero is the rent ledger.** A real HTML table of property,
+  tenant, amount due, amount paid and status. The most characteristic
+  thing about running a portfolio, and a row that says "KSh 20,000 of
+  52,000" argues for itself in a way a screenshot never does.
+- **The feature cards became a day in the life** — four moments along a
+  spine, because the order a landlord works in is the information.
+- **The catalogue grid became a hairline index** — two columns of ruled
+  rows, a table of contents rather than a wall of tiles.
+- **The product preview was rewritten** to mirror the new dashboard, so
+  the marketing page shows the real architecture.
+
+## The lesson worth keeping
+
+A palette is not a redesign. Structure is a redesign. Spending a pass
+on colour and calling it a repaint produced a beautiful palette on a
+page that still had nothing to say — and nobody who has to use that
+page would have noticed the colour at all.
+
+---
+
+## Pass five — the public site becomes the front door
+
+The brief was to clone Letter.ai in design *and* structure, not just
+colour. That meant copying devices:
+
+- **The announcement bar** in the accent colour, above the nav.
+- **The pill navigation** floating on the canvas — `h-14`,
+  `rounded-full`, its own border, a blur behind it, and a navy dropdown
+  panel with rounded corners.
+- **A centred hero** with the product behind the headline, darkened
+  under a navy scrim so the white type wins, cropped by the fold.
+- **A light trust panel** floating on the navy, with a wall of markets.
+- **One enormous centred statement** with the numbers in mint inside the
+  sentence, and the detail on a hairline row beneath it.
+- **A feature accordion** of hairline rows with a `+` that rotates, and
+  the product beside it.
+- **A testimonial rail** that runs off both edges of the screen with the
+  middle card lit and raised, arrows and dots below.
+- **A full-width light sheet** with a rounded top rising out of the
+  navy — the privacy section.
+- **A two-column FAQ** and **a white closing band** with the product.
+
+The typography changed with it: **Satoshi**, self-hosted from Fontshare
+at three weights, carries the whole public site. Fraunces stays in the
+workspace for brand moments.
+
+### The part that was not a design decision
+
+Repainting the canvas to navy would have left nineteen interior pages
+with near-black text on a near-black background — they are written
+against the theme tokens, not against explicit colours. Because
+`@theme inline` maps utilities onto the variables, the fix was to
+re-point the tokens inside `.bower-marketing` rather than rewrite
+nineteen pages.
+
+A contrast audit caught it where screenshots did not: the first run
+reported all nineteen pages failing. It now reports three, all of them
+6.5px labels inside the product previews, matching the real workspace
+exactly — deliberately not "fixed", because a preview has to look like
+the product.
+
+### The lesson, again
+
+A palette is not a redesign. Structure is a redesign. Two passes of
+recolouring taught that; the third pass of actually copying somebody
+else's devices taught it again. What made this page look like Letter was
+not `#071F32` — it was the pill nav, the centred statement, the rail
+that runs off the edge, and the sheet that rises out of the navy.

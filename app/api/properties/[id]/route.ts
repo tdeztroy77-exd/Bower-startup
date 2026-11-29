@@ -40,6 +40,11 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   }
 
   const update: Record<string, any> = { ...fields, updated_at: new Date().toISOString() }
+  if (["address", "city", "county"].some((field) => fields[field] !== undefined)) {
+    update.latitude = null
+    update.longitude = null
+    update.geocoded_at = null
+  }
   if (fields.type !== undefined) update.type = blankToNull(fields.type)
   if (fields.property_type !== undefined && fields.type === undefined) {
     update.type = blankToNull(fields.property_type)

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { BrandWordmark } from "@/components/brand-mark"
 import { cn } from "@/lib/utils"
 import { BRAND } from "@/lib/brand"
@@ -95,7 +94,7 @@ function NavDropdown({ group }: { group: NavGroup }) {
     return (
       <Link
         href={group.href}
-        className="rounded-lg px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+        className="rounded-full px-3 py-2 text-[13px] font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
       >
         {group.label}
       </Link>
@@ -120,8 +119,8 @@ function NavDropdown({ group }: { group: NavGroup }) {
         aria-haspopup="true"
         onClick={() => setOpen(false)}
         className={cn(
-          "inline-flex items-center gap-1 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
-          open ? "bg-muted/70 text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+          "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
+          open ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white",
         )}
       >
         {group.label}
@@ -129,34 +128,34 @@ function NavDropdown({ group }: { group: NavGroup }) {
       </Link>
       {open ? (
         <div className="bower-fade absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
-          <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-2xl border border-border bg-popover shadow-lift">
+          <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-[20px] border border-white/10 bg-[#0b2a41] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.85)]">
             <div className="grid grid-cols-2 gap-1 p-2.5">
               {group.columns.map((column) => (
                 <div key={column.heading} className="p-2">
-                  <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+                  <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
                     {column.heading}
                   </p>
                   {column.items.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
-                      className="group/item block rounded-lg px-2 py-2 transition-colors hover:bg-muted/60"
+                      className="group/item block rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.07]"
                     >
-                      <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-foreground">
+                      <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-white">
                         {item.label}
                         <ArrowRight className="size-3 -translate-x-1 opacity-0 transition-all duration-200 group-hover/item:translate-x-0 group-hover/item:opacity-100" />
                       </span>
                       {item.description ? (
-                        <span className="mt-0.5 block text-[11.5px] leading-4 text-muted-foreground">{item.description}</span>
+                        <span className="mt-0.5 block text-[11.5px] leading-4 text-white/50">{item.description}</span>
                       ) : null}
                     </Link>
                   ))}
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-4 border-t border-border/70 bg-muted/25 px-4 py-2.5">
-              <span className="text-[11px] text-muted-foreground">One workspace, from the first unit to the whole portfolio.</span>
-              <Link href={group.href} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-pine hover:underline">
+            <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.03] px-4 py-2.5">
+              <span className="text-[11px] text-white/45">One workspace, from the first unit to the whole portfolio.</span>
+              <Link href={group.href} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#34F5C5] hover:underline">
                 Explore {group.label} <ArrowRight className="size-3" />
               </Link>
             </div>
@@ -184,17 +183,18 @@ export function MarketingHeader() {
   }, [pathname])
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-300",
-        scrolled
-          ? "border-border bg-background/95 shadow-[0_1px_0_rgba(21,27,23,0.04)]"
-          : "border-transparent bg-background/80",
-      )}
-    >
-      <div className="container-x flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
+      {/* A pill, not a bar. It floats on the canvas with its own border,
+          which is what makes the page read as a front door rather than a
+          document header. */}
+      <div
+        className={cn(
+          "m-nav mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-3 pl-4 pr-2 sm:pl-6 sm:pr-3",
+          scrolled && "shadow-[0_18px_40px_-28px_rgba(0,0,0,0.9)]",
+        )}
+      >
         <div className="flex items-center gap-8">
-          <BrandWordmark href="/" size="md" />
+          <BrandWordmark href="/" size="md" inverse />
           <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
             {navigation.map((group) => (
               <NavDropdown key={group.label} group={group} />
@@ -202,22 +202,13 @@ export function MarketingHeader() {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-1.5 lg:flex">
-          <Link
-            href="/auth/login"
-            className="rounded-lg px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-pine"
-          >
+        <div className="hidden items-center gap-2 lg:flex">
+          <Link href="/auth/login" className="m-cta-ghost h-9 px-4 text-[13px]">
             Sign in
           </Link>
-          <Button
-            asChild
-            size="sm"
-            className="btn-sheen h-9 rounded-lg bg-primary px-4 text-primary-foreground shadow-glow transition-transform duration-300 ease-expo hover:-translate-y-0.5"
-          >
-            <Link href="/auth/sign-up">
-              Start free <ArrowUpRight className="size-3.5" />
-            </Link>
-          </Button>
+          <Link href="/auth/sign-up" className="m-cta h-9 px-4 text-[13px]">
+            Start free <ArrowUpRight className="size-3.5" />
+          </Link>
         </div>
 
         <button
@@ -225,32 +216,32 @@ export function MarketingHeader() {
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((value) => !value)}
-          className="rounded-lg p-2 text-foreground transition-colors hover:bg-muted/70 lg:hidden"
+          className="rounded-full p-2 text-white/80 transition-colors hover:bg-white/10 lg:hidden"
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-border bg-background lg:hidden">
-          <div className="container-x space-y-1 py-4">
+        <div className="mx-auto mt-2 max-w-[1240px] overflow-hidden rounded-[20px] border border-white/10 bg-[#0b2a41] p-2.5 lg:hidden">
+          <div className="space-y-1">
             {navigation.map((group) => (
               <div key={group.label}>
                 <Link
                   href={group.href}
                   onClick={() => setMobileOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/60"
+                  className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
                 >
                   {group.label}
                 </Link>
                 {group.columns ? (
-                  <div className="mb-2 ml-3 border-l border-border pl-3">
+                  <div className="mb-2 ml-3 border-l border-white/10 pl-3">
                     {group.columns.flatMap((column) => column.items).map((item) => (
                       <Link
                         key={`${group.label}-${item.href}-${item.label}`}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className="block rounded-lg px-3 py-2 text-[13px] text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                        className="block rounded-lg px-3 py-2 text-[13px] text-white/60 hover:bg-white/10 hover:text-white"
                       >
                         {item.label}
                       </Link>
@@ -259,13 +250,13 @@ export function MarketingHeader() {
                 ) : null}
               </div>
             ))}
-            <div className="flex items-center gap-2 border-t border-border pt-4">
-              <Button asChild variant="outline" className="flex-1 rounded-lg">
-                <Link href="/auth/login">Sign in</Link>
-              </Button>
-              <Button asChild className="flex-1 rounded-lg">
-                <Link href="/auth/sign-up">Start free</Link>
-              </Button>
+            <div className="flex items-center gap-2 border-t border-white/10 pt-3">
+              <Link href="/auth/login" className="m-cta-ghost h-10 flex-1 text-[13px]">
+                Sign in
+              </Link>
+              <Link href="/auth/sign-up" className="m-cta h-10 flex-1 text-[13px]">
+                Start free
+              </Link>
             </div>
           </div>
         </div>
@@ -329,20 +320,19 @@ const footerColumns = [
 
 export function MarketingFooter() {
   return (
-    <footer className="brand-sweep relative overflow-hidden">
-      <div className="brand-grain pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden="true" />
-      <div className="container-x relative py-14 lg:py-16">
+    <footer className="relative overflow-hidden border-t border-white/10 bg-[#051827]">
+      <div className="container-x relative py-16 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
           <div className="max-w-xs">
             <BrandWordmark href="/" size="md" inverse />
-            <p className="mt-4 text-[13px] leading-6 text-brand-ink-muted">
+            <p className="mt-4 text-[13px] leading-6 text-white/55">
               A quieter way to run rentals. Rent, tenants, leases and reporting in one calm workspace, built for landlords and agencies across Africa.
             </p>
-            <div className="mt-5 space-y-1.5 text-[12.5px] text-brand-ink-muted">
+            <div className="mt-5 space-y-1.5 text-[12.5px] text-white/45">
               <p>
                 <a
                   href={`mailto:${BRAND.supportEmail}`}
-                  className="transition-colors hover:text-brand-lime"
+                  className="transition-colors hover:text-[#34F5C5]"
                 >
                   {BRAND.supportEmail}
                 </a>
@@ -350,7 +340,7 @@ export function MarketingFooter() {
               <p>
                 <a
                   href={BRAND.supportPhoneHref}
-                  className="transition-colors hover:text-brand-lime"
+                  className="transition-colors hover:text-[#34F5C5]"
                 >
                   {BRAND.supportPhone}
                 </a>
@@ -361,7 +351,7 @@ export function MarketingFooter() {
 
           {footerColumns.map((column) => (
             <div key={column.heading}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
                 {column.heading}
               </p>
               <ul className="mt-3.5 space-y-2.5">
@@ -369,7 +359,7 @@ export function MarketingFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-[12.5px] text-brand-ink-muted transition-colors hover:text-brand-lime"
+                      className="text-[12.5px] text-white/55 transition-colors hover:text-[#34F5C5]"
                     >
                       {link.label}
                     </Link>
@@ -380,12 +370,12 @@ export function MarketingFooter() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-brand-ink-foreground/12 pt-6 text-[11.5px] text-brand-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11.5px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Bower. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <Link href="/legal/cookies" className="transition-colors hover:text-brand-lime">Cookies</Link>
-            <Link href="/legal/acceptable-use" className="transition-colors hover:text-brand-lime">Acceptable use</Link>
-            <Link href="/rss.xml" className="transition-colors hover:text-brand-lime">RSS</Link>
+            <Link href="/legal/cookies" className="transition-colors hover:text-[#34F5C5]">Cookies</Link>
+            <Link href="/legal/acceptable-use" className="transition-colors hover:text-[#34F5C5]">Acceptable use</Link>
+            <Link href="/rss.xml" className="transition-colors hover:text-[#34F5C5]">RSS</Link>
           </div>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill } from "@/components/dashboard/status-pill"
-import { Activity, ArrowRight, CalendarClock, CircleDollarSign, StickyNote, Wrench } from "lucide-react"
+import { Activity, CircleDollarSign, StickyNote, Wrench } from "lucide-react"
 import { cn, formatCurrency, formatDate } from "@/lib/utils"
 
 type ActivityItem = {
@@ -21,7 +21,7 @@ type ActivityItem = {
   amount?: number
 }
 
-type LeaseAlert = {
+export type LeaseAlert = {
   tenant_id: string
   tenant_name: string
   tenant_email?: string | null
@@ -33,105 +33,6 @@ type LeaseAlert = {
   severity: "expired" | "critical" | "warning" | "upcoming"
 }
 
-export function LeaseExpiryAlerts() {
-  const [items, setItems] = useState<LeaseAlert[] | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch("/api/dashboard/leases")
-      .then(async (r) => {
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Failed to load")
-        return r.json()
-      })
-      .then((d) => {
-        if (!cancelled) setItems(d)
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  return (
-    <Panel
-      title="Lease expiries"
-      description="Tenancies ending in the next 60 days"
-      action={
-        <Link
-          href="/dashboard/tenants"
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-pine"
-        >
-          All tenants <ArrowRight className="size-3.5" />
-        </Link>
-      }
-      bodyClassName="p-3"
-    >
-      {loading ? (
-        <div className="space-y-2 p-1">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : error ? (
-        <p className="px-2 py-6 text-center text-sm text-destructive">{error}</p>
-      ) : !items || items.length === 0 ? (
-        <EmptyBlock
-          icon={CalendarClock}
-          title="No lease actions due"
-          description="Your next 60 days are clear."
-          className="py-8"
-        />
-      ) : (
-        <div className="space-y-0.5">
-          {items.slice(0, 5).map((lease) => {
-            const tone =
-              lease.severity === "expired" || lease.severity === "critical"
-                ? "danger"
-                : lease.severity === "warning"
-                  ? "warning"
-                  : "neutral"
-            return (
-              <Link
-                key={lease.tenant_id}
-                href={lease.property_id ? `/dashboard/properties/${lease.property_id}` : "/dashboard/tenants"}
-                className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/60"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-foreground">{lease.tenant_name}</p>
-                  <p className="truncate text-[11.5px] text-muted-foreground">{lease.property_name}</p>
-                </div>
-                <StatusPill tone={tone as "danger" | "warning" | "neutral"} dot>
-                  {lease.severity === "expired"
-                    ? `${Math.abs(lease.days_until_expiry)}d overdue`
-                    : lease.days_until_expiry === 0
-                      ? "today"
-                      : `${lease.days_until_expiry}d left`}
-                </StatusPill>
-              </Link>
-            )
-          })}
-          {items.length > 5 ? (
-            <Link
-              href="/dashboard/tenants"
-              className="flex items-center justify-center gap-1 pt-2 text-xs font-medium text-muted-foreground hover:text-pine"
-            >
-              {items.length - 5} more expiring
-              <ArrowRight className="size-3" />
-            </Link>
-          ) : null}
-        </div>
-      )}
-    </Panel>
-  )
-}
-
 const typeIcons = {
   payment: CircleDollarSign,
   expense: CircleDollarSign,
@@ -140,7 +41,7 @@ const typeIcons = {
 }
 
 const toneTile: Record<string, string> = {
-  default: "bg-secondary text-pine",
+  default: "bg-secondary text-primary",
   success: "bg-success/10 text-success",
   warning: "bg-warning/10 text-warning",
   destructive: "bg-destructive/10 text-destructive",
@@ -193,7 +94,7 @@ export function ActivityFeed() {
         />
       ) : (
         <div className="space-y-0.5">
-          {items.slice(0, 6).map((item) => {
+          {items.slice(0, 5).map((item) => {
             const Icon = typeIcons[item.type] || Activity
             return (
               <Link

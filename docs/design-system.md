@@ -1,50 +1,88 @@
-# The design system — "Nocturne"
+# The design system — Bower
 
 Every colour, surface, easing and rule the product and the public site
 are built from. This is the reference: if a new surface is built, it
 comes from here.
 
+> **Revision note.** This document previously described a lime/pine "Nocturne"
+> palette. That palette was reverted — see `DECISIONS.md` D31 — because a
+> *light* accent cannot be an action, a link, a progress fill and a chart bar
+> at the same time, and because a dashboard whose numbers were set in a
+> highlighter yellow read as a template. The palette below is the one that
+> shipped.
+
 ---
 
-## The three colours and the canvas
+## The palette
 
 ```
-PINE INK   #07231C   the structural colour
-LIME       #D8F25C   the loud one
-MINT       #34E0A1   the live one
-CREAM      #F4F3EC   the canvas
+FOREST   #17624A   the brand — actions, links, fills, charts
+CLAY     #B5764A   the one warm accent
+CREAM    #F7F4EC   the canvas
 ```
 
 | Colour | Token | Where it lives |
 |---|---|---|
-| **Pine ink** | `--brand-ink` | The company band. The marketing footer. The sign-in panel. Any surface that needs an anchor. It is the only place the palette goes dark. |
-| **Lime** | `--primary`, `--brand-lime` | The primary action. The active navigation marker. The focus ring. The marker swipe on a headline. One per screen. |
-| **Mint** | `--live` | Presence. "Someone is here right now". Healthy states. |
+| **Forest** | `--primary` | Primary actions, links, progress fills, chart bars, the active navigation rail, money-positive states. It is the workhorse. |
+| **Clay** | `--clay`, `--brand-clay` | The wordmark's full stop. The warm band on the public site. A marker swipe behind one word. Never a fill on cream. |
 | **Cream** | `--background` | The canvas, everywhere. |
-| **Pine** | `--pine` | Brand text, links, icons, outlines, progress fills — everywhere lime would be unreadable. |
+| **Deep forest** | `--brand-ink` | The one dark surface: the team band, the footer, the sign-in panel, the invitation email header. |
+| **Live green** | `--live` | Presence, "someone is here right now", healthy states. |
+| **Sage** | `--secondary` | Icon tiles, selected states, quiet surfaces. |
 
-### Why two greens
+### The one rule that keeps this palette professional
 
-Pine is the brand; mint is the signal. They are 40° apart in hue and
-very far apart in lightness, so a mint dot never reads as a pine button
-and a pine link never reads as "live". If you need a third green, you
-need a third token, and it probably means the state is not a state.
+**The primary is dark, so it can be all five things at once** — an action, a
+link, a progress fill, a chart bar, and a piece of type. A light accent can
+only be one or two of those, and the rest of the design ends up paying for
+it with workarounds.
 
----
-
-## The rule about lime
-
-**Lime is a light colour. It cannot be a fill on a light surface.**
-
-| Lime is | Lime is not |
+| Forest is | Forest is not |
 |---|---|
-| A button background, with pine ink on top | A progress bar on a cream card |
-| A marker swipe behind dark type | Body text, or a link |
-| A small dot or icon on a dark surface | A border on cream |
-| A wash (`--brand-lime-soft`) behind a pine icon | A large block of a light page |
+| A button background, with `--primary-foreground` on top | A large block of a light page |
+| A link | A background for a light-coloured chip |
+| A progress fill | A hairline rule on cream (that is `--border`) |
+| A chart bar | A page background |
+| Icon colour on a sage tile | |
 
-Progress bars, chart fills and table rules use **pine**. This is the
-single most common mistake when a brand accent is a bright yellow.
+Clay is the only warm colour in the system and it is deliberately scarce: a
+full stop, a band, a marker, a highlight on a dark surface. The moment clay
+becomes a button or a fill it stops being an accent.
+
+### The second palette — the front door
+
+The public site is not a reskin of the workspace. It is a different room of
+the same building, and it has its own palette:
+
+```
+INK    #071F32   the canvas everything sits on
+PANEL  #E4ECF1   the light surfaces that float on it
+MINT   #34F5C5   the one action colour
+```
+
+The same rule applies: **one accent, no exceptions.** Mint is the action,
+the link, the number, the progress fill and the type. There is no second
+saturated colour on the public site.
+
+| Token | Value | Use |
+|---|---|---|
+| `--m-ink` | `#071F32` | The canvas. The footer is the deeper `--m-ink-deep` `#051827`. |
+| `--m-panel` | `#E4ECF1` | Light surfaces: the trust panel, the product windows, the cards on a light sheet. |
+| `--m-panel-ink` | `#0A1C2B` | Type on a light panel. |
+| `--m-accent` | `#34F5C5` | The action colour. Buttons, links, the mint eyebrow, the number in the big statement. |
+| `--m-accent-ink` | `#042A21` | Type on mint. |
+
+**How the two palettes coexist.** `@theme inline` maps Tailwind's colour
+utilities straight onto the theme variables, so the public site re-points
+those variables inside `.bower-marketing` and every interior page comes
+with it. The product windows inside the public site carry `.bower-product`,
+which re-declares the workspace palette so a screenshot of the dashboard
+still looks like the dashboard.
+
+**Satoshi** (`--font-bower-sans`, self-hosted from Fontshare) carries the
+whole public site. Fraunces (`--font-bower-display`) stays in the
+workspace for brand moments. The public site is a company that has been at
+work for years; a single geometric sans at large sizes is what says that.
 
 ---
 
@@ -52,13 +90,13 @@ single most common mistake when a brand accent is a bright yellow.
 
 | Surface | Class | Use |
 |---|---|---|
-| Pine anchor | `.brand-sweep` | The company band, the footer, the sign-in panel. Pine ink with a lime sweep and a mint bloom, plus a grain overlay so it does not read as flat vector. |
-| Lime band | `.band-lime` | **One per page.** The loudest surface in the system. |
-| Mint band | `.band-mint` | The cooler sibling — for a section about something arriving rather than about money. |
+| Deep forest anchor | `.brand-sweep` | The team band, the footer, the sign-in panel. Forest ink with a light sweep and a grain overlay so it does not read as flat vector. |
+| Clay band | `.band-clay` | **One per page.** The warm surface. |
+| Sage band | `.band-sage` | The cooler sibling — for a section about something arriving rather than about money. |
 | Ambient field | `.field-color` | The drifting colour wash behind the hero. Slow enough to read as atmosphere. |
 
-A page has a rhythm: cream → cream → mint → cream → pine → cream →
-lime → pine. Never two bands touching.
+A page has a rhythm: cream → cream → sage → cream → clay → forest. Never
+two bands touching.
 
 ---
 
@@ -109,9 +147,88 @@ Depth comes from a light source, not from a shadow.
   gradient towards the base. It reads as a physical button.
 - `.shadow-glow` / `.shadow-glow-strong` — colour that reads as light
   spilling from the object.
-- `.brand-grain` — a 3px dot grid over the pine surfaces, at 5% opacity.
+- `.brand-grain` — a 3px dot grid over the forest surfaces, at 5% opacity.
 - `--shadow-card` / `--shadow-lift` — the two elevations, both with a
-  pine cast.
+  forest cast.
+
+---
+
+## Structure
+
+Colour is the smallest part of the system. The part a person actually
+judges is **how many things are on the screen and in what order**.
+
+### The dashboard is three surfaces, not twelve
+
+The dashboard used to open with four stat cards, then four attention tiles,
+then four portfolio tiles, then two donut charts and three more panels.
+Twelve equally-weighted objects, and no answer to "what needs me today".
+
+It is now an operating console:
+
+1. **The pulse** — one ruled strip of six numbers, read across.
+   (`components/dashboard/pulse-strip.tsx`)
+2. **The queue** — the work that is waiting, one dense row each, ordered by
+   what it costs to leave it. (`components/dashboard/work-queue.tsx`)
+3. **The rail** — portfolio health, service priority and activity: the
+   context around the work. (`components/dashboard/portfolio-rail.tsx`)
+
+Rules that follow from that:
+
+- **Rows, not cards.** A list row is `h-14` and the whole row is the link.
+- **One number per surface, at one scale.** The headline figure is set as
+  type (28–30px); everything else is 11–13px.
+- **Charts belong in Reports.** The dashboard carries a six-month bar
+  sparkline built from plain divs, so the page does not ship a charting
+  library to draw something you read at a glance. Exploration is Reports'
+  job; the dashboard is a decision surface.
+- **Each panel earns its place.** If a panel does not answer a question the
+  person arrived with, it does not go on the dashboard.
+
+### The public site is a front door, not a page
+
+The public site is the front door of the same building, and it has its own
+room: a deep navy canvas, light panels floating on it, one mint accent,
+and Satoshi carrying every word. The arrangement is Letter.ai's, cloned
+device by device rather than borrowed as a colour scheme.
+
+- **The navigation is a pill, not a bar.** `max-w-[1240px]`, `h-14`,
+  `rounded-full`, its own hairline border, a blur behind it, and a navy
+  dropdown panel with rounded corners. It floats on the canvas instead of
+  being part of it.
+- **The hero is centred, and the product is behind the words.** A light
+  interface behind white type is unreadable, so the dashboard preview sits
+  under an 82% navy scrim with a 2px blur. It reads as depth of field; the
+  copy wins. The preview is cropped by the fold.
+- **The trust panel is the first light surface.** A light panel floating on
+  the navy, carrying the proof line and a wall of markets.
+- **One enormous centred statement** with the numbers in mint inside the
+  sentence, and the detail on a hairline row beneath it. Not four stat
+  cards — a wall of stat cards looks like every other wall of stat cards.
+- **The feature argument is an accordion of hairline rows** with a `+`
+  that rotates, and the product beside it.
+- **The testimonial rail runs off both edges of the screen.** The middle
+  card is centred and lit, the ones either side are dimmed and cut by the
+  viewport. Arrows and dots drive it. A row of three equal cards is a
+  table; a row that runs off the edge says there is more than you are
+  being shown.
+- **The privacy section is a full-width white sheet** with a rounded top
+  rising out of the navy, carrying four facts that the database actually
+  enforces.
+- **The FAQ is two columns** — the question on the left, the answers as
+  hairline rows on the right.
+- **The closing band is white**, with the product and the last argument
+  side by side.
+
+**The rule underneath all of it:** one accent, no exceptions. Mint is the
+action, the link, the number, the progress fill and the type. The moment
+a second saturated colour is added, the page starts generating exceptions.
+
+The older devices from the previous pass — the ledger hero, the day-in-the-
+life spine, the ruled index, the `LedgerTicker`, the `Manifesto` and the
+`RuledMatrix` — have been removed. The structure they built is replaced by
+the one above, and the files are gone rather than left behind as dead
+alternatives.
 
 ---
 
@@ -119,21 +236,19 @@ Depth comes from a light source, not from a shadow.
 
 ### The primary action
 
-`bg-primary` (lime) with `text-primary-foreground` (pine ink). Never
-`text-pine-foreground` on lime — that is a near-white and it is
-unreadable. The `Button` component's default variant already carries the
-sheen and the glow.
+`bg-primary` (forest) with `text-primary-foreground` (cream). The `Button`
+component's default variant already carries the sheen and the glow.
 
 ### Icon tiles
 
-`bg-brand-lime-soft` with a pine icon. One accent on every tile, not a
+`bg-secondary` with a forest icon. One accent on every tile, not a
 different colour per stat card — a row of five differently coloured
 tiles is the dated pattern.
 
 ### The active navigation item
 
-A lime wash background, a pine icon, and a 3px lime rail on the leading
-edge.
+A sage wash background, a forest icon, and a 3px forest rail on the
+leading edge.
 
 ### Avatar tints
 
@@ -156,11 +271,10 @@ or it is not there.
 
 The dark theme is not the light theme inverted. It is re-tuned:
 
-- The canvas is a true near-black with a pine cast (`#0C1310`), not
+- The canvas is a true near-black with a forest cast (`#101512`), not
   `#000000`. Pure black is uncomfortable after twenty minutes.
-- Lime gets louder, not dimmer — it is the accent, and accents carry
-  further on a dark surface.
-- Pine becomes a **light** pine (`#7FD3AC`) so brand text stays legible.
+- The primary becomes a **light** forest (`#7FC3A4`) so links and text
+  stay legible on the dark canvas.
 - Elevation is layered by background lightness, not by border weight.
 - Avatar tints become glows instead of solid fills; a solid fill would
   shout.

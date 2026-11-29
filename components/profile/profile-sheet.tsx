@@ -154,7 +154,7 @@ export function ProfileSheet({
                 {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
                 <AvatarFallback
                   className={cn(
-                    "bg-secondary text-lg font-semibold text-pine",
+                    "bg-secondary text-lg font-semibold text-primary",
                   )}
                 >
                   {initials(fullName || profile?.email)}

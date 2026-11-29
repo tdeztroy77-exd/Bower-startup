@@ -27,6 +27,7 @@ export const runtime = "nodejs"
 export const GET = withAuth(async (_request, { userId }) => {
   const { createServiceClient } = await import("@/lib/supabase/service")
   const supabase = createServiceClient()
+  if (!supabase) return NextResponse.json({ error: "Payment service is temporarily unavailable." }, { status: 503 })
   const { data, error } = await supabase.from("paybills").select("id, label, number, type, active, created_at").eq("user_id", userId).order("created_at", { ascending: false })
   if (error) return dbError("paybill", error, 500)
   return NextResponse.json({ count: data?.length ?? 0, paybills: data ?? [] })
@@ -47,6 +48,7 @@ export const POST = withAuth(async (request, { userId }) => {
   if (!validNumber) return NextResponse.json({ error: parsed.data.type === "till" ? "Enter a 6-digit Till number." : "Enter a 5–7 digit business number." }, { status: 400 })
   const { createServiceClient } = await import("@/lib/supabase/service")
   const supabase = createServiceClient()
+  if (!supabase) return NextResponse.json({ error: "Payment service is temporarily unavailable." }, { status: 503 })
   const { data: account, error } = await supabase.from("paybills").insert({ user_id: userId, label: parsed.data.label, number, type: parsed.data.type, c2b_validation_url: parsed.data.c2b_validation_url || null }).select("id, label, number, type, active, created_at").single()
   if (error?.code === "23505") return NextResponse.json({ error: "That account is already configured." }, { status: 409 })
   if (error) return NextResponse.json({ error: "Could not save this payment account." }, { status: 500 })

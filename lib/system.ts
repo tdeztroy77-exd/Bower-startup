@@ -125,7 +125,7 @@ export const BackupPayloadSchema = z.object({
     email: z.string().optional(),
   }),
   counts: z.record(z.string(), z.number()),
-  data: z.record(z.string(), z.array(z.record(z.any()))),
+  data: z.record(z.string(), z.array(z.record(z.string(), z.any()))),
 })
 
 export type BackupPayload = z.infer<typeof BackupPayloadSchema>

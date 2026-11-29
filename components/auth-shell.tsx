@@ -6,9 +6,9 @@ import { DashboardPreview } from "@/components/marketing/product-preview"
 /**
  * Shared shell for sign-in, sign-up and password recovery.
  *
- * A quiet form column on the left, and — on wide screens — a single product
- * panel on the mint canvas. No dark marketing panel, no stock photography:
- * the proof is the interface itself.
+ * A quiet form column on the left, and — on wide screens — the product
+ * floating on a deep forest panel. No stock photography, no sales deck: the
+ * proof is the interface itself.
  */
 export function AuthShell({
   eyebrow,
@@ -45,7 +45,7 @@ export function AuthShell({
             {children}
             <p className="mt-7 hidden text-center text-[12.5px] text-muted-foreground lg:block">
               {footerPrompt}{" "}
-              <Link href={footerHref} className="font-semibold text-foreground underline decoration-border underline-offset-4 hover:text-pine">
+              <Link href={footerHref} className="font-semibold text-foreground underline decoration-border underline-offset-4 hover:text-primary">
                 {footerLabel}
               </Link>
             </p>
@@ -63,14 +63,14 @@ export function AuthShell({
         <div className="brand-grain pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-0 dotted-grid opacity-[0.16]" aria-hidden="true" />
         <div className="relative mx-auto w-full max-w-[440px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-lime">{eyebrow}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink-accent">{eyebrow}</p>
           <h1 className="mt-4 text-[32px] font-semibold leading-[1.08] tracking-[-0.035em] text-brand-ink-foreground">
             {title}
           </h1>
           <p className="mt-3 text-[13.5px] leading-6 text-brand-ink-muted">{body}</p>
 
           <div className="mt-8">
-            <div className="pointer-events-none absolute -inset-6 rounded-[36px] bg-brand-lime/18 blur-3xl" aria-hidden="true" />
+            <div className="pointer-events-none absolute -inset-6 rounded-[36px] bg-brand-ink-accent/18 blur-3xl" aria-hidden="true" />
             <div className="relative">
               <DashboardPreview />
             </div>
@@ -83,7 +83,7 @@ export function AuthShell({
               "One flat monthly price, unlimited units",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2 text-[12.5px] leading-5 text-brand-ink-muted">
-                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-brand-lime/15 text-brand-lime">
+                <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-brand-ink-accent/15 text-brand-ink-accent">
                   <Check className="size-2.5" strokeWidth={3} />
                 </span>
                 {item}
