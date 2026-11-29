@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet"
+import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from "react-leaflet"
 import L from "leaflet"
 import { Building2, Home, Loader2, MapPin, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -100,6 +100,12 @@ export function PropertyMap({ properties, height = 520 }: { properties: MapPrope
         <FitProperties properties={properties} />
         {properties.map((property) => (
           <Marker key={property.id} position={[property.latitude, property.longitude]} icon={propertyIcon} eventHandlers={{ click: () => setSelectedId(property.id) }}>
+            <Tooltip direction="top" offset={[0, -14]}>
+              <span className="font-semibold">{property.name}</span>
+              <br />
+              <span className="capitalize">{property.status ?? "unknown"}</span>
+              {property.rent_amount != null ? ` · KES ${property.rent_amount.toLocaleString()}/mo` : ""}
+            </Tooltip>
             <Popup>
               <div className="min-w-48 space-y-2 text-sm">
                 <p className="font-semibold">{property.name}</p>

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { getSignupEmailRedirectTo } from "@/lib/supabase/redirects"
 
 /**
  * Sign in with email + password. The server-side Supabase client
@@ -71,7 +72,7 @@ export async function signUp(_prevState: any, formData: FormData) {
       email: email.toString(),
       password: password.toString(),
       options: {
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")}/auth/callback?next=%2Fdashboard`,
+        emailRedirectTo: getSignupEmailRedirectTo(),
       },
     })
 

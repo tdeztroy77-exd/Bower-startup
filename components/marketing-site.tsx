@@ -127,7 +127,7 @@ function NavDropdown({ group }: { group: NavGroup }) {
         <ChevronDown className={cn("size-3.5 transition-transform duration-200", open && "rotate-180")} />
       </Link>
       {open ? (
-        <div className="bower-fade absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2">
+        <div className={cn("absolute top-full z-50 pt-2", group.label === "Product" ? "left-0" : "left-1/2 -translate-x-1/2")}>
           <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-[20px] border border-white/10 bg-[#0b2a41] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.85)]">
             <div className="grid grid-cols-2 gap-1 p-2.5">
               {group.columns.map((column) => (

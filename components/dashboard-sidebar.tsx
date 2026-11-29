@@ -127,7 +127,7 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
       </div>
 
       <ScrollArea className="min-h-0 flex-1 px-3 pb-2">
-        <nav aria-label="Dashboard navigation" className="flex flex-col gap-5 py-3">
+        <nav aria-label="Dashboard navigation" className="flex flex-col gap-3 py-2">
           {navGroups.map((group) => (
             <div key={group.label}>
               <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
@@ -146,7 +146,7 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
                         onClick={onNavigate}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150",
+                          "group relative flex min-h-8 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium transition-colors duration-150",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                           active
                             ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
