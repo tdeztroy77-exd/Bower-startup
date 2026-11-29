@@ -3,7 +3,7 @@ import { withAuth } from "@/lib/api"
 
 export const runtime = "nodejs"
 
-const BATCH_SIZE = 5
+const BATCH_SIZE = 2
 const COORDINATE_GAP_MS = 1100
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -23,9 +23,14 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   if (error) return NextResponse.json({ error: "Unable to load properties" }, { status: 500 })
 
   let updated = 0
-  for (const property of properties ?? []) {
+  let unmatched = 0
+  const batch = properties ?? []
+  for (const [index, property] of batch.entries()) {
     const locationQuery = [property.address, property.city, property.county, "Kenya"].filter(Boolean).join(", ")
-    if (!locationQuery) continue
+    if (!locationQuery) {
+      unmatched += 1
+      continue
+    }
 
     try {
       const url = new URL("https://nominatim.openstreetmap.org/search")
@@ -35,6 +40,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       const response = await fetch(url, {
         headers: { "User-Agent": "BowerAfrica/1.0 (property geocoder)" },
         cache: "no-store",
+        signal: AbortSignal.timeout(3000),
       })
 
       if (response.ok) {
@@ -43,7 +49,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
         const latitude = Number(result?.lat)
         const longitude = Number(result?.lon)
 
-        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+        if (Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
           const update = await supabase
             .from("properties")
             .update({ latitude, longitude, geocoded_at: new Date().toISOString() })
@@ -51,13 +57,21 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
             .eq("user_id", userId)
 
           if (!update.error) updated += 1
+          else unmatched += 1
+        } else {
+          unmatched += 1
         }
+      } else {
+        unmatched += 1
       }
     } catch (error) {
+      unmatched += 1
       console.warn("[properties geocode] unable to match one address", error)
     }
 
-    await new Promise((resolve) => setTimeout(resolve, COORDINATE_GAP_MS))
+    if (index < batch.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, COORDINATE_GAP_MS))
+    }
   }
 
   const { count: remaining, error: countError } = await supabase
@@ -71,6 +85,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   return NextResponse.json({
     ok: true,
     updated,
+    unmatched,
     remaining: remaining ?? 0,
     batchSize: properties?.length ?? 0,
     nextCursor: properties?.at(-1)?.id ?? null,

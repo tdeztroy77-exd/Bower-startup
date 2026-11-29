@@ -48,14 +48,18 @@ export default async function CompanyPage() {
 
   let company: Awaited<ReturnType<typeof requireCompanyMember>>["company"] | null = null
   let viewer: Awaited<ReturnType<typeof requireCompanyMember>>["member"] | null = null
+  let companyResolutionError: string | null = null
 
   try {
     const context = await requireCompanyMember(supabase, user.id)
     company = context.company
     viewer = context.member
   } catch (e) {
-    if (!(e instanceof CompanyAuthError)) {
+    if (e instanceof CompanyAuthError) {
+      companyResolutionError = e.message
+    } else {
       console.error("[company/page] could not resolve the workspace", e)
+      companyResolutionError = "The workspace could not be loaded. Please try again or contact support."
     }
   }
 
@@ -71,7 +75,9 @@ export default async function CompanyPage() {
           <EmptyBlock
             icon={Briefcase}
             title="Your workspace is not ready"
-            description="A company workspace is created for you when your account is set up. Refresh this page, or talk to your administrator if this is unexpected."
+            description={companyResolutionError || "Your profile does not currently resolve to a company workspace. Set your workspace name in Settings, or ask your company administrator to invite this account if the workspace already exists."}
+            actionHref="/dashboard/settings"
+            actionLabel="Open company settings"
           />
         </Panel>
       </div>

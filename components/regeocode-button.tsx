@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 type GeocodeBatch = {
   error?: string
   updated: number
+  unmatched: number
   remaining: number
   batchSize: number
   nextCursor: string | null
@@ -23,6 +24,7 @@ export function RegeocodeButton() {
     setMessage("")
     let updated = 0
     let remaining = 0
+    let unmatched = 0
     let afterId: string | null = null
 
     try {
@@ -36,11 +38,12 @@ export function RegeocodeButton() {
         if (!response.ok) throw new Error(data.error || "Unable to update locations")
 
         updated += data.updated
+        unmatched += data.unmatched
         remaining = data.remaining
         afterId = data.nextCursor
-        setMessage(`${updated} location${updated === 1 ? "" : "s"} updated · ${remaining} still need coordinates`)
+        setMessage(`${updated} updated · ${unmatched} unmatched · ${remaining} still need coordinates`)
 
-        if (!afterId || data.batchSize < 5) break
+        if (!afterId || data.batchSize < 2) break
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to update locations")
