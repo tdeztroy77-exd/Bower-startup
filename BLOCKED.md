@@ -245,13 +245,18 @@ invitation and the account confirmation are two different emails.
 
 ## B11 — The dark-mode switch now ships; the accent picker does not
 
-**Update (third pass):** the in-app theme switch is **built** —
+**Update (fourth pass):** the in-app theme switch is **built** —
 `components/dashboard/theme-toggle.tsx`, in the product's top bar, with
 Light / Dark / System, backed by `next-themes` with `attribute="class"`
 so there is no flash of the wrong theme on load. The dark theme was
 re-tuned for a low-luminance canvas rather than inverted: true near-black
-with a pine cast, not `#000000`; elevation layered by background
+with a forest cast, not `#000000`; elevation layered by background
 lightness; avatar tints as glows rather than solid fills.
+
+The third pass also re-tuned the dark theme around a lime accent and a
+pine brand colour. Both of those were reverted in the fourth pass — the
+palette is forest and clay again (D31), so the dark canvas is near-black
+with a forest cast and the primary is a light forest (`#7FC3A4`).
 
 **Still not built, on purpose:** accent customisation. The 2026
 research calls it a baseline expectation, and it would have been cheap —
@@ -336,3 +341,91 @@ verified, so it cannot send yet. The four DNS records are in
 `docs/email-setup.md`. Until they are added, sending from
 `no-reply@bower.africa` is refused with a 403 and the invitation link
 falls back to the server log.
+
+
+---
+
+# Pass four — what is still outstanding after the rebuild
+
+Nothing new was blocked by the palette revert or the structural rebuild;
+both were code work with no external dependency. Two things did change
+in status:
+
+- **The palette is settled.** There is no accent picker and no recolour
+  mechanism in the codebase. The `--pine` and `--brand-lime` tokens were
+  deleted outright, so the reverted palette cannot drift back by
+  accident. If the brand colour is ever revisited, it is a token change
+  in `app/globals.css` and nothing else — there is no second palette
+  layer to unwind.
+- **The dashboard no longer ships a charting library.** Recharts is
+  still a dependency (Reports uses it), but the dashboard route does not
+  import it. If the dashboard ever needs a real chart, that is the
+  moment to decide whether it belongs there at all.
+
+**Still open from earlier passes, unchanged:**
+
+- B1 — `26-company-directory.sql` has never been applied to any database.
+- B2 / B14 — the invitation transport works; the sender domain is not
+  verified and the key used during the build must be rotated.
+- B3 — Realtime presence runs on a public anon-key channel.
+- B4 — no live end-to-end run is possible in this environment.
+- B5 — 15 pre-existing `tsc` errors in paybill/contacts/system.ts.
+- B6 — `property_id` on events is not validated against the portfolio.
+- B7 — the owner has no `team_members` row.
+- B8 — no company switcher UI (`listCompanyContexts()` exists).
+- B10 — Supabase's own SMTP still needs moving off the default relay.
+- B12 — avatars are stored raw, with no resize, CDN or EXIF strip.
+
+---
+
+# Pass five — what is still outstanding after the front door
+
+**B15 — The three testimonial quotes are placeholders.** They are in
+`app/(marketing)/page.tsx`, in the `QuoteRail` block. They are written
+as real people with real portfolios and unit counts. A manufactured
+quote is the one thing on a page like this that a customer can check.
+Replace them with quotes the company has permission to print, or take
+the section down. The comment above the block says the same thing and
+should stay until it is true.
+
+**B16 — The trust panel's claims are marketing copy the company has to
+stand behind.** "Trusted by hundreds of landlords and agencies across
+East Africa" and the eight city marks. The cities are real markets the
+product supports; "hundreds" is a number someone has to be able to
+defend. The repo also has `resources/what-94-percent-collection-rate-actually-means`,
+which is the honest version of the 97% figure on the home page — the
+marketing page currently states the rate without the caveat, and it
+should link to it.
+
+**B17 — The `/brand` page now documents two palettes, and the download
+assets have not caught up.** The page lists the navy/mint front door
+alongside the workspace palette, but `/brand/bower-logo.svg`,
+`/brand/bower-mark.svg` and `/press/brand-guidelines.txt` are still the
+forest/clay originals. The `BrandMark` component has an `onInk` variant
+that renders the white arch with the mint dot for the navy front door;
+the SVG assets do not. Either ship an `onInk` asset set, or state on the
+page that the SVG is the workspace mark.
+
+**Closed in this pass:**
+
+- The Forrester Wave announcement bar was Letter's award, not Bower's.
+  It has been replaced with a true announcement (M-Pesa STK prompts).
+- The contrast failure across all nineteen interior pages is fixed. The
+  theme tokens are re-pointed inside `.bower-marketing`, and the product
+  windows carry `.bower-product` so they still look like the product.
+
+**Still open from earlier passes, unchanged:**
+
+- B1 / B13 — `26-company-directory.sql` has never been applied to any database.
+- B2 / B14 — the invitation transport works; the sender domain is not
+  verified and the key used during the build must be rotated.
+- B3 — Realtime presence runs on a public anon-key channel.
+- B4 — no live end-to-end run is possible in this environment.
+- B5 — 13 pre-existing `tsc` errors in paybill/contacts/system.ts.
+- B6 — `property_id` on events is not validated against the portfolio.
+- B7 — the owner has no `team_members` row.
+- B8 — no company switcher UI (`listCompanyContexts()` exists).
+- B10 — Supabase's own SMTP still needs moving off the default relay.
+- B11 — the public site has no theme control of its own; it follows the
+  system preference, and the marketing palette is fixed either way.
+- B12 — avatars are stored raw, with no resize, CDN or EXIF strip.

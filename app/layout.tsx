@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Fraunces } from "next/font/google"
+import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/theme-provider"
 import { CookieConsent } from "@/components/cookie-consent"
 import "./globals.css"
@@ -10,6 +11,23 @@ const siteUrl = "https://bower.africa"
 const display = Fraunces({
   subsets: ["latin"],
   variable: "--font-bower-display",
+  display: "swap",
+})
+
+/**
+ * Satoshi (Fontshare) — the public site's face.
+ *
+ * Self-hosted rather than pulled from a CDN at runtime: it is a marketing
+ * surface, it is the first thing a landlord sees, and it should not depend
+ * on a third party being reachable to render. Free for commercial use.
+ */
+const satoshi = localFont({
+  src: [
+    { path: "./fonts/Satoshi-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Satoshi-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Satoshi-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-bower-sans",
   display: "swap",
 })
 
@@ -87,7 +105,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${display.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${satoshi.variable} antialiased`} suppressHydrationWarning>
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}

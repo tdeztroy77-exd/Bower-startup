@@ -20,7 +20,7 @@ export function PaybillAccountForm() {
   const [savedId, setSavedId] = useState("")
 
   useEffect(() => {
-    createClient().from("properties").select("id, name").order("name").then(({ data }) => setProperties(data || []))
+    createClient().from("properties").select("id, name").order("name").then(({ data }: { data: Array<{ id: string; name: string }> | null }) => setProperties(data || []))
   }, [])
 
   async function save(event: React.FormEvent) {

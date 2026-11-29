@@ -248,7 +248,7 @@ export function CompanyCalendar({
                 <button
                   type="button"
                   onClick={openCreate}
-                  className="mt-4 text-[13px] font-semibold text-pine hover:underline"
+                  className="mt-4 text-[13px] font-semibold text-primary hover:underline"
                 >
                   Add event
                 </button>
@@ -310,7 +310,7 @@ function TypeTab({
       className={cn(
         "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
         active
-          ? "bg-primary/10 text-pine"
+          ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
       )}
     >

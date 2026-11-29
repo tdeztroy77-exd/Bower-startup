@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import { MarketingHeader, MarketingFooter } from "@/components/marketing-site"
+import { AnnouncementBar } from "@/components/marketing/editorial"
 
 /**
  * Public site chrome. Auth screens render inside the (marketing) group for
@@ -14,6 +15,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="bower-marketing min-h-screen bg-background text-foreground antialiased">
+      <AnnouncementBar />
       <MarketingHeader />
       <main>{children}</main>
       <MarketingFooter />

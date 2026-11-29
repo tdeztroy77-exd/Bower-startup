@@ -1,0 +1,85 @@
+import Link from "next/link"
+import { cn } from "@/lib/utils"
+
+export interface PulseMetric {
+  label: string
+  value: string | number
+  hint?: string
+  delta?: { value: string; tone: "good" | "bad" | "flat" }
+  href?: string
+}
+
+/**
+ * The pulse — one surface, five numbers.
+ *
+ * The dashboard used to open with four floating stat cards, then a second row
+ * of four attention tiles, then a third row of four portfolio tiles. Twelve
+ * boxes before any content, and no answer to the only question that matters:
+ * what needs me today.
+ *
+ * This is a single ruled strip instead. Every metric sits in the same band,
+ * separated by hairlines, so the eye reads across rather than down and the
+ * numbers can be compared without hunting.
+ */
+export function PulseStrip({
+  metrics,
+  loading = false,
+}: {
+  metrics: PulseMetric[]
+  loading?: boolean
+}) {
+  if (loading) {
+    return (
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-3 lg:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="h-[78px] animate-pulse bg-card" />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 shadow-card sm:grid-cols-3 lg:grid-cols-6">
+      {metrics.map((metric) => {
+        const body = (
+          <>
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              {metric.label}
+            </p>
+            <p className="mt-1.5 text-[21px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
+              {metric.value}
+            </p>
+            <p className="mt-2 flex items-baseline gap-1.5 text-[11px] leading-4">
+              {metric.delta ? (
+                <span
+                  className={cn(
+                    "shrink-0 font-semibold",
+                    metric.delta.tone === "good" && "text-success",
+                    metric.delta.tone === "bad" && "text-destructive",
+                    metric.delta.tone === "flat" && "text-muted-foreground",
+                  )}
+                >
+                  {metric.delta.value}
+                </span>
+              ) : null}
+              {metric.hint ? <span className="truncate text-muted-foreground">{metric.hint}</span> : null}
+            </p>
+          </>
+        )
+
+        const base =
+          "block bg-card px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+
+        return metric.href ? (
+          <Link key={metric.label} href={metric.href} className={cn(base, "hover:bg-secondary/40")}>
+            {body}
+          </Link>
+        ) : (
+          <div key={metric.label} className={base}>
+            {body}
+          </div>
+        )
+      })}
+    </section>
+  )
+}

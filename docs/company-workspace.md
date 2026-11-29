@@ -118,15 +118,16 @@ Supabase's own SMTP needs to move to a custom provider for production
 reference is in [`design-system.md`](./design-system.md); the short
 version:
 
-- **Pine ink** (`--brand-ink`, `#07231C`) is the structural surface:
+- **Deep forest** (`--brand-ink`, `#0E3B2C`) is the structural surface:
   the company band, the email header, the footer, the sign-in panel. It
   is the only place the palette goes dark.
-- **Lime** (`--primary`, `#D8F25C`) is the loud accent: the primary
-  action, the active navigation marker, the focus ring.
-- **Mint** (`--live`, `#34E0A1`) is presence. Green means someone is
-  here right now.
-- **Pine** (`--pine`, `#0E4A37`) is brand text, links, icons and
-  progress fills — everywhere lime would be unreadable.
+- **Forest** (`--primary`, `#17624A`) is the brand: primary actions,
+  links, icons, progress fills and chart bars. It is dark, so it can be
+  all five at once.
+- **Clay** (`--clay`, `#B5764A`) is the one warm accent — the wordmark's
+  full stop, a band on the public site, a marker behind one word.
+- **Live green** (`--live`, `#2C7A57`) is presence. Green means someone
+  is here right now.
 - Each department takes one hue, each event type takes one hue, and
   each notification type has its own icon and severity rail.
 - Motion is native CSS: `ease-expo` for arrivals, `ease-spring` for
@@ -134,8 +135,8 @@ version:
   `anim-notify-in`). `prefers-reduced-motion` is honoured globally.
 
 The rule behind all of it: in a list, colour has to mean something, or
-it is just noise. And the rule about lime: it is a light colour, so it
-can be a button or a marker, but never a progress fill on cream.
+it is just noise. And because the primary is dark, there is no second
+rule about where it may and may not be used.
 
 ---
 

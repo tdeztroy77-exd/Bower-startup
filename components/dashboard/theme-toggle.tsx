@@ -23,8 +23,8 @@ const OPTIONS = [
 /**
  * The theme control.
  *
- * The product ships a real dark theme — pine ink on near-black, with the
- * lime and mint re-tuned for a low-luminance canvas rather than inverted
+ * The product ships a real dark theme — near-black with a forest cast, with
+ * the green and clay re-tuned for a low-luminance canvas rather than inverted
  * ad hoc. This is the switch that makes it reachable: without it, a user
  * on a light-mode system has no way to ask for the dark one.
  *
@@ -70,7 +70,7 @@ export function ThemeToggle() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <p className="px-2 py-1.5 text-[11px] leading-4 text-muted-foreground">
-          Bower&apos;s palette is pine, lime and mint. The theme changes the
+          Bower&apos;s palette is forest green and clay. The theme changes the
           canvas, never the brand.
         </p>
       </DropdownMenuContent>

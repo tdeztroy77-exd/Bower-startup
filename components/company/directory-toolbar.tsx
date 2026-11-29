@@ -139,7 +139,7 @@ export function DirectoryToolbar({
               onRoleChange("")
               onStatusChange("active")
             }}
-            className="font-medium text-foreground underline decoration-border underline-offset-2 hover:text-pine"
+            className="font-medium text-foreground underline decoration-border underline-offset-2 hover:text-primary"
           >
             Reset
           </button>
@@ -166,7 +166,7 @@ function FilterTab({
       className={cn(
         "rounded-full px-2.5 py-1 text-[12px] font-medium capitalize transition-colors",
         active
-          ? "bg-primary/10 text-pine"
+          ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
       )}
     >

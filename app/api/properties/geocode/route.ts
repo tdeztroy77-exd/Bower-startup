@@ -3,35 +3,76 @@ import { withAuth } from "@/lib/api"
 
 export const runtime = "nodejs"
 
-export const POST = withAuth(async (_request, { supabase, userId }) => {
-  const { data: properties, error } = await supabase
+const BATCH_SIZE = 5
+const COORDINATE_GAP_MS = 1100
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export const POST = withAuth(async (request, { supabase, userId }) => {
+  const body = await request.json().catch(() => ({})) as { afterId?: unknown }
+  const afterId = typeof body.afterId === "string" && UUID_PATTERN.test(body.afterId) ? body.afterId : null
+  const missingCoordinates = supabase
     .from("properties")
     .select("id, address, city, county, name")
     .eq("user_id", userId)
-    .is("latitude", null)
-    .limit(25)
+    .or("latitude.is.null,longitude.is.null")
+  const propertiesQuery = afterId ? missingCoordinates.gt("id", afterId) : missingCoordinates
+  const { data: properties, error } = await propertiesQuery
+    .order("id", { ascending: true })
+    .limit(BATCH_SIZE)
 
   if (error) return NextResponse.json({ error: "Unable to load properties" }, { status: 500 })
 
   let updated = 0
   for (const property of properties ?? []) {
-    const query = [property.address, property.city, property.county, "Kenya"].filter(Boolean).join(", ")
-    if (!query) continue
-    const url = new URL("https://nominatim.openstreetmap.org/search")
-    url.searchParams.set("q", query)
-    url.searchParams.set("format", "jsonv2")
-    url.searchParams.set("limit", "1")
-    const response = await fetch(url, { headers: { "User-Agent": "BowerAfrica/1.0 (property geocoder)" }, cache: "no-store" })
-    if (!response.ok) continue
-    const results = await response.json() as Array<{ lat: string; lon: string }>
-    const result = results[0]
-    const latitude = Number(result?.lat)
-    const longitude = Number(result?.lon)
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue
-    const update = await supabase.from("properties").update({ latitude, longitude, geocoded_at: new Date().toISOString() }).eq("id", property.id).eq("user_id", userId)
-    if (!update.error) updated += 1
-    await new Promise((resolve) => setTimeout(resolve, 1100))
+    const locationQuery = [property.address, property.city, property.county, "Kenya"].filter(Boolean).join(", ")
+    if (!locationQuery) continue
+
+    try {
+      const url = new URL("https://nominatim.openstreetmap.org/search")
+      url.searchParams.set("q", locationQuery)
+      url.searchParams.set("format", "jsonv2")
+      url.searchParams.set("limit", "1")
+      const response = await fetch(url, {
+        headers: { "User-Agent": "BowerAfrica/1.0 (property geocoder)" },
+        cache: "no-store",
+      })
+
+      if (response.ok) {
+        const results = await response.json() as Array<{ lat: string; lon: string }>
+        const result = results[0]
+        const latitude = Number(result?.lat)
+        const longitude = Number(result?.lon)
+
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          const update = await supabase
+            .from("properties")
+            .update({ latitude, longitude, geocoded_at: new Date().toISOString() })
+            .eq("id", property.id)
+            .eq("user_id", userId)
+
+          if (!update.error) updated += 1
+        }
+      }
+    } catch (error) {
+      console.warn("[properties geocode] unable to match one address", error)
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, COORDINATE_GAP_MS))
   }
 
-  return NextResponse.json({ ok: true, updated, remaining: Math.max(0, (properties?.length ?? 0) - updated) })
+  const { count: remaining, error: countError } = await supabase
+    .from("properties")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .or("latitude.is.null,longitude.is.null")
+
+  if (countError) return NextResponse.json({ error: "Unable to check remaining locations" }, { status: 500 })
+
+  return NextResponse.json({
+    ok: true,
+    updated,
+    remaining: remaining ?? 0,
+    batchSize: properties?.length ?? 0,
+    nextCursor: properties?.at(-1)?.id ?? null,
+  })
 })

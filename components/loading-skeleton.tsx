@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /**
- * Branded loading skeleton. Uses the brand lime to give a subtle
+ * Branded loading skeleton. Uses the brand green to give a subtle
  * "shimmer" effect without resorting to a third-party animation lib.
  */
 export function Skeleton({ className }: { className?: string }) {

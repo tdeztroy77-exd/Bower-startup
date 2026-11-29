@@ -49,7 +49,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Workspace",
     items: [
-      { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
       { name: "Properties", href: "/dashboard/properties", icon: Building2 },
       { name: "Property map", href: "/dashboard/properties/map", icon: Map },
       { name: "Tenants", href: "/dashboard/tenants", icon: Users },
@@ -149,12 +149,12 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
                           "group relative flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors duration-150",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                           active
-                            ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-lime"
+                            ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
                             : "text-sidebar-foreground hover:bg-muted/70 hover:text-foreground",
                         )}
                       >
                         <item.icon
-                          className={cn("size-[17px] shrink-0", active ? "text-pine" : "text-muted-foreground group-hover:text-foreground")}
+                          className={cn("size-[17px] shrink-0", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")}
                           strokeWidth={1.9}
                         />
                         <span className="truncate">{item.name}</span>
@@ -175,7 +175,7 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
                                   "relative flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors duration-150",
                                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                                   childIsActive
-                                    ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-lime"
+                                    ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
                                     : "text-sidebar-foreground hover:bg-muted/70 hover:text-foreground",
                                 )}
                               >
@@ -183,7 +183,7 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
                                   className={cn(
                                     "size-4 shrink-0",
                                     childIsActive
-                                      ? "text-pine"
+                                      ? "text-primary"
                                       : "text-muted-foreground group-hover:text-foreground",
                                   )}
                                   strokeWidth={1.9}
@@ -215,7 +215,7 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
 
         <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2.5">
           <Avatar className="size-8 shrink-0">
-            <AvatarFallback className="bg-secondary text-[11px] font-semibold text-pine">
+            <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
               {initials(userName, userEmail)}
             </AvatarFallback>
           </Avatar>

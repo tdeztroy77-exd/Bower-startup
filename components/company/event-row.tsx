@@ -55,7 +55,7 @@ export function EventRow({
 
       {/* What */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13.5px] font-medium text-foreground transition-colors group-hover:text-pine">
+        <p className="truncate text-[13.5px] font-medium text-foreground transition-colors group-hover:text-primary">
           {event.title}
         </p>
         <p className="truncate text-xs text-muted-foreground">
