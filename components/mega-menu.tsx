@@ -59,8 +59,8 @@ export function MegaMenu({ sections, className }: { sections: MegaSection[]; cla
             </Link>
 
             {isOpen && (s.groups || s.featured) && (
-              <div className="absolute left-1/2 top-full z-40 -translate-x-1/2 pt-3">
-                <div className="w-[760px] max-w-[92vw] overflow-hidden rounded-3xl border border-border bg-card text-foreground shadow-2xl">
+              <div className="absolute left-0 top-full z-40 pt-3">
+                <div className="w-[760px] max-w-[min(760px,calc(100vw-2rem))] overflow-hidden rounded-3xl border border-border bg-card text-foreground shadow-2xl">
                   <div className="grid grid-cols-3">
                     <div className="col-span-2 grid grid-cols-2 gap-x-8 gap-y-8 p-8">
                       {s.groups?.map((g) => (
