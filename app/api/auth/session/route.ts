@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
         global: { headers: { Authorization: `Bearer ${legacyAccessToken}` } },
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       })
-      const { data: legacyData, error: legacyError } = await legacyClient.auth.getUser()
+      const { data: legacyData, error: legacyError } = await legacyClient.auth.getUser(legacyAccessToken)
       if (
         legacyError ||
         !legacyData.user ||
