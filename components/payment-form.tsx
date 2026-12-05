@@ -130,7 +130,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
                 <SelectContent>
                   {tenants.map((tenant) => (
                     <SelectItem key={tenant.id} value={tenant.id}>
-                      {tenant.first_name} {tenant.last_name}
+                      {tenant.full_name || [tenant.first_name, tenant.last_name].filter(Boolean).join(" ") || "Unnamed tenant"}
                     </SelectItem>
                   ))}
                 </SelectContent>
