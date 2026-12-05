@@ -18,7 +18,7 @@ export function SignOutAllDevicesButton() {
     let fullyRevoked = false
     try {
       const result = await signOutAllDevices()
-      fullyRevoked = result.success
+      fullyRevoked = "success" in result && result.success
     } catch {
       // Still clear this browser if the server action could not complete.
     }
