@@ -42,10 +42,10 @@ export function isAllowedRequestOrigin(
 
   let expectedOrigin: string | null = null
   try {
-    if (configuredAppUrl) {
-      expectedOrigin = new URL(configuredAppUrl).origin
-    } else if (!isProduction || process.env.VERCEL_ENV !== "production") {
+    if (!isProduction || process.env.VERCEL_ENV === "preview") {
       expectedOrigin = new URL(requestUrl).origin
+    } else if (configuredAppUrl) {
+      expectedOrigin = new URL(configuredAppUrl).origin
     }
   } catch {
     return false
