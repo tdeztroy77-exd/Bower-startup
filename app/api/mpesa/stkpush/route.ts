@@ -60,7 +60,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   if (paymentId) {
     const { data: payment, error: pErr } = await supabase
       .from("rent_payments")
-      .select("id, amount, tenant_id")
+      .select("id, amount, late_fee, tenant_id, status")
       .eq("id", paymentId)
       .eq("user_id", userId)
       .maybeSingle()
@@ -69,8 +69,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
     if (payment.tenant_id && payment.tenant_id !== tenantId) {
       throw new HttpError("Payment does not belong to this tenant", 400)
     }
-    expectedAmount = Number(payment.amount)
-    expectedSource = "rent payment"
+    if (payment.status === "paid" || payment.status === "completed") {\n      throw new HttpError("This rent payment is already settled", 409)\n    }\n    expectedAmount = Number(payment.amount) + Number(payment.late_fee || 0)\n    expectedSource = "rent payment"
   } else {
     expectedAmount = Number(tenant.monthly_rent)
     expectedSource = "monthly rent"
@@ -105,6 +104,25 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
 
   const normalized = normalizePhone(phone)
   const accountRef = `RENT-${tenant.id.slice(0, 6).toUpperCase()}`
+
+  // Create the tracking row BEFORE asking Daraja to charge the customer.
+  // If the database cannot track the checkout, do not start a payment that
+  // the callback and polling endpoints would be unable to reconcile.
+  const { data: pendingRow, error: insertErr } = await supabase
+    .from("mpesa_transactions")
+    .insert({
+      user_id: userId,
+      tenant_id: tenantId,
+      payment_id: paymentId,
+      phone: normalized,
+      amount: Math.round(amount),
+      status: "initiating",
+      result_desc: "Preparing M-Pesa request",
+    })
+    .select()
+    .single()
+  if (insertErr || !pendingRow) return dbError("mpesa/stkpush tracking row", insertErr, 500)
+
   const result = await stkPush({
     phone: normalized,
     amount: Math.round(amount),
@@ -114,31 +132,34 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
 
   if ((result as any).error) {
     console.error("[api] mpesa/stkpush daraja call failed", (result as any).error)
+    await supabase
+      .from("mpesa_transactions")
+      .update({ status: "failed", result_desc: "Could not reach the M-Pesa gateway" })
+      .eq("id", pendingRow.id)
+      .eq("user_id", userId)
     return errorResponse("Could not reach the M-Pesa gateway", 502)
   }
 
   const ok = (result as any).ResponseCode === "0"
-  const tx = {
-    user_id: userId,
-    tenant_id: tenantId,
-    payment_id: paymentId,
-    phone: normalized,
-    amount: Math.round(amount),
-    merchant_request_id: (result as any).MerchantRequestID || null,
-    checkout_request_id: (result as any).CheckoutRequestID || null,
-    status: ok ? "initiated" : "failed",
-    result_code: ok ? null : (result as any).ResponseCode,
-    result_desc: (result as any).ResponseDescription || (result as any).CustomerMessage || null,
-    raw_response: result,
-  }
-  const { data: row, error: insErr } = await supabase
+  const { data: row, error: updateErr } = await supabase
     .from("mpesa_transactions")
-    .insert(tx)
+    .update({
+      merchant_request_id: (result as any).MerchantRequestID || null,
+      checkout_request_id: (result as any).CheckoutRequestID || null,
+      status: ok ? "initiated" : "failed",
+      result_code: ok ? null : String((result as any).ResponseCode ?? ""),
+      result_desc: (result as any).ResponseDescription || (result as any).CustomerMessage || null,
+      raw_response: result,
+    })
+    .eq("id", pendingRow.id)
+    .eq("user_id", userId)
     .select()
     .single()
-  if (insErr) {
-    // Degrade: still surface the Daraja response so the UI can show the prompt.
-    return successResponse({ ...tx, db_error: insErr.message, _id: null })
+
+  if (updateErr || !row) {
+    console.error("[api] could not attach Daraja checkout id to tracking row", updateErr?.message)
+    return errorResponse("M-Pesa was contacted but checkout tracking failed. Contact support before retrying.", 500)
   }
+  if (!ok) return errorResponse(row.result_desc || "M-Pesa did not accept the request", 502)
   return successResponse(row)
 })
