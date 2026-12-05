@@ -7,6 +7,16 @@ import { updateSession as updateLegacySupabaseSession } from "@/lib/supabase/mid
 export async function updateFirebaseSession(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const policy = getRouteAccessPolicy(pathname)
+
+  // Public pages and independently authenticated callback/bootstrap routes
+  // do not need a session lookup. Keep verification work on protected paths.
+  if (
+    policy.isExternalApi ||
+    (!policy.isDashboard && !policy.isAuthPage && !policy.requiresApiSession)
+  ) {
+    return NextResponse.next()
+  }
+
   const token = request.cookies.get(getFirebaseSessionCookieName())?.value
 
   // Keep existing Supabase sessions working only when there is no Firebase
