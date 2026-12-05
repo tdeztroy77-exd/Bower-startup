@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { signInWithEmailAndPassword, sendEmailVerification, reload } from "firebase/auth"
+import { signInWithEmailAndPassword, sendEmailVerification, reload, type User } from "firebase/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,6 +22,7 @@ export default function LoginForm() {
   const searchParams = useSearchParams()
   const { user, status, message } = useFirebaseAuth()
   const [email, setEmail] = useState(user?.email ?? "")
+  const [pendingFirebaseUser, setPendingFirebaseUser] = useState<User | null>(null)
   const [password, setPassword] = useState("")
   const [legacyPassword, setLegacyPassword] = useState("")
   const [needsLegacyPassword, setNeedsLegacyPassword] = useState(false)
@@ -67,13 +68,15 @@ export default function LoginForm() {
 
     try {
       if (needsLegacyPassword || status === "legacy-link-required") {
-        if (!user) throw new Error("Your Firebase session expired. Sign in again.")
-        await linkLegacyAccount(user, legacyPassword)
+        const currentUser = pendingFirebaseUser ?? user
+        if (!currentUser) throw new Error("Your Firebase session expired. Sign in again.")
+        await linkLegacyAccount(currentUser, legacyPassword)
         router.replace(safeNextPath(searchParams.get("next")))
         return
       }
 
       const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password)
+      setPendingFirebaseUser(credential.user)
       await reload(credential.user)
 
       if (!credential.user.emailVerified) {
