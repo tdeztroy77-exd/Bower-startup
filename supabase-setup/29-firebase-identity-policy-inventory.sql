@@ -1,5 +1,6 @@
--- Bower auth policy inventory: run before/after identity migration.
--- This is read-only and intentionally reports public + Storage policies.
+-- Bower auth compatibility inventory.
+-- Read-only: run before and after identity migration.
+-- Captures policy predicates plus database functions that still call auth.uid().
 
 select
   schemaname,
@@ -27,3 +28,18 @@ from pg_policies
 where schemaname in ('public', 'storage')
 group by schemaname
 order by schemaname;
+
+-- Functions (including SECURITY DEFINER functions) can still depend on auth.uid()
+-- even after table policies are updated. Review each definition manually.
+select
+  n.nspname as schema_name,
+  p.proname as function_name,
+  pg_get_function_identity_arguments(p.oid) as arguments,
+  p.prosecdef as security_definer,
+  pg_get_functiondef(p.oid) as definition
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where p.prokind = 'f'
+  and n.nspname not in ('pg_catalog', 'information_schema')
+  and pg_get_functiondef(p.oid) ilike '%auth.uid()%'
+order by n.nspname, p.proname, pg_get_function_identity_arguments(p.oid);
