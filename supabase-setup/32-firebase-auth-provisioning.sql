@@ -94,6 +94,19 @@ begin
 end;
 $function$;
 
+create or replace function public.current_bower_user_id()
+returns uuid
+language sql
+stable
+security invoker
+set search_path = pg_catalog, private
+as $function$
+  select private.current_bower_user_id();
+$function$;
+
+revoke all on function public.current_bower_user_id() from public, anon;
+grant execute on function public.current_bower_user_id() to authenticated;
+
 revoke all on function public.resolve_firebase_identity(text) from public, anon, authenticated;
 revoke all on function public.find_bower_user_id_by_email(text) from public, anon, authenticated;
 revoke all on function public.link_firebase_identity(text, uuid) from public, anon, authenticated;
