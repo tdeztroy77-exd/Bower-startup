@@ -42,17 +42,21 @@ export default function LoginForm() {
 
   async function linkLegacyAccount(currentUser: import("firebase/auth").User, oldPassword: string) {
     const legacy = createLegacyClient()
-    const { data, error: legacyError } = await legacy.auth.signInWithPassword({
-      email: currentUser.email ?? email,
-      password: oldPassword,
-    })
+    let legacyAccessToken = (await legacy.auth.getSession()).data.session?.access_token ?? null
 
-    if (legacyError || !data.session?.access_token) {
-      throw new Error("That previous Bower password could not verify the existing account.")
+    if (!legacyAccessToken) {
+      const { data, error: legacyError } = await legacy.auth.signInWithPassword({
+        email: currentUser.email ?? email,
+        password: oldPassword,
+      })
+      if (legacyError || !data.session?.access_token) {
+        throw new Error("That previous Bower password could not verify the existing account.")
+      }
+      legacyAccessToken = data.session.access_token
     }
 
     try {
-      const result = await establishFirebaseSession(currentUser, data.session.access_token)
+      const result = await establishFirebaseSession(currentUser, legacyAccessToken)
       if (!result.ok) throw new Error(result.message || "Could not connect the existing account.")
       return true
     } finally {
