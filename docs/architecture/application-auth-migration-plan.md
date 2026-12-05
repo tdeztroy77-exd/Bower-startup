@@ -62,6 +62,45 @@ Decision: use a short-lived Firebase **ID token** in a Bower-managed, HttpOnly c
 
 This design is selected for implementation, but is not yet implemented. It must be proven against Next.js server components, server actions, route handlers, token refresh, sign-out, revocation and the protected dashboard before legacy Supabase Auth flows are removed.
 
+## Concrete server adapter contract
+
+The implementation should expose one server-only auth boundary rather than letting route handlers verify Firebase tokens independently.
+
+### Modules and responsibilities
+
+- `lib/firebase/admin.ts`: initialize Firebase Admin once on the server from the deployment's supported service-account/ADC configuration. Validate `FIREBASE_PROJECT_ID=b​​ower-87b84` at startup. Never import this module from client components.
+- `lib/auth/server-session.ts`: read the Bower ID-token cookie, verify it with Admin SDK revocation checking, validate issuer/audience/subject and the `authenticated` role claim, and return a typed verified identity. Treat missing mapping and invalid credentials as unauthenticated; do not expose raw verifier errors to clients.
+- `lib/supabase/server.ts`: create a request-scoped Supabase client using the verified ID token as `accessToken`. Do not use a service-role key for ordinary user requests and do not persist a Supabase Auth session.
+- `app/api/auth/session/route.ts`: accept only same-origin POST requests with a Firebase ID token, verify before setting the cookie, and return a generic result. Never accept a UID, email, role or canonical UUID as authority from the browser.
+- `app/api/auth/signout/route.ts`: enforce same-origin POST and clear the same cookie attributes used by the session endpoint.
+- Browser auth provider: observe Firebase `onIdTokenChanged`, refresh the server cookie after sign-in and token rotation, and clear it after Firebase sign-out. Avoid loops by coalescing concurrent refresh requests.
+
+### Identity resolution and error behavior
+
+- The verified Firebase `sub` is the Firebase UID; it is not the canonical Bower UUID.
+- Resolve the UID through the private identity bridge using a request-scoped Supabase client carrying that verified token. The resolver must return the existing canonical UUID only for a linked identity.
+- New-user provisioning and existing-account linking are separate trusted workflows. Do not auto-link accounts solely because email strings match.
+- Until the identity link and required role claim exist, the user may authenticate with Firebase but receives no Bower application data.
+- Keep service-role access limited to narrowly scoped server-side provisioning/linking operations. Those operations must prove identity, be idempotent and audit the mapping change.
+
+### Cookie and request requirements
+
+- Production cookie: `__Host-bower_id_token`, HttpOnly, Secure, Path=/, SameSite=Lax, no Domain; Max-Age cannot exceed the verified token's remaining lifetime. Use a separate non-`__Host-` development cookie only on localhost.
+- Session and sign-out POST handlers validate exact configured Origin and reject missing/untrusted origins. Do not enable wildcard origins or disable Next.js Server Action origin checks.
+- Apply no-store/private cache headers to session responses and any response containing user-specific data.
+- Cookie presence is only a routing hint. Every protected server data operation verifies the token and relies on RLS for row/object authorization.
+
+### Required implementation order
+
+1. Add pinned `firebase` and `firebase-admin` dependencies with the repository's exact pnpm version; regenerate the lockfile in a real checkout.
+2. Add Admin initialization and unit tests with mocked verifier boundaries.
+3. Add the session endpoint and cookie lifecycle tests.
+4. Add the verified server-session adapter and request-scoped Supabase client.
+5. Migrate one low-risk protected route and prove RLS identity mapping before migrating shared server clients, middleware and all server actions.
+6. Only then migrate login/signup/recovery UI and retire legacy Supabase Auth flows.
+
+Do not add an insecure placeholder verifier, decode JWTs without signature verification, or mark the migration complete based on typechecking alone.
+
 ## Firebase role claim rollout
 
 Supabase's current Firebase third-party-auth guide requires `role: "authenticated"` in Firebase ID tokens. The app must not assume that a newly created Firebase account has this claim immediately.
