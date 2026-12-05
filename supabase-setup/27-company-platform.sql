@@ -109,7 +109,7 @@ alter table public.landlord_assignments enable row level security;
 
 drop policy if exists "landlord_assignments_select_company" on public.landlord_assignments;
 create policy "landlord_assignments_select_company" on public.landlord_assignments
-  for select using (public.is_company_member(company_id));
+  for select using (public.is_company_member(company_id, auth.uid()));
 
 drop policy if exists "landlord_assignments_modify_admin" on public.landlord_assignments;
 create policy "landlord_assignments_modify_admin" on public.landlord_assignments
@@ -203,15 +203,15 @@ where m.company_id is null and c.owner_id = m.user_id;
 -- and changing it are different permissions.
 drop policy if exists "properties_select_company" on public.properties;
 create policy "properties_select_company" on public.properties
-  for select using (public.is_company_member(company_id));
+  for select using (public.is_company_member(company_id, auth.uid()));
 
 drop policy if exists "tenants_select_company" on public.tenants;
 create policy "tenants_select_company" on public.tenants
-  for select using (public.is_company_member(company_id));
+  for select using (public.is_company_member(company_id, auth.uid()));
 
 drop policy if exists "maintenance_requests_select_company" on public.maintenance_requests;
 create policy "maintenance_requests_select_company" on public.maintenance_requests
-  for select using (public.is_company_member(company_id));
+  for select using (public.is_company_member(company_id, auth.uid()));
 
 -- ------------------------------------------------------------
 -- 5. company_tasks: the work engine
@@ -249,12 +249,12 @@ alter table public.company_tasks enable row level security;
 
 drop policy if exists "company_tasks_select_company" on public.company_tasks;
 create policy "company_tasks_select_company" on public.company_tasks
-  for select using (public.is_company_member(company_id));
+  for select using (public.is_company_member(company_id, auth.uid()));
 
 drop policy if exists "company_tasks_modify_company" on public.company_tasks;
 create policy "company_tasks_modify_company" on public.company_tasks
-  for all using (public.is_company_member(company_id))
-  with check (public.is_company_member(company_id));
+  for all using (public.is_company_member(company_id, auth.uid()))
+  with check (public.is_company_member(company_id, auth.uid()));
 
 -- ------------------------------------------------------------
 -- 6. notifications: an actor and an audience
@@ -278,7 +278,7 @@ create index if not exists notifications_company_idx
 drop policy if exists "notifications_select_company" on public.notifications;
 create policy "notifications_select_company" on public.notifications
   for select using (
-    audience = 'company' and public.is_company_member(company_id)
+    audience = 'company' and public.is_company_member(company_id, auth.uid())
   );
 
 notify pgrst, 'reload schema';
