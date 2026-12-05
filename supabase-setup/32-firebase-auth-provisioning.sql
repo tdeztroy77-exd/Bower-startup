@@ -94,6 +94,10 @@ begin
 end;
 $function$;
 
+alter table private.firebase_identity_links
+  add column if not exists tokens_valid_after timestamptz
+  not null default 'epoch'::timestamptz;
+
 -- Tighten the shared identity resolver so unverified Firebase tokens cannot
 -- reach user-scoped RLS policies, even when the Firebase UID was linked before.
 create or replace function private.current_bower_user_id()
@@ -113,6 +117,8 @@ as $function$
       select link.user_id
       from private.firebase_identity_links as link
       where link.firebase_uid = (select auth.jwt() ->> 'sub')
+        and to_timestamp(coalesce((select auth.jwt() ->> 'auth_time')::double precision, 0))
+          >= link.tokens_valid_after
     )
     when (select auth.jwt() ->> 'iss') =
       'https://kgxyhvzimgybgpuvbcry.supabase.co/auth/v1'
@@ -124,6 +130,35 @@ $function$;
 revoke all on function private.current_bower_user_id() from public;
 grant execute on function private.current_bower_user_id()
   to anon, authenticated, service_role;
+
+create or replace function public.set_firebase_tokens_valid_after(
+  p_firebase_uid text,
+  p_tokens_valid_after timestamptz
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, private
+as $function$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    raise exception 'service_role_required';
+  end if;
+
+  update private.firebase_identity_links
+  set tokens_valid_after = p_tokens_valid_after
+  where firebase_uid = p_firebase_uid;
+
+  if not found then
+    raise exception 'firebase_identity_not_found';
+  end if;
+end;
+$function$;
+
+revoke all on function public.set_firebase_tokens_valid_after(text, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.set_firebase_tokens_valid_after(text, timestamptz)
+  to service_role;
 
 create or replace function public.current_bower_user_id()
 returns uuid
