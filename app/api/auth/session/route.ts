@@ -3,6 +3,10 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { ensureFirebaseAuthenticatedRole, verifyFirebaseIdToken } from "@/lib/firebase/admin"
 import { BOWER_FIREBASE_PROJECT_ID } from "@/lib/auth/firebase-contract"
 import {
+  decideFirebaseIdentityProvisioning,
+  isFirebaseProvisionedUser,
+} from "@/lib/auth/identity-provisioning"
+import {
   getFirebaseSessionCookieName,
   getFirebaseSessionCookieOptions,
   isAllowedRequestOrigin,
@@ -109,8 +113,8 @@ export async function POST(request: NextRequest) {
 
   if (!canonicalUserId) {
     const { data: existingUserId, error: emailLookupError } = await service.rpc(
-      "find_bower_user_id_by_email",
-      { p_email: decoded.email },
+      "find_bower_user_id_by_email" as any,
+      { p_email: decoded.email } as any,
     )
     if (emailLookupError) {
       console.error("[auth/session] existing account lookup failed", emailLookupError)
@@ -118,9 +122,59 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof existingUserId === "string") {
-      // Email equality is not proof of ownership. Existing Bower accounts must
-      // be proven with a valid legacy Supabase session before linking.
-      if (!legacyAccessToken || legacyAccessToken.length > 16_384) {
+      const { data: existingAuthData, error: adminLookupError } =
+        await service.auth.admin.getUserById(existingUserId)
+      if (adminLookupError || !existingAuthData.user) {
+        console.error("[auth/session] existing canonical user lookup failed")
+        return json({ error: "Could not verify the existing Bower account" }, 503)
+      }
+
+      let decision = decideFirebaseIdentityProvisioning({
+        existingUserId,
+        firebaseUid: decoded.uid,
+        provisionedFirebaseUid: isFirebaseProvisionedUser(
+          existingAuthData.user.app_metadata,
+          decoded.uid,
+        )
+          ? decoded.uid
+          : null,
+      })
+
+      if (decision.kind === "legacy-proof-required" && legacyAccessToken) {
+        if (legacyAccessToken.length > 16_384) {
+          return json({ error: "The existing Bower account could not be verified" }, 401)
+        }
+
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+        const publishableKey =
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+        if (!supabaseUrl || !publishableKey) {
+          return json({ error: "Supabase is not configured" }, 503)
+        }
+
+        const legacyClient = createSupabaseClient(supabaseUrl, publishableKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        })
+        const { data: legacyData, error: legacyError } =
+          await legacyClient.auth.getUser(legacyAccessToken)
+
+        if (
+          legacyError ||
+          !legacyData.user ||
+          (legacyData.user.email ?? "").toLowerCase() !== decoded.email.toLowerCase()
+        ) {
+          return json({ error: "The existing Bower account could not be verified" }, 401)
+        }
+
+        decision = decideFirebaseIdentityProvisioning({
+          existingUserId,
+          firebaseUid: decoded.uid,
+          verifiedLegacyUserId: legacyData.user.id,
+        })
+      }
+
+      if (decision.kind === "legacy-proof-required") {
         return json(
           {
             error: "This email already has a Bower account. Verify that account to connect it.",
@@ -129,44 +183,29 @@ export async function POST(request: NextRequest) {
           409,
         )
       }
-
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-      const publishableKey =
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-      if (!supabaseUrl || !publishableKey) {
-        return json({ error: "Supabase is not configured" }, 503)
-      }
-
-      const legacyClient = createSupabaseClient(supabaseUrl, publishableKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      })
-      const { data: legacyData, error: legacyError } = await legacyClient.auth.getUser(legacyAccessToken)
-      if (
-        legacyError ||
-        !legacyData.user ||
-        legacyData.user.id !== existingUserId ||
-        (legacyData.user.email ?? "").toLowerCase() !== decoded.email.toLowerCase()
-      ) {
+      if (decision.kind === "reject") {
         return json({ error: "The existing Bower account could not be verified" }, 401)
       }
 
-      const { data: linkedId, error: createLinkError } = await service.rpc(
-        "link_firebase_identity",
-        { p_firebase_uid: decoded.uid, p_user_id: existingUserId },
-      )
-      if (createLinkError || linkedId !== existingUserId) {
-        console.error("[auth/session] legacy identity link failed", createLinkError)
-        return json({ error: "Could not connect the existing Bower account" }, 409)
+      if (decision.kind === "repair-link" || decision.kind === "link-existing") {
+        const { data: linkedId, error: createLinkError } = await service.rpc(
+          "link_firebase_identity" as any,
+          { p_firebase_uid: decoded.uid, p_user_id: decision.userId } as any,
+        )
+        if (createLinkError || linkedId !== decision.userId) {
+          console.error("[auth/session] existing identity link failed", createLinkError)
+          return json({ error: "Could not connect the existing Bower account" }, 409)
+        }
       }
-      canonicalUserId = existingUserId
+
+      canonicalUserId = decision.userId
     } else {
       // A genuinely new Firebase user receives a canonical auth.users row.
       // Existing accounts are never auto-linked on email equality alone.
       const { data: created, error: createError } = await service.auth.admin.createUser({
         email: decoded.email,
         email_confirm: true,
-        app_metadata: { provider: "firebase", firebase_uid: decoded.uid },
+        app_metadata: { auth_provider: "firebase", firebase_uid: decoded.uid },
         user_metadata: {
           full_name: decoded.name || decoded.email.split("@")[0],
         },
@@ -175,27 +214,68 @@ export async function POST(request: NextRequest) {
       if (createError || !created.user) {
         const message = createError?.message ?? "Unknown user provisioning error"
         if (createError && isDuplicateUserError(message)) {
-          return json(
-            {
-              error: "This email already has a Bower account. Verify that account to connect it.",
-              code: "LEGACY_ACCOUNT_LINK_REQUIRED",
-            },
-            409,
+          // Another request may have created this same Firebase identity but
+          // not yet completed its bridge insert. Repair only when trusted
+          // Admin metadata proves it is the same Firebase UID.
+          const { data: duplicateUserId, error: duplicateLookupError } = await service.rpc(
+            "find_bower_user_id_by_email" as any,
+            { p_email: decoded.email } as any,
           )
-        }
-        console.error("[auth/session] canonical user provisioning failed", createError)
-        return json({ error: "Could not provision the Bower account" }, 503)
-      }
+          if (duplicateLookupError || typeof duplicateUserId !== "string") {
+            return json({ error: "Account setup is still in progress. Retry shortly." }, 503)
+          }
 
-      const { data: linkedId, error: createLinkError } = await service.rpc(
-        "link_firebase_identity",
-        { p_firebase_uid: decoded.uid, p_user_id: created.user.id },
-      )
-      if (createLinkError || linkedId !== created.user.id) {
-        console.error("[auth/session] new identity link failed", createLinkError)
-        return json({ error: "Could not finish account setup" }, 503)
+          const { data: duplicateAuthData, error: duplicateAdminError } =
+            await service.auth.admin.getUserById(duplicateUserId)
+          if (duplicateAdminError || !duplicateAuthData.user) {
+            return json({ error: "Account setup is still in progress. Retry shortly." }, 503)
+          }
+
+          const duplicateDecision = decideFirebaseIdentityProvisioning({
+            existingUserId: duplicateUserId,
+            firebaseUid: decoded.uid,
+            provisionedFirebaseUid: isFirebaseProvisionedUser(
+              duplicateAuthData.user.app_metadata,
+              decoded.uid,
+            )
+              ? decoded.uid
+              : null,
+          })
+
+          if (duplicateDecision.kind !== "repair-link") {
+            return json(
+              {
+                error: "This email already has a Bower account. Verify that account to connect it.",
+                code: "LEGACY_ACCOUNT_LINK_REQUIRED",
+              },
+              409,
+            )
+          }
+
+          const { data: linkedId, error: createLinkError } = await service.rpc(
+            "link_firebase_identity" as any,
+            { p_firebase_uid: decoded.uid, p_user_id: duplicateUserId } as any,
+          )
+          if (createLinkError || linkedId !== duplicateUserId) {
+            console.error("[auth/session] concurrent identity repair failed", createLinkError)
+            return json({ error: "Could not finish account setup" }, 503)
+          }
+          canonicalUserId = duplicateUserId
+        } else {
+          console.error("[auth/session] canonical user provisioning failed", createError)
+          return json({ error: "Could not provision the Bower account" }, 503)
+        }
+      } else {
+        const { data: linkedId, error: createLinkError } = await service.rpc(
+          "link_firebase_identity" as any,
+          { p_firebase_uid: decoded.uid, p_user_id: created.user.id } as any,
+        )
+        if (createLinkError || linkedId !== created.user.id) {
+          console.error("[auth/session] new identity link failed", createLinkError)
+          return json({ error: "Could not finish account setup" }, 503)
+        }
+        canonicalUserId = created.user.id
       }
-      canonicalUserId = created.user.id
     }
   }
 
