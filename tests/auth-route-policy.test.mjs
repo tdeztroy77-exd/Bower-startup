@@ -29,7 +29,8 @@ test("explicit external callbacks remain outside browser-session enforcement", (
     "/api/cron/late-fees",
     "/api/cron/sms",
     "/api/stripe/webhook",
-    "/api/invitations/accept",
+    "/api/auth/session",
+    "/api/auth/signout",
     "/api/mpesa/callback",
     "/api/mpesa/c2b/validation",
     "/api/mpesa/c2b/confirmation",
@@ -41,6 +42,12 @@ test("explicit external callbacks remain outside browser-session enforcement", (
     assert.equal(policy.isExternalApi, true, path)
     assert.equal(policy.requiresApiSession, false, path)
   }
+})
+
+test("invitation acceptance now requires a verified Firebase application session", () => {
+  const policy = getRouteAccessPolicy("/api/invitations/accept")
+  assert.equal(policy.isExternalApi, false)
+  assert.equal(policy.requiresApiSession, true)
 })
 
 test("unknown API routes fail closed and do not inherit external exceptions", () => {
