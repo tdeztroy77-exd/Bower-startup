@@ -115,6 +115,22 @@ begin
     raise exception 'Trigger-only landlord channel function remains directly executable';
   end if;
 
+  select count(*)
+    into trigger_count
+  from pg_trigger t
+  join pg_class c on c.oid=t.tgrelid
+  join pg_namespace n on n.oid=c.relnamespace
+  join pg_proc p on p.oid=t.tgfoid
+  where not t.tgisinternal
+    and n.nspname='public'
+    and c.relname='managed_landlords'
+    and p.proname='sync_landlord_channel';
+
+  if trigger_count < 1 then
+    raise exception 'Expected managed_landlords channel trigger is not attached';
+  end if;
+
+
 end;
 $tests$;
 
