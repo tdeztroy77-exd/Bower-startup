@@ -129,6 +129,10 @@ export function AcceptInviteForm({
 
       const sessionResult = await establishIdentity(firebaseUser, password)
       if (!sessionResult.ok) {
+        if (sessionResult.code === "EMAIL_VERIFICATION_REQUIRED") {
+          setNotice("Firebase is still updating your email verification. Wait a moment and return to this invitation.")
+          return
+        }
         if (sessionResult.code === "LEGACY_ACCOUNT_LINK_REQUIRED") {
           setNotice("This email already has a Bower account. Sign in with that account to connect your existing records, then return to this invitation.")
           return
