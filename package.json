@@ -35,7 +35,8 @@
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios",
-    "test:firebase-contract": "node --experimental-strip-types --test tests/firebase-contract.test.mjs"
+    "test:firebase-contract": "node --experimental-strip-types --test tests/firebase-contract.test.mjs",
+    "test:auth-route-policy": "node --experimental-strip-types --test tests/auth-route-policy.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
