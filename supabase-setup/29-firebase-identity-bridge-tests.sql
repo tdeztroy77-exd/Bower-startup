@@ -82,6 +82,28 @@ select
   'unexpected_issuer_returns_null' as test,
   private.current_bower_user_id() is null as passed;
 
+-- Anonymous requests can invoke the helper but must not see mapping rows.
+reset role;
+set local role anon;
+select set_config(
+  'request.jwt.claims',
+  jsonb_build_object(
+    'iss', 'https://attacker.example',
+    'aud', 'bower-87b84',
+    'sub', 'firebase-test-linked-' || txid_current()::text,
+    'role', 'anon'
+  )::text,
+  true
+);
+select
+  'anonymous_identity_resolves_to_null' as test,
+  private.current_bower_user_id() is null as passed;
+select
+  'anonymous_mapping_table_reads_no_rows' as test,
+  count(*) = 0 as passed
+from private.firebase_identity_links;
+reset role;
+
 -- A valid legacy Supabase JWT preserves its UUID subject.
 select set_config(
   'request.jwt.claims',
