@@ -20,6 +20,10 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+/** The operations patch creates the company and team foundation. */
+export const OPERATIONS_PATCH_ID = "p_2026_10_001"
+export const OPERATIONS_PATCH_FILE = "10-operations-module.sql"
+
 /** The patch that installs the company workspace. */
 export const COMPANY_PATCH_ID = "p_2026_11_006"
 export const COMPANY_PATCH_FILE = "26-company-directory.sql"
@@ -47,31 +51,22 @@ export interface SchemaRequirement {
  * job_title, avatar_url, phone, status and last_seen_at in the
  * company patch). A table-only check would call that database healthy.
  */
-export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
+/** Tables and columns supplied by the operations foundation (patch 10). */
+export const OPERATIONS_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   { table: "companies", columns: ["id", "owner_id", "name", "slug", "type", "address", "phone", "website", "logo_url", "created_at"] },
+  { table: "team_members", columns: ["id", "company_id", "user_id", "name", "email", "role", "invited_at", "accepted_at"] },
+  { table: "managed_landlords", columns: ["id", "company_id", "user_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at"] },
+]
+
+/** Tables and columns added by the company directory patch (26). */
+export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   {
     table: "team_members",
-    columns: [
-      "id",
-      "company_id",
-      "user_id",
-      "name",
-      "email",
-      "role",
-      "department",
-      "job_title",
-      "phone",
-      "avatar_url",
-      "status",
-      "last_seen_at",
-      "invited_at",
-      "accepted_at",
-    ],
+    columns: ["id", "company_id", "department", "job_title", "phone", "avatar_url", "status", "last_seen_at"],
   },
   { table: "company_invitations", columns: ["id", "company_id", "email", "name", "role", "department", "job_title", "token_hash", "invited_by", "invited_by_name", "expires_at", "accepted_at", "accepted_by", "revoked_at", "status", "created_at"] },
   { table: "company_presence", columns: ["company_id", "user_id", "status", "last_heartbeat_at"] },
   { table: "company_events", columns: ["id", "company_id", "title", "description", "starts_at", "ends_at", "type", "property_id", "location", "created_by", "created_by_name", "visibility", "created_at", "updated_at"] },
-  { table: "managed_landlords", columns: ["id", "company_id", "name", "units", "revenue_share", "status"] },
 ]
 
 /**
@@ -200,6 +195,7 @@ export async function detectCompanySchema(
   const problems: SchemaProblem[] = []
 
   const requirements = [
+    ...OPERATIONS_SCHEMA_REQUIREMENTS,
     ...COMPANY_SCHEMA_REQUIREMENTS,
     ...(options.requireAllocation ? ALLOCATION_SCHEMA_REQUIREMENTS : []),
     ...(options.requireChat ? CHAT_SCHEMA_REQUIREMENTS : []),
@@ -251,7 +247,17 @@ export async function detectCompanySchema(
   // the order the patches have to be applied in: the workspace patch
   // first, because the platform and chat patches use the SECURITY
   // DEFINER helpers it creates.
+  const needsOperations = problems.some((problem) =>
+    OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table),
+  )
   const needsCompany = problems.some((problem) => {
+    if (OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table &&
+      requirement.columns.some((column) => problem.missingColumns.includes(column)))) {
+      const companyRequirement = COMPANY_SCHEMA_REQUIREMENTS.find((requirement) => requirement.table === problem.table)
+      if (!companyRequirement) return false
+      if (problem.missingTable) return true
+      if (problem.missingColumns.every((column) => !companyRequirement.columns.includes(column))) return false
+    }
     if (PLATFORM_TABLES.has(problem.table) || CHAT_TABLES.has(problem.table)) return false
     if (problem.table === "team_members" && problem.missingColumns.every((column) => column === "capacity_units")) return false
     return true
@@ -263,6 +269,7 @@ export async function detectCompanySchema(
   const needsChat = problems.some((problem) => CHAT_TABLES.has(problem.table))
 
   const patches: { id: string; file: string }[] = []
+  if (needsOperations) patches.push({ id: OPERATIONS_PATCH_ID, file: OPERATIONS_PATCH_FILE })
   if (needsCompany) patches.push({ id: COMPANY_PATCH_ID, file: COMPANY_PATCH_FILE })
   if (needsPlatform) patches.push({ id: PLATFORM_PATCH_ID, file: PLATFORM_PATCH_FILE })
   if (needsChat) patches.push({ id: CHAT_PATCH_ID, file: CHAT_PATCH_FILE })
