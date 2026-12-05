@@ -221,7 +221,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
           Each property is projected from its latitude and longitude. Use{" "}
           <span className="font-medium text-foreground">Update locations</span> to fill in coordinates
           automatically using OpenStreetMap Nominatim — free, no API key. Records with an address but no
-          coordinates stay off the map until they are matched.
+          coordinates stay off the map until they are matched to a Kenyan address or town. County-only matches are left off so no pin lands in the wrong place.
         </p>
       </Panel>
     </div>
