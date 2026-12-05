@@ -56,6 +56,9 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     if (result.ok) {
       setStatus("authenticated")
       setMessage(null)
+    } else if (result.code === "EMAIL_VERIFICATION_REQUIRED") {
+      setStatus("email-verification-required")
+      setMessage(result.message ?? "Verify your email address to finish signing in.")
     } else if (result.code === "LEGACY_ACCOUNT_LINK_REQUIRED") {
       setStatus("legacy-link-required")
       setMessage(result.message ?? "Verify your existing Bower account to connect your data.")
