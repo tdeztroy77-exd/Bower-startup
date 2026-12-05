@@ -152,7 +152,8 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
         left join public.properties p on p.id = t.property_id
         where t.user_id = ${userId}
           and t.status = 'active'
-          and t.property_id is not null\n        and (t.lease_end is null or t.lease_end >= current_date)
+          and t.property_id is not null
+        and (t.lease_end is null or t.lease_end >= current_date)
       `
       for (const r of rows) {
         tenants.push({
