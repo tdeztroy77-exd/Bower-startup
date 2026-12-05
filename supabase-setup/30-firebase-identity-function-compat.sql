@@ -62,12 +62,19 @@ stable
 security definer
 set search_path to pg_catalog, public, pg_temp
 as $function$
-  select m.id
-  from public.team_members m
-  where m.company_id = p_company_id
-    and m.user_id = p_user
-    and m.status = 'active'
-  limit 1;
+  select case
+    when coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+      and p_user is distinct from private.current_bower_user_id()
+    then null
+    else (
+      select m.id
+      from public.team_members m
+      where m.company_id = p_company_id
+        and m.user_id = p_user
+        and m.status = 'active'
+      limit 1
+    )
+  end;
 $function$;
 
 create or replace function public.company_role(
@@ -81,6 +88,9 @@ security definer
 set search_path to pg_catalog, public, pg_temp
 as $function$
   select case
+    when coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+      and p_user is distinct from private.current_bower_user_id()
+    then null
     when p_user is null then null
     when exists (
       select 1
@@ -266,5 +276,15 @@ begin
   return new;
 end;
 $function$;
+
+-- Trigger-only functions should not be callable as exposed RPCs. PostgreSQL
+-- checks EXECUTE at trigger creation; the existing triggers remain attached.
+revoke all on function public.guard_team_member_self_update()
+  from public, anon, authenticated;
+grant execute on function public.guard_team_member_self_update() to service_role;
+
+revoke all on function public.sync_landlord_channel()
+  from public, anon, authenticated;
+grant execute on function public.sync_landlord_channel() to service_role;
 
 commit;
