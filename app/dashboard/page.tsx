@@ -367,6 +367,7 @@ export default function DashboardPage() {
                   <CashflowLedger
                     cashflow={data.cashflow}
                     trend={data.trend}
+                    expensesByCategory={data.expensesByCategory}
                     periodLabel={data.periodLabel}
                   />
                 )}
