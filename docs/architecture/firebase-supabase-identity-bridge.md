@@ -22,11 +22,11 @@ Use a private identity mapping:
 
 Introduce a non-exposed schema helper (proposed name: `private.current_bower_user_id()`) that returns the canonical UUID for the current request:
 
-1. For an existing Supabase Auth JWT, return `auth.uid()`.
-2. For a Firebase JWT, read `auth.jwt()->>'sub'`, resolve it through the private Firebase mapping table, and return the mapped UUID.
+1. For an existing Supabase Auth JWT from the configured project issuer, return `auth.uid()`.
+2. For a Firebase JWT, require the exact Firebase issuer and audience, read `auth.jwt()->>'sub'`, resolve it through the private Firebase mapping table under its own RLS policy, and return the mapped UUID.
 3. Return NULL for missing, malformed, untrusted or unmapped identities.
 
-The helper must be narrowly scoped, have a fixed safe `search_path`, avoid dynamic SQL, and expose no mapping-table data. If implemented as SECURITY DEFINER to read the private mapping table, revoke EXECUTE from PUBLIC/anon and grant only to authenticated; keep it outside exposed schemas and test its owner/privileges. Never use Firebase-controlled user metadata as authorization data.
+The helper must be a `SECURITY INVOKER` SQL function with a fixed safe `search_path`, no dynamic SQL and no ability to expose mapping-table data. Grant authenticated users SELECT on the mapping table only, then enforce a table RLS policy that permits only the row whose Firebase UID equals the request JWT subject and whose issuer and audience exactly match the configured Firebase project. Do not grant authenticated INSERT, UPDATE or DELETE. Keep the private schema out of PostgREST exposed schemas. Service-role writes must occur only in trusted server-side account-linking code after verifying the Firebase ID token and proving control of the existing Bower account. Never use Firebase-controlled user metadata as authorization data.
 
 Only after the helper is proven in an isolated test and policy inventory generated, replace the 119 public-schema `auth.uid()` policy references and 7 Storage policy references with the helper. The live inventory currently shows 124 public policies (119 affected) and 8 Storage policies (7 affected). Preserve each policy's existing command, role, permissive/restrictive mode and predicate logic. Do not mass-rewrite policies by text substitution without a reviewed diff. Test both legacy Supabase JWTs and mapped Firebase JWTs, including unmapped Firebase users and cross-user access.
 
@@ -77,6 +77,7 @@ Firebase owns supported authentication emails (verification and password recover
 - Add private mapping table and helper as a reviewed migration.
 - Test helper behavior with Supabase Auth, mapped Firebase, unmapped Firebase and invalid/missing JWT claims.
 - Snapshot all 124 public policies and 8 Storage policies; compare the reviewed 119-public-policy and 7-Storage-policy rewrite.
+- Inventory functions and triggers that call `auth.uid()`; current inspection found identity-dependent helpers including `can_access_property`, `company_member_id`, `company_role`, `company_unread_counts`, `ensure_subscription`, `guard_team_member_self_update`, `is_company_admin` and both `is_company_member` overloads.
 - Validate Storage policies and Realtime authorization separately.
 - Run Supabase security/performance advisors.
 
@@ -125,3 +126,12 @@ Firebase owns supported authentication emails (verification and password recover
 - Supabase Firebase Auth: https://supabase.com/docs/guides/auth/third-party/firebase-auth
 - Supabase third-party auth overview: https://supabase.com/docs/guides/auth/third-party/overview
 - Supabase JWT guide: https://supabase.com/docs/guides/auth/jwts
+
+
+## Security review update — 2026-12-05
+
+The first SQL draft used `SECURITY DEFINER` for the identity resolver. That implementation is superseded: the revised draft uses `SECURITY INVOKER` and a narrowly scoped SELECT-only RLS policy on the private mapping table. The test script now switches to the `authenticated` role so the mapping-table RLS policy is exercised rather than bypassed by the migration owner.
+
+The live database was inspected using read-only catalog queries. Confirmed current policy counts: public 124 total / 119 containing `auth.uid()`; Storage 8 total / 7 containing `auth.uid()`. A function inventory also identified existing functions that must be reviewed for compatibility before enabling Firebase-only traffic. No live schema changes were made.
+
+The revised SQL and tests remain drafts. They have not been executed against a database, and static review is not a substitute for a local PostgreSQL/Supabase test run.
