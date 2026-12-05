@@ -68,7 +68,7 @@ The implementation should expose one server-only auth boundary rather than letti
 
 ### Modules and responsibilities
 
-- `lib/firebase/admin.ts`: initialize Firebase Admin once on the server from the deployment's supported service-account/ADC configuration. Validate `FIREBASE_PROJECT_ID=b​​ower-87b84` at startup. Never import this module from client components.
+- `lib/firebase/admin.ts`: initialize Firebase Admin once on the server from the deployment's supported service-account/ADC configuration. Validate `FIREBASE_PROJECT_ID=bower-87b84` at startup. Never import this module from client components.
 - `lib/auth/server-session.ts`: read the Bower ID-token cookie, verify it with Admin SDK revocation checking, validate issuer/audience/subject and the `authenticated` role claim, and return a typed verified identity. Treat missing mapping and invalid credentials as unauthenticated; do not expose raw verifier errors to clients.
 - `lib/supabase/server.ts`: create a request-scoped Supabase client using the verified ID token as `accessToken`. Do not use a service-role key for ordinary user requests and do not persist a Supabase Auth session.
 - `app/api/auth/session/route.ts`: accept only same-origin POST requests with a Firebase ID token, verify before setting the cookie, and return a generic result. Never accept a UID, email, role or canonical UUID as authority from the browser.
