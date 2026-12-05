@@ -103,19 +103,30 @@ export function createClient() {
     onAuthStateChange: (callback: (event: string, session: any) => void) => {
       let previousUid: string | null = null
       let firstEvent = true
-      const unsubscribe = onIdTokenChanged(getFirebaseAuth(), async (firebaseUser) => {
-        const event = !firebaseUser
-          ? previousUid ? "SIGNED_OUT" : "INITIAL_SESSION"
-          : firstEvent ? "SIGNED_IN" : "TOKEN_REFRESHED"
-        firstEvent = false
-        previousUid = firebaseUser?.uid ?? null
-        const sessionResult = await getCurrentSession()
-        callback(event, sessionResult.data.session)
-      })
-      return { data: { subscription: { unsubscribe } } }
+      try {
+        const unsubscribe = onIdTokenChanged(getFirebaseAuth(), async (firebaseUser) => {
+          const event = !firebaseUser
+            ? previousUid ? "SIGNED_OUT" : "INITIAL_SESSION"
+            : previousUid && previousUid !== firebaseUser.uid
+              ? "SIGNED_IN"
+              : firstEvent ? "SIGNED_IN" : "TOKEN_REFRESHED"
+          firstEvent = false
+          previousUid = firebaseUser?.uid ?? null
+          const sessionResult = await getCurrentSession()
+          callback(event, sessionResult.data.session)
+        })
+        return { data: { subscription: { unsubscribe } } }
+      } catch {
+        callback("INITIAL_SESSION", null)
+        return { data: { subscription: { unsubscribe: () => undefined } } }
+      }
     },
     signOut: async () => {
-      await firebaseSignOut(getFirebaseAuth())
+      try {
+        await firebaseSignOut(getFirebaseAuth())
+      } catch {
+        // Clear the server cookie even if the browser SDK is unavailable.
+      }
       await fetch("/api/auth/signout", {
         method: "POST",
         credentials: "same-origin",
