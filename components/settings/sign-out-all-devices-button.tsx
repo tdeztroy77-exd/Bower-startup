@@ -15,13 +15,19 @@ export function SignOutAllDevicesButton() {
   async function handleClick() {
     if (pending) return
     setPending(true)
-    const result = await signOutAllDevices()
+    let fullyRevoked = false
+    try {
+      const result = await signOutAllDevices()
+      fullyRevoked = result.success
+    } catch {
+      // Still clear this browser if the server action could not complete.
+    }
 
     // Always clear this browser, even if a remote revocation step failed.
     await signOut()
     await createLegacyClient().auth.signOut().catch(() => undefined)
 
-    router.replace(result.success ? "/auth/login" : "/auth/login?signout=partial")
+    router.replace(fullyRevoked ? "/auth/login" : "/auth/login?signout=partial")
     router.refresh()
   }
 
