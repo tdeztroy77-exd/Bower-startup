@@ -8,42 +8,58 @@ export interface FirebaseSessionResult {
   message?: string
 }
 
+const inFlightSessions = new Map<string, Promise<FirebaseSessionResult>>()
+
 export async function establishFirebaseSession(
   user: User,
   legacyAccessToken?: string,
 ): Promise<FirebaseSessionResult> {
-  let idToken = await user.getIdToken()
+  const idToken = await user.getIdToken()
+  const key = `${user.uid}:${idToken}:${legacyAccessToken ?? ""}`
+  const existing = inFlightSessions.get(key)
+  if (existing) return existing
 
-  const send = async (token: string) => {
-    const response = await fetch("/api/auth/session", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        idToken: token,
-        ...(legacyAccessToken ? { legacyAccessToken } : {}),
-      }),
-    })
-    const data = await response.json().catch(() => ({}))
-    return {
-      response,
-      data: data as { code?: string; error?: string },
+  const operation = (async () => {
+    let token = idToken
+
+    const send = async (currentToken: string) => {
+      const response = await fetch("/api/auth/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          idToken: currentToken,
+          ...(legacyAccessToken ? { legacyAccessToken } : {}),
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      return {
+        response,
+        data: data as { code?: string; error?: string },
+      }
     }
-  }
 
-  let result = await send(idToken)
-  if (result.data.code === "ROLE_REFRESH_REQUIRED") {
-    idToken = await user.getIdToken(true)
-    result = await send(idToken)
-  }
-
-  if (!result.response.ok) {
-    return {
-      ok: false,
-      code: result.data.code,
-      message: result.data.error || "Could not establish a secure Bower session",
+    let result = await send(token)
+    if (result.data.code === "ROLE_REFRESH_REQUIRED") {
+      token = await user.getIdToken(true)
+      result = await send(token)
     }
-  }
 
-  return { ok: true }
+    if (!result.response.ok) {
+      return {
+        ok: false,
+        code: result.data.code,
+        message: result.data.error || "Could not establish a secure Bower session",
+      }
+    }
+
+    return { ok: true }
+  })()
+
+  inFlightSessions.set(key, operation)
+  try {
+    return await operation
+  } finally {
+    inFlightSessions.delete(key)
+  }
 }
