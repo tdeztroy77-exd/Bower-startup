@@ -24,13 +24,13 @@ function isDuplicateUserError(message: string) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAllowedRequestOrigin(request.headers.get("origin"), request.url)) {
+    return json({ error: "Untrusted request origin" }, 403)
+  }
+
   const rateLimit = checkRateLimit(`firebase-session:${clientIdentifier(request)}`, 40, 10 * 60_000)
   if (!rateLimit.ok) {
     return json({ error: "Too many session attempts. Try again shortly." }, 429)
-  }
-
-  if (!isAllowedRequestOrigin(request.headers.get("origin"), request.url)) {
-    return json({ error: "Untrusted request origin" }, 403)
   }
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return json({ error: "Content-Type must be application/json" }, 415)
@@ -50,8 +50,26 @@ export async function POST(request: NextRequest) {
   let decoded
   try {
     decoded = await verifyFirebaseIdToken(idToken, true)
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    const code = (error as { code?: string })?.code ?? ""
+    if (
+      message.includes("FIREBASE_SERVICE_ACCOUNT_JSON") ||
+      message.includes("Firebase Admin credentials") ||
+      message.includes("Firebase Admin credentials belong") ||
+      code.startsWith("app/")
+    ) {
+      console.error("[auth/session] Firebase Admin is not configured correctly")
+      return json({ error: "Firebase Authentication is not configured on the server" }, 503)
+    }
     return json({ error: "Firebase authentication failed" }, 401)
+  }
+
+  if (
+    decoded.aud !== "bower-87b84" ||
+    decoded.iss !== "https://securetoken.google.com/bower-87b84"
+  ) {
+    return json({ error: "Firebase token belongs to an unexpected project" }, 401)
   }
 
   if (!decoded.email || !decoded.email_verified) {
