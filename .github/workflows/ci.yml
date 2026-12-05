@@ -32,7 +32,7 @@ jobs:
       - run: pnpm test:firebase-session
       - name: Inventory remaining Auth SDK call sites
         run: |
-          grep -RInE 'auth\\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
+          grep -RInE 'auth\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
         env:
