@@ -162,10 +162,20 @@ drop policy if exists "companies_modify_own" on public.companies;
 create policy "companies_modify_own" on public.companies
   for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 
--- Now add the deferred FK
-alter table public.paybills
-  add constraint if not exists paybills_company_fk
-  foreign key (company_id) references public.companies(id) on delete set null;
+-- Now add the deferred FK. PostgreSQL has no ADD CONSTRAINT IF NOT EXISTS,
+-- so guard the operation by both constraint name and owning table.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'paybills_company_fk'
+      and conrelid = 'public.paybills'::regclass
+  ) then
+    alter table public.paybills
+      add constraint paybills_company_fk
+      foreign key (company_id) references public.companies(id) on delete set null;
+  end if;
+end $;
 
 -- ------------------------------------------------------------
 -- managed_landlords: each landlord under an agency's management
@@ -207,10 +217,20 @@ create policy "managed_landlords_modify_company" on public.managed_landlords
     exists (select 1 from public.companies c where c.id = company_id and c.owner_id = auth.uid())
   );
 
--- Now wire properties.landlord_id
-alter table public.properties
-  add constraint if not exists properties_landlord_fk
-  foreign key (landlord_id) references public.managed_landlords(id) on delete set null;
+-- Now wire properties.landlord_id. PostgreSQL does not support
+-- ADD CONSTRAINT IF NOT EXISTS, so guard this operation explicitly.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'properties_landlord_fk'
+      and conrelid = 'public.properties'::regclass
+  ) then
+    alter table public.properties
+      add constraint properties_landlord_fk
+      foreign key (landlord_id) references public.managed_landlords(id) on delete set null;
+  end if;
+end $;
 
 -- ------------------------------------------------------------
 -- team_members: agency staff
