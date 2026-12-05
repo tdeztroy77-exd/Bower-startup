@@ -164,9 +164,6 @@ export function darajaConfigIssues(): string[] {
   if (c.callbackUrl && /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(c.callbackUrl)) {
     issues.push("MPESA_CALLBACK_URL points at localhost and cannot receive Safaricom callbacks")
   }
-  if (!c.sandbox && !process.env.MPESA_CALLBACK_SECRET) {
-    issues.push("MPESA_CALLBACK_SECRET is missing; callbacks will be rejected")
-  }
   if (!(process.env.MPESA_ALLOWED_CALLBACK_IPS || "").trim()) {
     issues.push("MPESA_ALLOWED_CALLBACK_IPS is empty; C2B callbacks fail closed")
   }
@@ -509,9 +506,15 @@ export interface CallbackAuthOptions {
    */
   requireSecret?: boolean
   /**
-   * Require the IP allowlist to be configured AND satisfied. Used by the C2B
-   * callbacks: their IP allowlist is the primary control, so an unset
-   * allowlist must reject the callback rather than allow everything.
+   * Daraja does not let an operator attach arbitrary callback headers.
+   * When true, an absent shared-secret header is tolerated, but a supplied
+   * incorrect secret is still rejected. The platform IP allowlist remains
+   * mandatory for these callbacks.
+   */
+  allowMissingSecret?: boolean
+  /**
+   * Require the IP allowlist to be configured AND satisfied. Used by all
+   * Daraja callbacks so an unset allowlist fails closed.
    */
   requireIpAllowlist?: boolean
 }
@@ -524,15 +527,14 @@ export interface CallbackAuthOptions {
  *   2. the Safaricom IP allowlist (MPESA_ALLOWED_CALLBACK_IPS), evaluated
  *      against the platform-set client address only.
  *
- * The secret is enforced whenever it is configured (and is mandatory for the
- * STK callback). The IP allowlist is enforced whenever it is configured, and
- * is mandatory for the C2B callbacks.
+ * The secret is enforced whenever supplied. The IP allowlist is mandatory
+ * for every Daraja callback because Daraja does not support custom headers.
  */
 export function authenticateMpesaCallback(
   headers: HeaderReader,
   options: CallbackAuthOptions = {},
 ): CallbackAuthResult {
-  const { requireSecret = false, requireIpAllowlist = false } = options
+  const { requireSecret = false, allowMissingSecret = false, requireIpAllowlist = false } = options
   const secretConfigured = Boolean((process.env.MPESA_CALLBACK_SECRET || "").trim())
   const { ip, source } = trustedClientIp(headers)
 
@@ -541,7 +543,8 @@ export function authenticateMpesaCallback(
     return { ok: false, reason: "secret_not_configured", ip, ipSource: source }
   }
   if (secretConfigured) {
-    if (!verifyCallbackSecret(headers.get("x-mpesa-callback-secret"))) {
+    const providedSecret = headers.get("x-mpesa-callback-secret")
+    if ((!providedSecret && !allowMissingSecret) || (providedSecret && !verifyCallbackSecret(providedSecret))) {
       return { ok: false, reason: "bad_secret", ip, ipSource: source }
     }
   }
