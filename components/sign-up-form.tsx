@@ -29,7 +29,7 @@ export default function SignUpForm() {
         password,
       )
       await sendEmailVerification(credential.user, {
-        url: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/auth/login?verified=true`,
+        url: `${window.location.origin}/auth/login?verified=true`,
       })
       setSuccess(true)
     } catch (cause) {
