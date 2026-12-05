@@ -99,6 +99,11 @@ export default function LoginForm() {
         return
       }
 
+      if (result.code === "EMAIL_VERIFICATION_REQUIRED") {
+        setNotice("Firebase is still updating your email verification. Wait a moment, then try signing in again.")
+        return
+      }
+
       if (result.code === "LEGACY_ACCOUNT_LINK_REQUIRED") {
         // First try the same password. If the old Supabase account used a
         // different password, reveal a separate one-time migration field.
