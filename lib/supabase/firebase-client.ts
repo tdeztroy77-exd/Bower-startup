@@ -11,8 +11,9 @@ import type { FirebaseIdTokenProvider } from "@/lib/auth/firebase-contract"
  * once per browser application lifecycle and the token provider is evaluated
  * by Supabase when it needs an access token.
  *
- * This is deliberately separate from the legacy @supabase/ssr client until
- * all server and browser auth call sites are migrated together.
+ * The application uses this as its default browser data client. A separate
+ * legacy client remains only for proving ownership of existing Supabase
+ * accounts during the one-time Firebase identity migration.
  */
 export function createFirebaseSupabaseClient(
   getFirebaseIdToken: FirebaseIdTokenProvider,
