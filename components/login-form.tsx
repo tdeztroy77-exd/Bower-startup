@@ -81,7 +81,7 @@ export default function LoginForm() {
 
       if (!credential.user.emailVerified) {
         await sendEmailVerification(credential.user, {
-          url: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/auth/login?verified=true`,
+          url: `${window.location.origin}/auth/login?verified=true`,
         })
         setNotice("Please verify your email. We’ve sent you a fresh verification link.")
         return
