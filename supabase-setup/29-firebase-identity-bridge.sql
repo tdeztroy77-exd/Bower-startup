@@ -7,7 +7,7 @@ begin;
 
 create schema if not exists private;
 revoke all on schema private from public, anon;
-grant usage on schema private to authenticated, service_role;
+grant usage on schema private to anon, authenticated, service_role;
 
 create table if not exists private.firebase_identity_links (
   firebase_uid text primary key,
@@ -30,7 +30,7 @@ alter table private.firebase_identity_links enable row level security;
 -- The authenticated role can read only the mapping for its own verified Firebase
 -- subject. No authenticated INSERT, UPDATE, or DELETE privileges are granted.
 revoke all on table private.firebase_identity_links from public, anon, authenticated;
-grant select on table private.firebase_identity_links to authenticated;
+-- Anonymous callers may reach the helper's default-argument expression on legacy\n-- SECURITY DEFINER RPCs. SELECT remains harmless: RLS has no anon policy.\ngrant select on table private.firebase_identity_links to anon, authenticated;
 grant select, insert on table private.firebase_identity_links to service_role;
 
 drop policy if exists firebase_identity_links_self_select
@@ -72,6 +72,6 @@ as $function$
 $function$;
 
 revoke all on function private.current_bower_user_id() from public, anon;
-grant execute on function private.current_bower_user_id() to authenticated;
+-- Existing public SECURITY DEFINER functions retain their current EXECUTE ACLs,\n-- including a few anon/service_role grants. Their default-argument expressions\n-- can invoke this helper before entering the function body. The helper returns\n-- NULL for anon/untrusted tokens; anon has SELECT but no matching RLS policy.\ngrant execute on function private.current_bower_user_id()\n  to anon, authenticated, service_role;
 
 commit;
