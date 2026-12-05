@@ -1,7 +1,7 @@
 # Bower application authentication migration plan
 
 Status: implementation audit completed; application migration not yet started.
-Branch: `chore/platform-foundation-firebase-supabase`
+Branch: `feat/firebase-auth-application-migration`
 Firebase project: `bower-87b84`
 Supabase project: `kgxyhvzimgybgpuvbcry`
 

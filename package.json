@@ -34,7 +34,8 @@
     "electron:release": "electron-builder --publish always",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
-    "cap:open:ios": "cap open ios"
+    "cap:open:ios": "cap open ios",
+    "test:firebase-contract": "node --experimental-strip-types --test tests/firebase-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

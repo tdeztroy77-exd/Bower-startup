@@ -10,6 +10,9 @@
  */
 
 export const BOWER_FIREBASE_PROJECT_ID = "bower-87b84" as const
+export const BOWER_FIREBASE_TOKEN_ISSUER =
+  `https://securetoken.google.com/${BOWER_FIREBASE_PROJECT_ID}` as const
+export const BOWER_FIREBASE_TOKEN_AUDIENCE = BOWER_FIREBASE_PROJECT_ID
 export const FIREBASE_AUTHENTICATED_ROLE = "authenticated" as const
 
 export interface FirebaseIdTokenClaims {
@@ -30,6 +33,7 @@ export interface VerifiedFirebaseIdentity {
   emailVerified: boolean
   issuedAt: number
   expiresAt: number
+  role: typeof FIREBASE_AUTHENTICATED_ROLE
 }
 
 export type FirebaseIdTokenProvider = () => Promise<string | null>
@@ -92,5 +96,32 @@ export function isFirebasePublicConfigComplete(): boolean {
       process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
       process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
       process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  )
+}
+
+/**
+ * Check the expected Firebase token envelope and required Supabase Postgres
+ * role after Firebase Admin has cryptographically verified the ID token.
+ *
+ * This function does NOT verify a JWT signature and MUST NOT be used on
+ * browser-decoded token payloads as an authentication or authorization check.
+ */
+export function hasExpectedFirebaseTokenClaims(
+  claims: Partial<FirebaseIdTokenClaims>,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): claims is FirebaseIdTokenClaims & {
+  role: typeof FIREBASE_AUTHENTICATED_ROLE
+} {
+  return (
+    claims.iss === BOWER_FIREBASE_TOKEN_ISSUER &&
+    claims.aud === BOWER_FIREBASE_TOKEN_AUDIENCE &&
+    typeof claims.sub === "string" &&
+    claims.sub.length > 0 &&
+    Number.isFinite(claims.exp) &&
+    Number.isFinite(claims.iat) &&
+    Number.isFinite(claims.auth_time) &&
+    (claims.exp as number) > nowSeconds &&
+    (claims.iat as number) <= nowSeconds + 60 &&
+    claims.role === FIREBASE_AUTHENTICATED_ROLE
   )
 }
