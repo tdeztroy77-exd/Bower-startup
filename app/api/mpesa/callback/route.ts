@@ -155,17 +155,94 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" })
     }
 
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Nairobi",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date())
+
     if (tx.payment_id) {
-      await supabase
+      const { error: settleErr } = await supabase
         .from("rent_payments")
         .update({
           status: "paid",
-          paid_date: new Date().toISOString().slice(0, 10),
+          paid_date: today,
+          payment_date: today,
           payment_method: "mpesa",
-          reference_number: meta.MpesaReceiptNumber || null,
+          reference_number: meta.MpesaReceiptNumber || undefined,
         })
         .eq("id", tx.payment_id)
         .eq("user_id", tx.user_id)
+      if (settleErr) {
+        console.error("[mpesa/callback] rent invoice settlement failed", settleErr.message)
+        return NextResponse.json({ ResultCode: 1, ResultDesc: "Invoice settlement failed" }, { status: 500 })
+      }
+    } else {
+      // STK Pushes started from a tenant's monthly-rent card may not have an
+      // existing invoice ID. Still create a ledger row so successful money
+      // never disappears into mpesa_transactions alone.
+      const { data: tenant, error: tenantErr } = await supabase
+        .from("tenants")
+        .select("id, property_id")
+        .eq("id", tx.tenant_id)
+        .eq("user_id", tx.user_id)
+        .maybeSingle()
+      if (tenantErr) {
+        console.error("[mpesa/callback] tenant lookup failed", tenantErr.message)
+        return NextResponse.json({ ResultCode: 1, ResultDesc: "Tenant lookup failed" }, { status: 500 })
+      }
+      if (!tenant?.property_id) {
+        console.error("[mpesa/callback] settled STK transaction has no linked property", { transactionId: tx.id })
+        return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted; manual ledger review required" })
+      }
+
+      const reference = meta.MpesaReceiptNumber || checkoutId
+      const { data: existing, error: existingErr } = await supabase
+        .from("rent_payments")
+        .select("id")
+        .eq("user_id", tx.user_id)
+        .eq("reference_number", reference)
+        .maybeSingle()
+      if (existingErr) {
+        console.error("[mpesa/callback] duplicate payment check failed", existingErr.message)
+        return NextResponse.json({ ResultCode: 1, ResultDesc: "Payment lookup failed" }, { status: 500 })
+      }
+
+      let paymentId = existing?.id as string | undefined
+      if (!paymentId) {
+        const { data: payment, error: insertErr } = await supabase
+          .from("rent_payments")
+          .insert({
+            user_id: tx.user_id,
+            tenant_id: tenant.id,
+            property_id: tenant.property_id,
+            amount: settledAmount,
+            due_date: today,
+            paid_date: today,
+            payment_date: today,
+            status: "paid",
+            payment_method: "mpesa",
+            reference_number: reference,
+            notes: "Settled via M-Pesa STK Push",
+          })
+          .select("id")
+          .single()
+        if (insertErr) {
+          console.error("[mpesa/callback] payment ledger insert failed", insertErr.message)
+          return NextResponse.json({ ResultCode: 1, ResultDesc: "Payment record failed" }, { status: 500 })
+        }
+        paymentId = payment.id
+      }
+
+      const { error: linkErr } = await supabase
+        .from("mpesa_transactions")
+        .update({ payment_id: paymentId })
+        .eq("id", tx.id)
+      if (linkErr) {
+        console.error("[mpesa/callback] transaction link failed", linkErr.message)
+        return NextResponse.json({ ResultCode: 1, ResultDesc: "Payment link failed" }, { status: 500 })
+      }
     }
   }
 
