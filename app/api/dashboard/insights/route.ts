@@ -101,6 +101,8 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     amount: number | string | null
     status: string | null
     due_date: string | null
+    paid_date: string | null
+    payment_date: string | null
   }>
   const expenseRows = (expenses.data || []) as Array<{
     amount: number | string | null
