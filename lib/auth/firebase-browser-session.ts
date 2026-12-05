@@ -15,7 +15,7 @@ export async function establishFirebaseSession(
   legacyAccessToken?: string,
 ): Promise<FirebaseSessionResult> {
   const idToken = await user.getIdToken()
-  const key = `${user.uid}:${idToken}:${legacyAccessToken ?? ""}`
+  const key = `${user.uid}:${legacyAccessToken ?? ""}`
   const existing = inFlightSessions.get(key)
   if (existing) return existing
 
@@ -53,6 +53,9 @@ export async function establishFirebaseSession(
       }
     }
 
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("bower:firebase-session-ready"))
+    }
     return { ok: true }
   })()
 
