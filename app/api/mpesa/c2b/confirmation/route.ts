@@ -123,12 +123,19 @@ async function resolveOwnerByShortCode(shortCode: string): Promise<{ user_id: st
     }
   }
   try {
-    const supa = await createClient()
-    // For Supabase we use the schema query. Service-role would be ideal here.
-    const { data } = await supa.from("paybills").select("id, user_id").eq("number", shortCode).eq("active", true).limit(1).maybeSingle()
+    const supa = createServiceClient()
+    if (!supa) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for public C2B callbacks")
+    const { data, error } = await supa
+      .from("paybills")
+      .select("id, user_id")
+      .eq("number", shortCode)
+      .eq("active", true)
+      .limit(1)
+      .maybeSingle()
+    if (error) throw error
     if (data) return { user_id: data.user_id, paybill_id: data.id }
-  } catch {
-    // ignore
+  } catch (err) {
+    console.error("[c2b] Supabase paybill lookup failed", err)
   }
   return null
 }
@@ -145,7 +152,8 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
                t.property_id, p.rent_amount as property_rent, t.lease_end
         from public.tenants t
         left join public.properties p on p.id = t.property_id
-        where p.user_id = ${userId}
+        where t.user_id = ${userId}
+          and t.status = 'active'
           and (t.lease_end is null or t.lease_end >= current_date)
       `
       for (const r of rows) {
@@ -162,6 +170,27 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
     } catch (err) {
       console.warn("[c2b] failed to load tenants from neon", err)
     }
+  } else {
+    const supa = createServiceClient()
+    if (!supa) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required to reconcile C2B payments")
+    const { data, error } = await supa
+      .from("tenants")
+      .select("id, full_name, phone, monthly_rent, property_id, properties(rent_amount)")
+      .eq("user_id", userId)
+      .eq("status", "active")
+    if (error) throw error
+    for (const row of data || []) {
+      const property = Array.isArray(row.properties) ? row.properties[0] : row.properties
+      tenants.push({
+        id: row.id,
+        full_name: row.full_name || "",
+        phone: row.phone || "",
+        expected_rent: row.monthly_rent != null ? Number(row.monthly_rent) : undefined,
+        property_id: row.property_id || undefined,
+        property_rent: property?.rent_amount != null ? Number(property.rent_amount) : undefined,
+        is_active: true,
+      })
+    }
   }
   return { tenants, rules }
 }
@@ -173,11 +202,11 @@ async function persistNeon(args: {
   result: ReturnType<typeof reconcile>
   billTenantId: string | null
 }) {
-  const { body, owner, result, billTenantId } = args
+  const { body, owner, result } = args
   const sql = getDb()
 
-  // 1. Insert c2b_transaction (idempotent on trans_id)
-  await sql`
+  // Persist the callback idempotently and use the database UUID for the audit FK.
+  const rows = await sql`
     insert into public.c2b_transactions (
       user_id, paybill_id, transaction_type, trans_id, trans_time, trans_amount,
       business_short_code, bill_ref_number, invoice_number, msisdn, first_name, middle_name, last_name,
@@ -195,44 +224,74 @@ async function persistNeon(args: {
       matched_tenant_id = excluded.matched_tenant_id,
       match_method = excluded.match_method,
       match_confidence = excluded.match_confidence
+    returning id
   `
+  const c2bId = rows[0]?.id
+  if (!c2bId) throw new Error("C2B transaction was not persisted")
 
-  // 2. If matched, also create a rent_payments row
+  let matchedPaymentId: string | null = null
+  let decision = result.matched_tenant_id ? "matched" : "unmatched"
   if (result.matched_tenant_id) {
-    await sql`
-      insert into public.rent_payments (
-        user_id, tenant_id, amount, paid_date, status, payment_method, notes
-      ) values (
-        ${owner.user_id}, ${result.matched_tenant_id}, ${Number(body.TransAmount)},
-        current_date, 'paid', 'mpesa_c2b',
-        ${"Auto-reconciled via " + result.match_method + " (TransID " + body.TransID + ")"}
-      )
+    const tenantRows = await sql`
+      select property_id from public.tenants
+      where id = ${result.matched_tenant_id} and user_id = ${owner.user_id}
+      limit 1
     `
+    const propertyId = tenantRows[0]?.property_id
+    if (propertyId) {
+      const existing = await sql`
+        select id from public.rent_payments
+        where user_id = ${owner.user_id} and reference_number = ${body.TransID}
+        limit 1
+      `
+      if (existing.length) {
+        matchedPaymentId = existing[0].id as string
+      } else {
+        const inserted = await sql`
+          insert into public.rent_payments (
+            user_id, tenant_id, property_id, amount, paid_date, payment_date,
+            status, payment_method, reference_number, notes
+          ) values (
+            ${owner.user_id}, ${result.matched_tenant_id}, ${propertyId},
+            ${Number(body.TransAmount)}, current_date, current_date,
+            'paid', 'mpesa', ${body.TransID},
+            ${"Auto-reconciled via " + result.match_method + " (TransID " + body.TransID + ")"}
+          )
+          returning id
+        `
+        matchedPaymentId = (inserted[0]?.id as string) || null
+      }
+    } else {
+      decision = "unmatched"
+      console.warn("[c2b] matched tenant has no linked property; payment requires review", {
+        transactionId: body.TransID,
+        tenantId: result.matched_tenant_id,
+      })
+    }
   }
 
-  // 3. Audit
+  if (matchedPaymentId) {
+    await sql`update public.c2b_transactions set matched_payment_id = ${matchedPaymentId} where id = ${c2bId}`
+  }
+
   await sql`
     insert into public.reconciliation_audit (
-      user_id, c2b_transaction_id, decision, matched_tenant_id, confidence, notes
+      user_id, c2b_transaction_id, decision, matched_tenant_id, matched_payment_id, confidence, notes
     ) values (
-      ${owner.user_id}, ${body.TransID}, ${result.matched_tenant_id ? "matched" : "unmatched"},
-      ${result.matched_tenant_id}, ${result.match_confidence}, ${result.notes}
+      ${owner.user_id}, ${c2bId}, ${decision},
+      ${decision === "matched" ? result.matched_tenant_id : null},
+      ${matchedPaymentId}, ${result.match_confidence}, ${result.notes}
     )
   `
 
-  // 4. Update paybill counters (fire-and-forget)
   await sql`
     update public.paybills
-    set matched_count = matched_count + ${result.matched_tenant_id ? 1 : 0},
-        unmatched_count = unmatched_count + ${result.matched_tenant_id ? 0 : 1},
+    set matched_count = matched_count + ${matchedPaymentId ? 1 : 0},
+        unmatched_count = unmatched_count + ${matchedPaymentId ? 0 : 1},
         last_payment_at = now()
     where id = ${owner.paybill_id}
   `
-
-  // Defeat unused-var warning
-  void billTenantId
 }
-
 async function persistSupabase(args: {
   body: C2BConfirmationRequest
   txn: C2BTransaction
@@ -240,66 +299,112 @@ async function persistSupabase(args: {
   result: ReturnType<typeof reconcile>
   billTenantId: string | null
 }) {
-  // Public callbacks can't use a user-scoped client. We require the service
-  // role key for this fallback. If it's not configured, log a warning and
-  // skip the writes — the operator should configure service role on Supabase
-  // deploys that depend on C2B.
-  const supa = createServiceClient() ?? (await createClient())
-  const isAdmin = isServiceRoleConfigured()
-  if (!isAdmin) {
-    console.warn("[c2b] SUPABASE_SERVICE_ROLE_KEY not set — callback writes may be blocked by RLS. Set the env var to enable.")
-  }
-  const { error: txnErr } = await supa.from("c2b_transactions").upsert({
-    paybill_id: args.owner.paybill_id,
-    transaction_type: args.body.TransactionType,
-    trans_id: args.body.TransID,
-    trans_time: args.body.TransTime,
-    trans_amount: Number(args.body.TransAmount),
-    business_short_code: args.body.BusinessShortCode,
-    bill_ref_number: args.body.BillRefNumber,
-    msisdn: args.body.MSISDN,
-    first_name: args.body.FirstName,
-    last_name: args.body.LastName,
-    match_status: args.result.matched_tenant_id ? "matched" : "unmatched",
-    match_method: args.result.match_method,
-    match_confidence: args.result.match_confidence,
-    matched_tenant_id: args.result.matched_tenant_id,
-    raw: args.body,
-  }, { onConflict: "trans_id" })
-  if (txnErr) {
-    console.warn("[c2b] supabase c2b_transactions insert failed", txnErr.message)
-    return
-  }
-  // 2. If matched, also create a rent_payments row
-  if (args.result.matched_tenant_id) {
-    const { error: payErr } = await supa.from("rent_payments").insert({
+  // Daraja callbacks have no user session. Use the service role explicitly;
+  // falling back to an anonymous cookie client silently loses writes under RLS.
+  const supa = createServiceClient()
+  if (!supa) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for C2B callback persistence")
+
+  const { data: c2bRow, error: txnErr } = await supa
+    .from("c2b_transactions")
+    .upsert({
       user_id: args.owner.user_id,
-      tenant_id: args.result.matched_tenant_id,
-      amount: Number(args.body.TransAmount),
-      paid_date: new Date().toISOString().slice(0, 10),
-      status: "paid",
-      payment_method: "mpesa_c2b",
-      notes: "Auto-reconciled via " + args.result.match_method + " (TransID " + args.body.TransID + ")",
-    })
-    if (payErr) console.warn("[c2b] rent_payments insert failed", payErr.message)
+      paybill_id: args.owner.paybill_id,
+      transaction_type: args.body.TransactionType || null,
+      trans_id: args.body.TransID,
+      trans_time: args.body.TransTime,
+      trans_amount: Number(args.body.TransAmount),
+      business_short_code: args.body.BusinessShortCode,
+      bill_ref_number: args.body.BillRefNumber || null,
+      invoice_number: args.body.InvoiceNumber || null,
+      msisdn: args.body.MSISDN || null,
+      first_name: args.body.FirstName || null,
+      middle_name: args.body.MiddleName || null,
+      last_name: args.body.LastName || null,
+      match_status: args.result.matched_tenant_id ? "matched" : "unmatched",
+      match_method: args.result.match_method,
+      match_confidence: args.result.match_confidence,
+      matched_tenant_id: args.result.matched_tenant_id,
+      raw: args.body,
+    }, { onConflict: "trans_id" })
+    .select("id")
+    .single()
+  if (txnErr || !c2bRow) throw new Error("Could not persist C2B transaction: " + (txnErr?.message || "missing row id"))
+
+  let matchedPaymentId: string | null = null
+  let decision = args.result.matched_tenant_id ? "matched" : "unmatched"
+  if (args.result.matched_tenant_id) {
+    const { data: tenant, error: tenantErr } = await supa
+      .from("tenants")
+      .select("property_id")
+      .eq("id", args.result.matched_tenant_id)
+      .eq("user_id", args.owner.user_id)
+      .maybeSingle()
+    if (tenantErr) throw tenantErr
+
+    if (tenant?.property_id) {
+      const { data: existing, error: existingErr } = await supa
+        .from("rent_payments")
+        .select("id")
+        .eq("user_id", args.owner.user_id)
+        .eq("reference_number", args.body.TransID)
+        .maybeSingle()
+      if (existingErr) throw existingErr
+
+      if (existing) {
+        matchedPaymentId = existing.id
+      } else {
+        const { data: payment, error: payErr } = await supa
+          .from("rent_payments")
+          .insert({
+            user_id: args.owner.user_id,
+            tenant_id: args.result.matched_tenant_id,
+            property_id: tenant.property_id,
+            amount: Number(args.body.TransAmount),
+            paid_date: new Date().toISOString().slice(0, 10),
+            payment_date: new Date().toISOString().slice(0, 10),
+            status: "paid",
+            payment_method: "mpesa",
+            reference_number: args.body.TransID,
+            notes: "Auto-reconciled via " + args.result.match_method + " (TransID " + args.body.TransID + ")",
+          })
+          .select("id")
+          .single()
+        if (payErr) throw payErr
+        matchedPaymentId = payment.id
+      }
+    } else {
+      decision = "unmatched"
+      console.warn("[c2b] matched tenant has no linked property; payment requires review", {
+        transactionId: args.body.TransID,
+        tenantId: args.result.matched_tenant_id,
+      })
+    }
   }
-  // 3. Audit
+
+  if (matchedPaymentId) {
+    const { error } = await supa
+      .from("c2b_transactions")
+      .update({ matched_payment_id: matchedPaymentId, match_status: "matched" })
+      .eq("id", c2bRow.id)
+    if (error) throw error
+  } else if (decision === "unmatched" && args.result.matched_tenant_id) {
+    await supa.from("c2b_transactions").update({ match_status: "unmatched" }).eq("id", c2bRow.id)
+  }
+
   const { error: auditErr } = await supa.from("reconciliation_audit").insert({
     user_id: args.owner.user_id,
-    c2b_transaction_id: args.body.TransID,
-    decision: args.result.matched_tenant_id ? "matched" : "unmatched",
-    matched_tenant_id: args.result.matched_tenant_id,
+    c2b_transaction_id: c2bRow.id,
+    decision,
+    matched_tenant_id: decision === "matched" ? args.result.matched_tenant_id : null,
+    matched_payment_id: matchedPaymentId,
     confidence: args.result.match_confidence,
     notes: args.result.notes,
   })
-  if (auditErr) console.warn("[c2b] reconciliation_audit insert failed", auditErr.message)
-  // 4. Bump paybill counters via RPC (function we ship in 10-holy-grail.sql)
-  try {
-    const { error: rpcErr } = await supa.rpc("bump_paybill_counters", {
-      p_paybill_id: args.owner.paybill_id,
-      p_matched: !!args.result.matched_tenant_id,
-    })
-    if (rpcErr) console.warn("[c2b] bump_paybill_counters failed", rpcErr.message)
-  } catch {/* RPC not installed in this env — fine */}
-  void args.billTenantId
+  if (auditErr) throw auditErr
+
+  const { error: counterErr } = await supa.rpc("bump_paybill_counters", {
+    p_paybill_id: args.owner.paybill_id,
+    p_matched: Boolean(matchedPaymentId),
+  })
+  if (counterErr) console.warn("[c2b] bump_paybill_counters failed", counterErr.message)
 }
