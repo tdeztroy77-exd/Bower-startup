@@ -96,4 +96,27 @@ select
   'legacy_supabase_uuid_subject_resolves' as test,
   private.current_bower_user_id() = '00000000-0000-4000-8000-000000000001'::uuid as passed;
 
+
+-- Legacy public RPCs include anon/service_role EXECUTE grants. Their default
+-- parameter expressions must be able to call the helper without exposing rows.
+select
+  'anon_can_execute_identity_helper' as test,
+  has_function_privilege('anon', 'private.current_bower_user_id()', 'EXECUTE') as passed;
+select
+  'service_role_can_execute_identity_helper' as test,
+  has_function_privilege('service_role', 'private.current_bower_user_id()', 'EXECUTE') as passed;
+select
+  'anon_select_is_rls_limited' as test,
+  has_table_privilege('anon', 'private.firebase_identity_links', 'SELECT')
+  and not exists (
+    select 1
+    from pg_policy p
+    join pg_class c on c.oid = p.polrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join lateral unnest(p.polroles) as granted_role
+    where n.nspname = 'private'
+      and c.relname = 'firebase_identity_links'
+      and granted_role = 'anon'::regrole
+  ) as passed;
+
 rollback;
