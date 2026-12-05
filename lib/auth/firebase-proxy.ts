@@ -13,7 +13,7 @@ export async function updateFirebaseSession(request: NextRequest) {
   // cookie. A present-but-invalid Firebase cookie never falls back to trust.
   if (!token) return updateLegacySupabaseSession(request)
 
-  const context = await createFirebaseServerContextFromToken(token, false)
+  const context = await createFirebaseServerContextFromToken(token, true)
   if (!context) {
     const response = policy.isDashboard
       ? NextResponse.redirect(loginUrl(request, pathname + search))
