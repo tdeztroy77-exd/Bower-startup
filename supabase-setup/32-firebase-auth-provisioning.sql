@@ -1,7 +1,8 @@
 -- Firebase identity provisioning helpers.
 -- DRAFT ONLY: review and apply only after validating migrations 29-31 in a
--- non-production database. These functions are service-role-only and do not
--- change existing RLS policies or auth flows.
+-- non-production database. Provisioning and revocation RPCs are service-role
+-- only; the caller-scoped identity resolver is tightened for verified tokens
+-- and enforces the Firebase refresh-token revocation cutoff during RLS checks.
 
 begin;
 
