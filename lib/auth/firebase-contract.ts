@@ -2,8 +2,7 @@
  * Shared contracts for the Firebase -> Supabase identity bridge.
  *
  * This module intentionally has no Firebase SDK dependency. It defines the
- * boundary used by browser and server adapters while the SDK installation and
- * lockfile are prepared in the repository's package-manager environment.
+ * shared token/configuration boundary used by the browser and server adapters.
  *
  * IMPORTANT: these TypeScript shapes are not proof of identity. Server code
  * must verify Firebase ID tokens with Firebase Admin before trusting claims.
