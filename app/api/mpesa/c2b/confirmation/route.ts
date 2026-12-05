@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { authenticateMpesaCallback, parseBillRef, type C2BConfirmationRequest } from "@/lib/mpesa/daraja"
+import { authenticateMpesaCallback, type C2BConfirmationRequest } from "@/lib/mpesa/daraja"
 import { neonConfigured, getDb } from "@/lib/db/neon"
 import { reconcile, defaultRules, type C2BTransaction, type RuleDef, type TenantCandidate, type MatchContext } from "@/lib/reconcile"
-import { createClient } from "@/lib/supabase/server"
-import { createServiceClient, isServiceRoleConfigured } from "@/lib/supabase/service"
+import { createServiceClient } from "@/lib/supabase/service"
 
 /**
  * POST /api/mpesa/c2b/confirmation
@@ -66,7 +65,6 @@ export async function POST(request: NextRequest) {
 async function processConfirmation(body: C2BConfirmationRequest) {
   const amount = Number(body.TransAmount)
   const billRef = (body.BillRefNumber || "").trim()
-  const { tenantId: billTenantId } = parseBillRef(billRef)
 
   // Build a minimal in-memory txn for the reconciliation engine.
   const txn: C2BTransaction = {
@@ -98,9 +96,9 @@ async function processConfirmation(body: C2BConfirmationRequest) {
 
   // Persist.
   if (neonConfigured()) {
-    await persistNeon({ body, txn, owner, result, billTenantId })
+    await persistNeon({ body, txn, owner, result })
   } else {
-    await persistSupabase({ body, txn, owner, result, billTenantId })
+    await persistSupabase({ body, txn, owner, result })
   }
 
   console.info("[c2b] processed", {
@@ -178,6 +176,7 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
       .select("id, full_name, phone, monthly_rent, property_id, properties(rent_amount)")
       .eq("user_id", userId)
       .eq("status", "active")
+      .not("property_id", "is", null)
     if (error) throw error
     for (const row of data || []) {
       const property = Array.isArray(row.properties) ? row.properties[0] : row.properties
@@ -200,7 +199,6 @@ async function persistNeon(args: {
   txn: C2BTransaction
   owner: { user_id: string; paybill_id: string }
   result: ReturnType<typeof reconcile>
-  billTenantId: string | null
 }) {
   const { body, owner, result } = args
   const sql = getDb()
@@ -391,20 +389,30 @@ async function persistSupabase(args: {
     await supa.from("c2b_transactions").update({ match_status: "unmatched" }).eq("id", c2bRow.id)
   }
 
-  const { error: auditErr } = await supa.from("reconciliation_audit").insert({
-    user_id: args.owner.user_id,
-    c2b_transaction_id: c2bRow.id,
-    decision,
-    matched_tenant_id: decision === "matched" ? args.result.matched_tenant_id : null,
-    matched_payment_id: matchedPaymentId,
-    confidence: args.result.match_confidence,
-    notes: args.result.notes,
-  })
-  if (auditErr) throw auditErr
+  const { data: priorAudit, error: auditLookupErr } = await supa
+    .from("reconciliation_audit")
+    .select("id")
+    .eq("c2b_transaction_id", c2bRow.id)
+    .limit(1)
+  if (auditLookupErr) throw auditLookupErr
+  if (!priorAudit?.length) {
+    const { error: auditErr } = await supa.from("reconciliation_audit").insert({
+      user_id: args.owner.user_id,
+      c2b_transaction_id: c2bRow.id,
+      decision,
+      matched_tenant_id: decision === "matched" ? args.result.matched_tenant_id : null,
+      matched_payment_id: matchedPaymentId,
+      confidence: args.result.match_confidence,
+      notes: args.result.notes,
+    })
+    if (auditErr) throw auditErr
+  }
 
-  const { error: counterErr } = await supa.rpc("bump_paybill_counters", {
-    p_paybill_id: args.owner.paybill_id,
-    p_matched: Boolean(matchedPaymentId),
-  })
-  if (counterErr) console.warn("[c2b] bump_paybill_counters failed", counterErr.message)
+  if (isNewTransaction) {
+    const { error: counterErr } = await supa.rpc("bump_paybill_counters", {
+      p_paybill_id: args.owner.paybill_id,
+      p_matched: Boolean(matchedPaymentId),
+    })
+    if (counterErr) console.warn("[c2b] bump_paybill_counters failed", counterErr.message)
+  }
 }
