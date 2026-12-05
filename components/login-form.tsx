@@ -132,6 +132,7 @@ export default function LoginForm() {
 
   const justReset = searchParams.get("reset") === "success"
   const justVerified = searchParams.get("verified") === "true"
+  const partialSignOut = searchParams.get("signout") === "partial"
 
   return (
     <div>
@@ -149,6 +150,11 @@ export default function LoginForm() {
           <div className="flex items-start gap-2 rounded-xl border border-success/20 bg-success/[0.07] px-3.5 py-2.5 text-[12.5px] text-success">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
             <span>Email verified. You can sign in now.</span>
+          </div>
+        )}
+        {partialSignOut && (
+          <div className="rounded-xl border border-destructive/20 bg-destructive/[0.06] px-3.5 py-2.5 text-[12.5px] text-destructive">
+            This device has been signed out, but Bower could not confirm that every other device session was revoked. Please retry after your account configuration is restored.
           </div>
         )}
         {(error || (status === "error" ? message : null)) && (
