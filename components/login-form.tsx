@@ -15,11 +15,10 @@ import { createLegacyClient } from "@/lib/supabase/client"
 
 function safeNextPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard"
-  if (/[\\u0000-\\u001f\\u007f]/.test(value)) return "/dashboard"
-  if (/^\\/[a-z][a-z0-9+.-]*:/i.test(value)) return "/dashboard"
+  if (/[\u0000-\u001f\u007f]/.test(value)) return "/dashboard"
+  if (/^\/[a-z][a-z0-9+.-]*:/i.test(value)) return "/dashboard"
   return value
 }
-
 export default function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
