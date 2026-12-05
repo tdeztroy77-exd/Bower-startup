@@ -187,6 +187,10 @@ export async function POST(request: NextRequest) {
         return json({ error: "The existing Bower account could not be verified" }, 401)
       }
 
+      if (decision.kind === "create-new") {
+        return json({ error: "Existing account resolution was inconsistent" }, 503)
+      }
+
       if (decision.kind === "repair-link" || decision.kind === "link-existing") {
         const { data: linkedId, error: createLinkError } = await service.rpc(
           "link_firebase_identity" as any,
