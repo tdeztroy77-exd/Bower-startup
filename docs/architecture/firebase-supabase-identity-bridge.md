@@ -18,6 +18,20 @@ Use a private identity mapping:
 - Email equality alone is never sufficient to link accounts. Do not auto-link based only on matching email addresses.
 - Existing Supabase Auth remains available during migration; no bulk user recreation or destructive conversion.
 
+### Canonical UUID provisioning for Firebase-only users
+
+Supabase Third-Party Auth validates Firebase JWTs for Data API, Storage and Realtime, but it does not by itself guarantee a corresponding row in `auth.users`. Bower's current schema has 48 public-table foreign keys referencing `auth.users(id)`, so a Firebase-only signup cannot simply invent a UUID and insert it into application tables.
+
+Preserve the existing UUID/FK model with a trusted server-side provisioning step:
+
+- For an existing Bower account, link the verified Firebase identity to its already-existing canonical `auth.users.id` only after the user proves control of both identities.
+- For a genuinely new Firebase account, create a minimal non-login identity record through the Supabase Auth Admin API (service-role credential server-side only), then create the one-to-one Firebase UID mapping in the same controlled workflow.
+- Firebase remains the sole sign-in, sign-out, verification and recovery provider. The Supabase identity record is only the canonical UUID/FK anchor; do not issue Supabase Auth sessions or use Supabase Auth password flows for it.
+- Keep email confirmation semantics owned by Firebase. Never mark an identity verified merely to make provisioning or invitation acceptance work.
+- Make provisioning idempotent and race-safe; reject duplicate Firebase UIDs, conflicting mappings, and ambiguous email matches. Do not directly insert into or mutate managed `auth.users` internals with SQL.
+- Define deprovisioning and recovery separately. Deleting a Firebase account must not cascade-delete Bower business data; disable/revoke the identity and retain ownership/audit records according to Bower's retention rules.
+
+
 ## Database authorization compatibility
 
 Introduce a non-exposed schema helper (proposed name: `private.current_bower_user_id()`) that returns the canonical UUID for the current request:
