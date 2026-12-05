@@ -43,13 +43,6 @@ export interface FirebasePublicConfig {
   storageBucket?: string
 }
 
-const requiredPublicFirebaseKeys = [
-  "NEXT_PUBLIC_FIREBASE_API_KEY",
-  "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
-  "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
-  "NEXT_PUBLIC_FIREBASE_APP_ID",
-] as const
-
 /**
  * Read the Firebase web config without importing or initializing the SDK.
  * Firebase web config is public by design; Admin credentials are not.
@@ -94,8 +87,10 @@ export function getFirebasePublicConfig(): FirebasePublicConfig | null {
 }
 
 export function isFirebasePublicConfigComplete(): boolean {
-  return requiredPublicFirebaseKeys.every((key) => {
-    const value = process.env[key]
-    return typeof value === "string" && value.length > 0
-  })
+  return Boolean(
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+      process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN &&
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID &&
+      process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  )
 }
