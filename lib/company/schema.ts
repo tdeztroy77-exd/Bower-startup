@@ -55,7 +55,6 @@ export interface SchemaRequirement {
 export const OPERATIONS_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   { table: "companies", columns: ["id", "owner_id", "name", "slug", "type", "address", "phone", "website", "logo_url", "created_at"] },
   { table: "team_members", columns: ["id", "company_id", "user_id", "name", "email", "role", "invited_at", "accepted_at"] },
-  { table: "managed_landlords", columns: ["id", "company_id", "user_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at"] },
 ]
 
 /** Tables and columns added by the company directory patch (26). */
@@ -79,7 +78,7 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
  */
 export const ALLOCATION_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   { table: "team_members", columns: ["id", "company_id", "capacity_units"] },
-  { table: "managed_landlords", columns: ["id", "company_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at", "lead_member_id", "contact_role"] },
+  { table: "managed_landlords", columns: ["id", "company_id", "user_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at", "lead_member_id", "contact_role"] },
   { table: "landlord_assignments", columns: ["id", "company_id", "landlord_id", "member_id", "role"] },
   { table: "company_tasks", columns: ["id", "company_id", "title", "status", "due_at"] },
 ]
@@ -248,7 +247,8 @@ export async function detectCompanySchema(
   // first, because the platform and chat patches use the SECURITY
   // DEFINER helpers it creates.
   const needsOperations = problems.some((problem) =>
-    OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table),
+    OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table) ||
+    problem.table === "managed_landlords",
   )
   const needsCompany = problems.some((problem) => {
     if (OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table &&
@@ -258,12 +258,14 @@ export async function detectCompanySchema(
       if (problem.missingTable) return true
       if (problem.missingColumns.every((column) => !companyRequirement.columns.includes(column))) return false
     }
+    if (problem.table === "managed_landlords") return false
     if (PLATFORM_TABLES.has(problem.table) || CHAT_TABLES.has(problem.table)) return false
     if (problem.table === "team_members" && problem.missingColumns.every((column) => column === "capacity_units")) return false
     return true
   })
   const needsPlatform = problems.some(
     (problem) => PLATFORM_TABLES.has(problem.table) ||
+      (problem.table === "managed_landlords" && (problem.missingTable || problem.missingColumns.some((column) => ["lead_member_id", "contact_role"].includes(column)))) ||
       (problem.table === "team_members" && problem.missingColumns.includes("capacity_units")),
   )
   const needsChat = problems.some((problem) => CHAT_TABLES.has(problem.table))
