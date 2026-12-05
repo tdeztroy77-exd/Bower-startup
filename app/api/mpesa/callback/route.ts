@@ -34,8 +34,9 @@ import {
  */
 export async function POST(req: NextRequest) {
   const auth = authenticateMpesaCallback(req.headers, {
-    requireSecret: true,
-    requireIpAllowlist: false,
+    requireSecret: false,
+    allowMissingSecret: true,
+    requireIpAllowlist: true,
   })
   if (!auth.ok) {
     if (auth.reason === "secret_not_configured") {
