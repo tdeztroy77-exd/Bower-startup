@@ -44,7 +44,7 @@ export function AcceptInviteForm({
 
   const invitePath = `/auth/accept-invite?token=${encodeURIComponent(token)}`
   const loginHref = `/auth/login?next=${encodeURIComponent(invitePath)}`
-  const getContinueUrl = () => `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}${invitePath}`
+  const getContinueUrl = () => `${window.location.origin}${invitePath}`
 
   async function acceptInvitation() {
     const response = await fetch("/api/invitations/accept", {
