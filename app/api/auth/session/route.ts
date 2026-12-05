@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { ensureFirebaseAuthenticatedRole, verifyFirebaseIdToken } from "@/lib/firebase/admin"
+import { BOWER_FIREBASE_PROJECT_ID } from "@/lib/auth/firebase-contract"
 import {
   getFirebaseSessionCookieName,
   getFirebaseSessionCookieOptions,
@@ -66,8 +67,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (
-    decoded.aud !== "bower-87b84" ||
-    decoded.iss !== "https://securetoken.google.com/bower-87b84"
+    decoded.aud !== BOWER_FIREBASE_PROJECT_ID ||
+    decoded.iss !== `https://securetoken.google.com/${BOWER_FIREBASE_PROJECT_ID}`
   ) {
     return json({ error: "Firebase token belongs to an unexpected project" }, 401)
   }
