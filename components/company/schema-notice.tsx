@@ -21,7 +21,7 @@ export function SchemaNotice({ status }: { status: CompanySchemaStatus }) {
   return (
     <Panel
       title="The workspace schema is not installed"
-      description="The company tables this page reads do not exist on the database yet."
+      description="The database is missing one or more tables or columns required by this company feature."
     >
       <div className="max-w-2xl space-y-5">
         <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/[0.07] p-4">
@@ -31,9 +31,9 @@ export function SchemaNotice({ status }: { status: CompanySchemaStatus }) {
               This is a setup step, not something you did wrong.
             </p>
             <p className="mt-1 text-muted-foreground">
-              The company directory, calendar, invitations and allocation all read
-              from tables that have not been added to the database. Nothing you
-              did in Settings can change that -- the tables are simply not there.
+              This feature needs a database patch that has not been applied yet. Nothing
+              you did in Settings caused this, and changing workspace settings
+              cannot create database tables.
             </p>
           </div>
         </div>
