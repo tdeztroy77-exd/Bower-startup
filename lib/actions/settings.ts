@@ -141,10 +141,10 @@ export async function signOutAllDevices(): Promise<ActionResult> {
       const service = createServiceClient()
       if (!service) throw new Error("Supabase service client is not configured")
 
-      const { error } = await service.rpc("set_firebase_tokens_valid_after", {
+      const { error } = await service.rpc("set_firebase_tokens_valid_after" as any, {
         p_firebase_uid: firebaseUid,
         p_tokens_valid_after: tokensValidAfter.toISOString(),
-      })
+      } as any)
       if (error) throw error
 
       return { success: true }
