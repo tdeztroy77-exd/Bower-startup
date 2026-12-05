@@ -44,7 +44,7 @@ export function AcceptInviteForm({
 
   const invitePath = `/auth/accept-invite?token=${encodeURIComponent(token)}`
   const loginHref = `/auth/login?next=${encodeURIComponent(invitePath)}`
-  const continueUrl = `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}${invitePath}`
+  const getContinueUrl = () => `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}${invitePath}`
 
   async function acceptInvitation() {
     const response = await fetch("/api/invitations/accept", {
@@ -122,7 +122,7 @@ export function AcceptInviteForm({
       if (!firebaseUser) throw new Error("Could not establish your Firebase account.")
 
       if (!firebaseUser.emailVerified) {
-        await sendEmailVerification(firebaseUser, { url: continueUrl })
+        await sendEmailVerification(firebaseUser, { url: getContinueUrl() })
         setNotice("Check your email and verify your address. This invitation will be waiting when you return.")
         return
       }
@@ -193,9 +193,28 @@ export function AcceptInviteForm({
       )}
 
       {needsVerification && (
-        <p className="text-[12px] text-muted-foreground">
-          Verify your email from the link we sent. Return here afterwards to finish joining {companyName}.
-        </p>
+        <div className="space-y-2">
+          <p className="text-[12px] text-muted-foreground">
+            Verify your email from the link we sent. Return here afterwards to finish joining {companyName}.
+          </p>
+          {user ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full rounded-xl"
+              onClick={async () => {
+                try {
+                  await sendEmailVerification(user, { url: getContinueUrl() })
+                  setNotice("A new verification email has been sent.")
+                } catch {
+                  setError("Could not resend the verification email. Please try again shortly.")
+                }
+              }}
+            >
+              Resend verification email
+            </Button>
+          ) : null}
+        </div>
       )}
 
       {needsLegacyLink && (
