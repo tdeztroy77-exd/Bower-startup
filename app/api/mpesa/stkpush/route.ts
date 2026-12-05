@@ -69,7 +69,11 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
     if (payment.tenant_id && payment.tenant_id !== tenantId) {
       throw new HttpError("Payment does not belong to this tenant", 400)
     }
-    if (payment.status === "paid" || payment.status === "completed") {\n      throw new HttpError("This rent payment is already settled", 409)\n    }\n    expectedAmount = Number(payment.amount) + Number(payment.late_fee || 0)\n    expectedSource = "rent payment"
+    if (payment.status === "paid" || payment.status === "completed") {
+      throw new HttpError("This rent payment is already settled", 409)
+    }
+    expectedAmount = Number(payment.amount) + Number(payment.late_fee || 0)
+    expectedSource = "rent payment"
   } else {
     expectedAmount = Number(tenant.monthly_rent)
     expectedSource = "monthly rent"
