@@ -137,7 +137,7 @@ This is a tooling/network constraint, not a Firebase/Supabase compatibility prob
 
 ### Next executable action
 
-Run dependency preparation in a package-manager-enabled environment with network access using pinned pnpm, then continue with SDK initialization and tests. Do not proceed to Phase 2 until Phase 1 exit criteria are met.
+Run dependency preparation in a package-manager-enabled environment with network access using pinned pnpm, then complete the Phase 1 SDK initialization and validation gates. Phase 2 route-policy preparation may proceed on a separate branch by explicit project direction, but do not implement the Firebase session runtime, switch middleware authentication, or remove legacy Supabase Auth until the Phase 1 SDK/dependency gates and Phase 2 security tests are satisfied.
 
 ## Continuation note — Phase 2 started by explicit project direction
 
