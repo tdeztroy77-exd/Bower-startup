@@ -6,7 +6,7 @@ begin;
 
 create schema if not exists private;
 revoke all on schema private from public, anon;
-grant usage on schema private to authenticated;
+grant usage on schema private to authenticated, service_role;
 
 create table if not exists private.firebase_identity_links (
   firebase_uid text primary key,
