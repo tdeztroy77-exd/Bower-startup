@@ -164,7 +164,7 @@ create policy "companies_modify_own" on public.companies
 
 -- Now add the deferred FK. PostgreSQL has no ADD CONSTRAINT IF NOT EXISTS,
 -- so guard the operation by both constraint name and owning table.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -175,7 +175,7 @@ begin
       add constraint paybills_company_fk
       foreign key (company_id) references public.companies(id) on delete set null;
   end if;
-end $;
+end $$;
 
 -- ------------------------------------------------------------
 -- managed_landlords: each landlord under an agency's management
@@ -219,7 +219,7 @@ create policy "managed_landlords_modify_company" on public.managed_landlords
 
 -- Now wire properties.landlord_id. PostgreSQL does not support
 -- ADD CONSTRAINT IF NOT EXISTS, so guard this operation explicitly.
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -230,7 +230,7 @@ begin
       add constraint properties_landlord_fk
       foreign key (landlord_id) references public.managed_landlords(id) on delete set null;
   end if;
-end $;
+end $$;
 
 -- ------------------------------------------------------------
 -- team_members: agency staff
