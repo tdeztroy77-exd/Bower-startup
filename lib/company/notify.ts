@@ -26,6 +26,15 @@ export interface NotifyInput {
   link?: string | null
   /** Free-form payload — stored in `metadata`. */
   payload?: Record<string, unknown>
+  /**
+   * The person who caused it — rendered in the actor's weight.
+   *
+   * The bell renders a notification as a sentence: who did it, what
+   * they did, and to what. A notification with no actor reads as
+   * "something happened", which is the box the whole feed was built
+   * to get away from.
+   */
+  actorName?: string | null
 }
 
 /**
@@ -49,6 +58,7 @@ export async function notify(
       link: input.link ?? null,
       is_read: false,
       metadata: input.payload ?? {},
+      actor_name: input.actorName ?? null,
     })
 
     if (error) {
@@ -88,6 +98,7 @@ export async function notifyMany(
         link: input.link ?? null,
         is_read: false,
         metadata: input.payload ?? {},
+        actor_name: input.actorName ?? null,
       })),
     )
 

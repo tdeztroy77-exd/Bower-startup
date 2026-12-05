@@ -134,7 +134,7 @@ export default function FinancesPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
@@ -146,7 +146,6 @@ export default function FinancesPage() {
               value={formatCurrency(totalRentDue)}
               icon={CalendarClock}
               href="/dashboard/finances/payments/new"
-              accent="indigo"
               hint={`${rentPayments.length} payment${rentPayments.length === 1 ? "" : "s"} due this month`}
             />
             <StatCard
@@ -154,7 +153,6 @@ export default function FinancesPage() {
               value={formatCurrency(totalRentPaid)}
               icon={CircleDollarSign}
               href="/dashboard/finances"
-              accent="emerald"
               hint={`${collectRate}% of rent due marked paid`}
             />
             <StatCard
@@ -162,7 +160,6 @@ export default function FinancesPage() {
               value={formatCurrency(totalExpenses)}
               icon={Receipt}
               href="/dashboard/finances/expenses/new"
-              accent="coral"
               hint={`${expenses.length} recorded item${expenses.length === 1 ? "" : "s"}`}
             />
             <StatCard
@@ -170,7 +167,6 @@ export default function FinancesPage() {
               value={formatCurrency(netIncome)}
               icon={Wallet}
               href="/dashboard/reports"
-              accent={netIncome >= 0 ? "emerald" : "coral"}
               hint={netIncome >= 0 ? "Collected minus expenses" : "Expenses exceed what was collected"}
             />
           </>

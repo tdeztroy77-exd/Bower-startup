@@ -113,12 +113,11 @@ export default async function ReportsPage({
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Collected this month"
           value={formatCurrency(analytics.cashflow.collected)}
           icon={CircleDollarSign}
-          accent="emerald"
           hint="vs last month"
           trend={
             collectedChange === null
@@ -134,14 +133,12 @@ export default async function ReportsPage({
           label="Collection rate"
           value={`${analytics.cashflow.collectRate}%`}
           icon={Percent}
-          accent={analytics.cashflow.collectRate >= 90 ? "emerald" : "amber"}
           hint={`${formatCurrency(analytics.cashflow.outstanding)} outstanding`}
         />
         <StatCard
           label="Outstanding rent"
           value={formatCurrency(analytics.arrearsAging.reduce((sum, bucket) => sum + bucket.amount, 0))}
           icon={Receipt}
-          accent="coral"
           href="/dashboard/finances"
           hint={`${analytics.tenantsAtRisk.length} tenant${analytics.tenantsAtRisk.length === 1 ? "" : "s"} with arrears`}
         />
@@ -149,7 +146,6 @@ export default async function ReportsPage({
           label="Net this month"
           value={formatCurrency(analytics.cashflow.net)}
           icon={Building2}
-          accent={analytics.cashflow.net >= 0 ? "emerald" : "coral"}
           hint={`${formatCurrency(analytics.cashflow.expenses)} expenses`}
         />
       </div>

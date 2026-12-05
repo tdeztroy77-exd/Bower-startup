@@ -117,7 +117,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
         </form>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="On the map"
           value={geocoded}
@@ -128,21 +128,18 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
           label="Total properties"
           value={total}
           icon={Building2}
-          accent="slate"
           hint="Portfolio size"
         />
         <StatCard
           label="Need geocoding"
           value={Math.max(0, total - geocoded)}
           icon={RefreshCw}
-          accent="amber"
           hint="No coordinates yet"
         />
         <StatCard
           label="Monthly rent mapped"
           value={formatKenyaCurrency(monthlyRent)}
           icon={CircleDollarSign}
-          accent="indigo"
           hint={`${occupied} occupied of ${geocoded} mapped`}
         />
       </div>

@@ -9,25 +9,76 @@ Ordered by how much they block the team test.
 
 ## B1 — The migration has not been applied to any database
 
-`supabase-setup/26-company-directory.sql` is written and reviewed but
-**has not been run anywhere**. The build brief forbids `supabase db
-push`, `supabase link`, `supabase db reset --linked` and any command
-against a remote database, and this environment has no Supabase project
-configured.
+**Update (2026-12-04):** the cause of "Company sends me to Settings" is
+now known, and it was never Settings.
 
-**Before any of this works**, the migration must be applied to staging:
+The company workspace reads `companies` and `team_members` through the
+Supabase PostgREST client. Those tables — and the company tables that
+hang off them — live in two patches, and **the second one has never
+been run anywhere**:
 
-```sql
--- run in the Supabase SQL editor, or via your normal migration runner
-\i supabase-setup/26-company-directory.sql
+| Patch | File | Adds |
+| --- | --- | --- |
+| `p_2026_10_001` | `10-operations-module.sql` | `companies`, `team_members`, `managed_landlords` |
+| `p_2026_11_006` | `26-company-directory.sql` | profile columns, `company_events`, `company_invitations`, `company_presence`, `notifications.company_id`, the `accept_company_invitation` RPC |
+| `p_2026_12_001` | `27-company-platform.sql` | allocation, member capacity, company scope on properties/tenants/maintenance, `company_tasks`, notification actors |
+
+Without patch 26 the select fails, the page reports it as "you have no
+company", and the button says "Open company settings" — a link to a
+page that cannot create the missing tables. The company code never
+called `isMissingTableError()`, so a schema problem looked like a
+settings problem.
+
+**That is fixed in code.** `lib/company/schema.ts` now probes every
+table *and* every column and distinguishes three states: the schema is
+missing (the page says so and names the patch), the workspace is
+missing (the page creates it in place), or there is a pending
+invitation (the page offers to accept it). None of them sends anybody
+to Settings.
+
+**The patches still have to be applied.** They cannot be applied from
+here — the build brief forbids `supabase db push`, `supabase link`,
+`supabase db reset --linked` and any command against a remote
+database, and this environment has no Supabase project configured.
+
+**Step 0 — once, by hand.** The runner talks to PostgREST, and PostgREST
+cannot execute a multi-statement script: it sends everything as one
+prepared statement and Postgres refuses that. So the runner needs one
+helper function in the database. Run `supabase-setup/00-admin-exec-sql.sql`
+once in the Supabase SQL editor. It creates `public.exec_sql`, which runs
+as the database owner and is granted to `service_role` **only** — it has
+to bypass RLS, so it must never be reachable by `anon` or `authenticated`.
+It cannot install itself: the runner needs the function before the runner
+can run anything.
+
+**Then**, with `MIGRATION_SECRET` set in the deployment environment:
+
+```bash
+curl -X POST "$NEXT_PUBLIC_APP_URL/api/migrations/run" \
+  -H "x-migration-secret: $MIGRATION_SECRET" \
+  -H "content-type: application/json" \
+  -d '{"patch_ids":["p_2026_11_006"]}'
+
+curl -X POST "$NEXT_PUBLIC_APP_URL/api/migrations/run" \
+  -H "x-migration-secret: $MIGRATION_SECRET" \
+  -H "content-type: application/json" \
+  -d '{"patch_ids":["p_2026_12_001"]}'
 ```
 
-It is idempotent — re-running it is safe.
+`patch_ids` are patch **ids**, not file names. A file name matches nothing
+in the patch log, so the runner used to answer `{"ok":true}` having applied
+nothing — which looks exactly like "the patch ran and the tables are still
+missing". The runner now rejects an id that matches no patch instead of
+returning an empty success.
 
-**It must run before:** the team members profile columns, the
-invitations table, presence, the calendar and the `company_id` column on
-`notifications` all exist. Every route in this build will fail without
-it, because the tables they read are not there yet.
+Or, in the Supabase SQL editor, run `26-company-directory.sql` followed by
+`27-company-platform.sql`. Both files are idempotent — re-running them is
+safe, and a half-applied run can simply be run again. If the runner stops
+on a statement, the error names the statement number and quotes it.
+
+**It must run before:** the directory, the calendar, invitations,
+presence, allocation, the company scope on properties and maintenance,
+and the company-wide notifications all work.
 
 **Check after applying:**
 
@@ -406,6 +457,34 @@ that renders the white arch with the mint dot for the navy front door;
 the SVG assets do not. Either ship an `onInk` asset set, or state on the
 page that the SVG is the workspace mark.
 
+## B18 — What this pass deliberately did not build
+
+The brief asked for People and Allocation first, with the ClickUp layer
+(tasks, chat, meetings, relations, notifications) after allocation is in
+progress. Allocation is in progress. So these parts are **not** in this
+build, and nobody should read the schema as if they were:
+
+- **Chat** — built in the pass that followed this one: channels, messages,
+  read cursors, mentions and the surface. See **B19** for what has not
+  been exercised.
+- **Task creation and editing** — `company_tasks` exists, the API
+  returns it, and the Allocation surface lists the open ones read-only.
+  Creating, editing, closing and reassigning a task is not built. The
+  `create_task` permission exists with no screen behind it.
+- **Meetings** — there is no meeting entity, no attendees and no RSVP.
+  The calendar carries events, not meetings.
+- **The screens that set `assigned_member_id` and `responsibility`** —
+  the columns, the policies and the API are in place (patch 27), and
+  the allocation board writes landlord assignments, but the property,
+  tenant and maintenance screens still offer no owner and no "who
+  pays" choice. A maintenance request can be *stored* as company-,
+  tenant- or landlord-funded; nobody can yet set it from the product.
+- **The Neon migration** — the company platform is on Supabase on
+  purpose (D48). Moving it is a project of its own, not a patch.
+
+The directory, the allocation board, the activity feed, both
+notification bells, the metric strips, the schema detection and the
+landing miniature are all in this build.
 **Closed in this pass:**
 
 - The Forrester Wave announcement bar was Letter's award, not Bower's.
@@ -429,3 +508,30 @@ page that the SVG is the workspace mark.
 - B11 — the public site has no theme control of its own; it follows the
   system preference, and the marketing palette is fixed either way.
 - B12 — avatars are stored raw, with no resize, CDN or EXIF strip.
+
+## B19 — Chat has never been run against a live database
+
+`supabase-setup/28-company-chat.sql` has never been applied to any
+database. The chat tables, the RLS policies, the landlord-channel trigger
+and the `company_unread_counts` RPC exist as a file and as a patch id —
+not as live schema.
+
+The surface was verified against a **fixture**: a faked session, a fake
+Supabase client and fixed data, driven through the real route handlers and
+the real components. That proves the authorisation, the isolation between
+companies, the mention resolution, the unread arithmetic and the layout.
+It does **not** prove live data, live RLS or live Realtime.
+
+Three things specifically still need a human with database access:
+
+- the policies in patch 28 have never been exercised by Postgres — a
+  policy that references a helper with the wrong signature fails at
+  insert time, not at review time;
+- `company_unread_counts` has never been run by the database, so its
+  `jsonb_object_agg` over a uuid key is unproven;
+- the Realtime subscription has never been opened against a real
+  `supabase_realtime` publication, so the "table not in publication"
+  refusal has never actually been seen.
+
+Apply the patch and run one real conversation through it before telling
+anybody the feature works.

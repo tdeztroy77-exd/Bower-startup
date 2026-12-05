@@ -106,6 +106,8 @@ export const PATCH_LOG: PatchDescriptor[] = [
   { id: "p_2026_11_004", description: "Late fee policy and one-per-invoice charges", sql: "24-late-fees.sql", kind: "schema" },
   { id: "p_2026_11_005", description: "SMS reminder settings and delivery log", sql: "25-sms-reminders.sql", kind: "schema" },
   { id: "p_2026_11_006", description: "Company workspace: member directory, tokenised invitations, presence, team calendar, company notifications", sql: "26-company-directory.sql", kind: "schema" },
+  { id: "p_2026_12_001", description: "Company platform: landlord allocation, member capacity, company-scoped properties/tenants/maintenance, company tasks, notification actors", sql: "27-company-platform.sql", kind: "schema" },
+  { id: "p_2026_12_002", description: "Company chat: channels, messages, read cursors, landlord channels", sql: "28-company-chat.sql", kind: "schema" },
 ]
 
 export function describePatches(): Array<{ id: string; description: string; kind: string }> {

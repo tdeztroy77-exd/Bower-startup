@@ -28,10 +28,23 @@ export function PulseStrip({
   metrics: PulseMetric[]
   loading?: boolean
 }) {
+  // The strip is a grid, so the number of columns has to match the
+  // number of metrics. Five metrics in a six-column grid leaves an
+  // empty cell at the end — a hole in the panel, which is exactly
+  // the kind of thing this component exists to avoid.
+  const columns = Math.min(Math.max(metrics.length, 2), 6)
+
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-3 lg:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, index) => (
+      <div
+        className={cn(
+          "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 sm:grid-cols-3",
+          columns === 4 && "lg:grid-cols-4",
+          columns === 5 && "lg:grid-cols-5",
+          columns === 6 && "lg:grid-cols-6",
+        )}
+      >
+        {Array.from({ length: columns }).map((_, index) => (
           <div key={index} className="h-[78px] animate-pulse bg-card" />
         ))}
       </div>
@@ -39,7 +52,14 @@ export function PulseStrip({
   }
 
   return (
-    <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 shadow-card sm:grid-cols-3 lg:grid-cols-6">
+    <section
+      className={cn(
+        "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/70 shadow-card sm:grid-cols-3",
+        columns === 4 && "lg:grid-cols-4",
+        columns === 5 && "lg:grid-cols-5",
+        columns === 6 && "lg:grid-cols-6",
+      )}
+    >
       {metrics.map((metric) => {
         const body = (
           <>

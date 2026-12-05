@@ -30,6 +30,20 @@ export type CompanyAction =
   | "create_event"
   | "edit_own_event"
   | "edit_any_event"
+  /* The company platform: allocation and accountability. */
+  | "view_allocation"
+  | "assign_landlord"
+  | "assign_property"
+  | "assign_maintenance"
+  | "manage_capacity"
+  | "create_task"
+  /* Chat. */
+  | "read_chat"
+  | "post_message"
+  | "create_channel"
+  | "manage_channel"
+  | "delete_channel"
+  | "delete_any_message"
 
 const ALL: Record<CompanyRole, boolean> = {
   admin: true,
@@ -66,6 +80,28 @@ export const PERMISSION_MATRIX: Record<CompanyAction, Record<CompanyRole, boolea
   create_event: { admin: true, manager: true, agent: true, accountant: false, viewer: false },
   edit_own_event: { admin: true, manager: true, agent: true, accountant: false, viewer: false },
   edit_any_event: { admin: true, manager: true, agent: false, accountant: false, viewer: false },
+
+  // An agent can see the allocation board -- their own portfolio is on
+  // it -- but only an admin or a manager can move a landlord from one
+  // person to another. Capacity is the owner's business alone.
+  view_allocation: { admin: true, manager: true, agent: true, accountant: false, viewer: false },
+  assign_landlord: { admin: true, manager: true, agent: false, accountant: false, viewer: false },
+  assign_property: { admin: true, manager: true, agent: false, accountant: false, viewer: false },
+  // An agent can take work on themselves, which is how the queue
+  // actually empties.
+  assign_maintenance: { admin: true, manager: true, agent: true, accountant: false, viewer: false },
+  manage_capacity: { admin: true, manager: false, agent: false, accountant: false, viewer: false },
+  create_task: { admin: true, manager: true, agent: true, accountant: false, viewer: false },
+
+  // Chat is a discussion space, not a work surface. Everybody who is
+  // in the company may read it; everybody but a viewer may write.
+  read_chat: { ...ALL },
+  post_message: { admin: true, manager: true, agent: true, accountant: true, viewer: false },
+  create_channel: { admin: true, manager: true, agent: false, accountant: false, viewer: false },
+  manage_channel: { admin: true, manager: true, agent: false, accountant: false, viewer: false },
+  // Deleting a channel removes its messages. That is an admin's job.
+  delete_channel: { admin: true, manager: false, agent: false, accountant: false, viewer: false },
+  delete_any_message: { admin: true, manager: false, agent: false, accountant: false, viewer: false },
 }
 
 /** May a member with this role perform this action? */

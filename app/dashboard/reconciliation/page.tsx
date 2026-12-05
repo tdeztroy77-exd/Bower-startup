@@ -81,33 +81,29 @@ export default async function ReconciliationPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Match rate"
           value={`${matchRate}%`}
           icon={Target}
-          accent="emerald"
           hint={`Across the last ${total} payment${total === 1 ? "" : "s"}`}
         />
         <StatCard
           label="Auto-matched"
           value={matched}
           icon={CheckCircle2}
-          accent="indigo"
           hint={`of ${total} recent payment${total === 1 ? "" : "s"}`}
         />
         <StatCard
           label="Needs review"
           value={unmatched}
           icon={AlertTriangle}
-          accent={unmatched > 0 ? "amber" : "emerald"}
           hint={unmatched > 0 ? "Waiting for a decision" : "Nothing waiting"}
         />
         <StatCard
           label="Active rules"
           value={activeRules || 0}
           icon={ListOrdered}
-          accent="slate"
           hint="Enabled in the ruleset"
         />
       </div>

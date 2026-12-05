@@ -91,7 +91,7 @@ export default function TenantsPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-3">
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
@@ -103,14 +103,12 @@ export default function TenantsPage() {
               label="Active"
               value={active}
               icon={UserCheck}
-              accent="indigo"
               hint={tenants.length ? `${Math.round((active / tenants.length) * 100)}% of tenants` : "No tenants yet"}
             />
             <StatCard
               label="Monthly rent roll"
               value={formatKenyaCurrency(rentRoll)}
               icon={Wallet}
-              accent="slate"
               hint="Across recorded rents"
             />
           </>
@@ -170,7 +168,7 @@ export default function TenantsPage() {
                   <th>Status</th>
                   <th className="hidden lg:table-cell">Lease ends</th>
                   <th className="text-right">Monthly rent</th>
-                  <th className="text-right">Actions</th>
+                  <th className="hidden text-right sm:table-cell">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -212,7 +210,7 @@ export default function TenantsPage() {
                             : "—"}
                         </span>
                       </td>
-                      <td className="text-right">
+                      <td className="hidden text-right sm:table-cell">
                         <div className="flex items-center justify-end gap-1">
                           <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
                             <Link href={`/dashboard/tenants/${tenant.id}`}>View</Link>

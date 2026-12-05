@@ -133,26 +133,23 @@ export default async function NotesPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-3">
         <StatCard
           label="All notes"
           value={notes?.length || 0}
           icon={StickyNote}
-          accent="emerald"
           hint="Including pinned notes"
         />
         <StatCard
           label="Pinned"
           value={pinnedNotes.length}
           icon={Pin}
-          accent="indigo"
           hint={pinnedNotes.length === 0 ? "Nothing pinned yet" : "Kept at the top of the page"}
         />
         <StatCard
           label="Last 7 days"
           value={recentNotes.length}
           icon={CalendarClock}
-          accent="amber"
           hint="Notes created this week"
         />
       </div>

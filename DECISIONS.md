@@ -966,3 +966,225 @@ the proof.
 
 The Forrester Wave announcement that Letter carries was replaced with a
 true one — M-Pesa STK prompts — because Letter's award is Letter's.
+
+## D44 — The Company section reads a schema, not a wish
+
+The company workspace was unreachable and reported it as a settings
+problem. `requireCompanyMember()` throws `CompanyAuthError` for every
+failure — no company, not a member, **and the table not existing** —
+and the page answered all three with the same "your workspace is not
+ready" and the same "Open company settings" button.
+
+The repository already had the primitive to tell them apart:
+`isMissingTableError()` in `lib/api/index.ts`, which recognises
+`42P01` and `PGRST205`. The company code never called it.
+
+`lib/company/schema.ts` now probes every table **and every column** the
+company section touches, and classifies:
+
+- table missing (`42P01` / `PGRST205`)
+- column missing (`42703` / `PGRST204`), naming the column
+- everything else — a permission error is not a schema problem
+
+A column check matters as much as a table check, because the company
+schema was installed in two patches: a database can have the tables
+and not the later columns. A table-only check would call that database
+healthy.
+
+The page then has three honest states — schema missing (name the patch),
+no workspace (create it here), invitation pending (accept it) — and
+none of them sends anybody to Settings.
+
+## D45 — The workspace is created where it is needed
+
+`POST /api/company/workspace` creates the company and the owner's
+membership row, idempotently. It exists because of a loop: Settings
+asked for a company name on a page with seven tabs and none of them
+called "company", and a person who never found the field never got a
+workspace — so the whole section looked abandoned.
+
+The name falls back to the profile, then to something a person
+recognises as their own. A second call returns the existing workspace
+rather than creating a rival one.
+
+## D46 — Allocation is a table, not a column
+
+`managed_landlords.manager` was a free-text field. A landlord can have
+one lead and several people helping, so a column cannot hold the truth.
+
+`landlord_assignments` is the source of truth, with a partial unique
+index enforcing one lead per landlord — a database guarantee rather
+than an application convention, so a race between two admins cannot
+produce two leads. `managed_landlords.lead_member_id` is a denormalised
+convenience pointer kept in step by the application.
+
+Only a **lead** assignment carries units. A support assignment is
+presence, not capacity — otherwise somebody helping on six portfolios
+would read as carrying six.
+
+## D47 — Capacity is relative, and the answer is deterministic
+
+`suggestAssignee()` picks the eligible person with the most room
+**relative to their ceiling**, not the fewest units. An agent with a
+ceiling of 60 and 30 units is emptier than a clerk with a ceiling of
+20 and 15 units, even though the clerk has fewer units.
+
+Ties break on absolute units and then on name, so the same company
+gets the same answer on every load. A suggestion that changes when the
+page reloads is not a suggestion anybody trusts.
+
+A portfolio too big for anybody is still assigned, and flagged. A
+portfolio of two hundred units still needs an owner; the flag is what
+the board turns into a warning.
+
+`rebalancePlan()` offers the **smallest** portfolio first — it is the
+cheapest change that fixes the problem — and keeps going until the
+person is back under their ceiling. Whole portfolios move. Splitting
+one landlord between two people is representable, and nobody wants to
+explain that to a landlord.
+
+## D48 — The company platform stays on the Supabase path
+
+`db/README.md` says the application tables live in Postgres (Neon in
+the current deployment), while the company workspace was written
+against Supabase alone — a path with row-level security, and a Neon
+path without it. `db/migrations/001–005` create no `companies`,
+`team_members` or `managed_landlords` at all.
+
+Moving the company platform to Neon means rewriting thirteen routes,
+the directory loader and the permission model, because there is no
+RLS there to back it up. It is a project, not a patch.
+
+For now the company platform stays on Supabase: the code, the RLS and
+the tests already target it, and the patch runner can install it
+without a database console. The Neon path is left alone rather than
+migrated in the same pass — two schema paths in one release is how
+the last one got broken.
+
+## D49 — The metric row is a strip, and there is one accent
+
+Every dashboard page opened with a grid of `StatCard`s. Each card was
+a rounded panel with its own border, its own shadow and a coloured
+icon tile, and the pages passed four different accent colours — four
+hues side by side, matching nothing.
+
+`StatCard` is now a **cell**: no border of its own, no shadow, no
+coloured tile, and the icon is a small monochrome glyph beside the
+label. The wrapper on thirteen pages became one ruled strip with
+hairline dividers, and on a phone the strip is two columns wide
+instead of one box per metric stacked down the screen.
+
+This is the pattern the dashboard overview already used
+(`PulseStrip`), so the workspace speaks one language. A page that
+opens with four equal boxes has no hierarchy, and no amount of colour
+creates one.
+
+## D50 — A notification is a sentence
+
+The old feed was, per event: a coloured dot, a heading, a paragraph and
+a type chip. Four boxes per event, and the shape of a design system
+rather than the shape of an activity.
+
+Every serious product converged on the same answer — an event line
+answers **who did what to what**, in that order, and the eye learns
+where to look. `lib/notifications.ts` splits every notification into
+actor / action / object, and one shared `ActivityFeed` renders both
+bells, so a notification looks the same wherever a person meets it.
+
+The storage side follows: `notifications` gained `actor_user_id`,
+`actor_name`, `entity_type`, `entity_id` and `audience`.
+
+## D51 — Motion comes from a published system, not from taste
+
+`app/globals.css` now carries the Material 3 Expressive spring
+vocabulary — published, named, two kinds of movement (spatial, which
+overshoots, and effects, which never does) and three speeds each —
+instead of hand-tuned easings scattered through the codebase.
+
+Bower uses **expressive** for anything a person touches and
+**standard** for anything that happens on its own.
+`prefers-reduced-motion` is still honoured globally.
+
+## D52 — The patch runner needed a helper, and the command needed the right id
+
+Two things in the operator path were broken, and both failed silently —
+which is worse than failing loudly, because a silent failure looks exactly
+like a successful one.
+
+**The command named the wrong thing.** `patch_ids` are matched against the
+patch log, so `{"patch_ids":["26-company-directory.sql"]}` filtered every
+patch out and the runner answered `{"ok":true}` having applied nothing.
+The command now emits patch ids (`p_2026_11_006`), and the runner rejects
+an id that matches no patch instead of returning an empty success.
+
+**The runner could not have written SQL.** PostgREST cannot execute a
+multi-statement script, so the runner calls `public.exec_sql` once per
+statement. That function did not exist — and the runner was calling it
+with the *session* client, which is the `authenticated` role. A function
+that has to bypass RLS must never be callable by that role.
+
+So `supabase-setup/00-admin-exec-sql.sql` creates it, granted to
+`service_role` only, and the runner uses the service-role client. It is
+installed once by hand in the SQL editor, because it cannot install itself.
+
+**The splitting is tested against the real files.**
+`lib/sql/split-statements.ts` splits a script on top-level semicolons
+only: a semicolon inside a literal, an identifier, a dollar-quoted body
+or a comment is not a boundary. The test round-trips both company patch
+files — splitting and rejoining must reproduce the file exactly. A
+mis-split would turn `create table` into `create`, and the patch would
+die halfway with the database in a state that no file describes.
+
+## D53 — One authorisation surface for chat
+
+The writes go through the app's routes; the live feed is `postgres_changes`
+on the table, which enforces the table's own RLS per subscriber.
+
+A private broadcast channel was the other option and it was rejected: it
+would have meant a **second** answer to "who may read this" — a
+`realtime.messages` policy that could drift from the table's — and a
+dependency on a project setting whose value is unknown, and which also
+governs the presence and calendar channels that already exist.
+
+The chat topic is deliberately **not** private either. RLS already decides
+who receives a row; a private topic would add a second answer to the same
+question.
+
+## D54 — Unread is derived, never counted
+
+There is a per-member read cursor in `company_channel_reads`, and the
+unread count is the number of messages after it.
+
+A counter has to be kept in step with the messages by every writer, and
+the day one writer forgets is a badge that never clears. Nothing here can
+drift: the count is a query, not a number somebody maintains.
+
+## D55 — The chat loaders live in a library, not in the route files
+
+`lib/company/chat-store.ts` holds the column lists and the loaders; the
+routes are thin.
+
+The plan had `CHANNEL_COLUMNS` and `loadChannel` exported from
+`app/api/company/channels/[channelId]/route.ts`, with the message routes
+importing them from there. A Next.js route module may only export HTTP
+methods and route configuration, so a shared constant exported from one is
+a type error waiting for the day the build stops ignoring type errors.
+
+It also puts the database behind a route file, which is the opposite of
+the house rule: `lib/company/directory.ts` already holds the directory
+query for exactly this reason — the API and the server page must never
+drift. `lib/company/chat.ts` stays pure (the policy) and stays safe to
+import from a client component; `chat-store.ts` does the I/O and is not.
+
+## D56 — A landlord's channel is archived, never deleted
+
+`DELETE /api/company/channels/[id]` removes a company channel and its
+messages outright — it is an admin's job, and it is the one place the
+platform erases a conversation.
+
+It refuses a **landlord** channel with a 409. A landlord channel belongs
+to the landlord record: the trigger creates it, and the trigger archives
+it when the landlord goes. Deleting it from the app would destroy the
+conversation for good and nothing would bring it back — the trigger only
+fires when the landlord is inserted or renamed. So a landlord's channel is
+closed by archiving it, which keeps the history.
