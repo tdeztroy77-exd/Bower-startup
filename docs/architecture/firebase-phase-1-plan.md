@@ -113,6 +113,9 @@ Phase 1 is complete only when:
 - Re-opened and integrity-checked the uploaded repository ZIP (1,015 archive entries; 667 project files).
 - Cross-checked the foundation branch and key auth/data files against GitHub main.
 - Created docs/architecture/bower-system-architecture.md.
+- Added fixed Firebase issuer and audience constants plus a post-verification claim-envelope guard in lib/auth/firebase-contract.ts. The guard requires the expected issuer, audience, non-empty UID, valid time claims and role: authenticated; its documentation explicitly states it does not verify JWT signatures and must only run after Firebase Admin verification.
+- Added tests/firebase-contract.test.mjs and the test:firebase-contract package script.
+- Ran the focused contract tests under Node v22.16.0: 7 tests passed, 0 failed.
 - Confirmed package-manager contract is pnpm@10.34.6, Node 22 in CI and frozen-lockfile installation.
 - Confirmed current auth boundary: browser Supabase SSR client, server Supabase SSR client, Supabase-driven middleware, Supabase Auth server actions, and a separate Firebase-token Supabase browser client not yet used by the application.
 - Confirmed middleware also enforces dashboard redirects, API 401 responses, email verification and subscription status; these are Phase 2 migration requirements.
@@ -127,7 +130,7 @@ Therefore:
 - Firebase SDK packages have not been added to package.json.
 - pnpm-lock.yaml has not been changed.
 - Firebase client/Admin initialization code has not been added, because imports without a matching lockfile/dependency install would break the frozen-lockfile CI contract.
-- No tests or build are claimed for this phase execution.
+- The focused Firebase contract suite passed (7/7). No TypeScript project check or production build is claimed because dependencies are not installed in this isolated runtime.
 - No paid sandbox, production setting, database migration or deployment was created or changed.
 
 This is a tooling/network constraint, not a Firebase/Supabase compatibility problem.
