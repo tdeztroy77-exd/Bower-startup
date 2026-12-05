@@ -51,7 +51,7 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl
 
-  const { isDashboard, isApi, isExternalApi, isAuthPage } =
+  const { isDashboard, isAuthPage, requiresApiSession } =
     getRouteAccessPolicy(pathname)
 
   // Already authenticated users shouldn't see login / sign-up again.
@@ -68,7 +68,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (!user && isApi && !isExternalApi) {
+  if (!user && requiresApiSession) {
     return NextResponse.json(
       { error: "Unauthorized" },
       { status: 401, headers: { "content-type": "application/json" } },
