@@ -157,7 +157,9 @@ export default async function CompanyPage() {
   const { data: membersData } = await supabase
     .from("team_members")
     .select(
-      "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at, capacity_units",
+      allocationReady
+        ? "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at, capacity_units"
+        : "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at",
     )
     .eq("company_id", company.id)
     .eq("status", "active")
