@@ -80,6 +80,26 @@ Before switching middleware or server clients:
 - Do not trust email as a permanent key. Store normalized email as an audit/snapshot attribute only.
 - Preserve all current UUID foreign keys, ownership, company membership, invitations, subscriptions and audit actor references.
 
+## RLS and Storage policy migration draft
+
+A guarded draft now exists at `supabase-setup/31-firebase-rls-policy-compat.sql`. It was generated from the live policy catalog and is pinned to the reviewed inventory fingerprints captured on 2026-12-05:
+
+- Public schema: 124 total policies; 119 policies reference `auth.uid()`.
+- Storage schema: 8 total policies; 7 policies reference `auth.uid()`.
+- The migration rewrites only those 126 affected policies to use `private.current_bower_user_id()`.
+- It preserves each policy's name, table, command, role list, permissive/restrictive mode, USING predicate and WITH CHECK predicate.
+- Before changing anything, it checks counts and a fingerprint of the complete affected policy definitions. If the live inventory has drifted, it aborts.
+- It then verifies that no `auth.uid()` remains in public/Storage policies and that all 126 affected policies reference the canonical identity helper.
+- The public avatar-read policy is intentionally unchanged because it does not use `auth.uid()`.
+
+The companion `supabase-setup/31-firebase-rls-policy-compat-tests.sql` performs catalog checks only. Both files remain unexecuted drafts. Runtime tests must still prove legacy Supabase JWT compatibility, Firebase self-access, cross-user denial, anonymous denial, Storage folder isolation, and service-role administrative behavior.
+
+## Function authorization hardening
+
+The function compatibility draft now binds explicit `p_user` arguments in `company_role` and `company_member_id` to the caller's canonical identity. Only a verified `service_role` request may query another user's membership/role. This prevents direct RPC callers from probing another user's company role or member ID by supplying an arbitrary UUID. `is_company_admin` and the two-argument `is_company_member` inherit the guard through `company_role`.
+
+The draft also revokes direct `anon` and `authenticated` execution of the trigger-only `guard_team_member_self_update()` and `sync_landlord_channel()` functions while retaining the existing triggers. This addresses two of the current anonymous-executable SECURITY DEFINER findings. The remaining RPC functions need their own call-site and behavior review; do not bulk-revoke them because RLS policies depend on some of them.
+
 ## Invitation and email ownership
 
 Bower's company invitation is an application workflow, not a Firebase feature. Keep the invitation record, hashed single-use token, expiry, revocation, company scope, role/permission checks and transactional acceptance in Supabase. After Firebase signup/sign-in, the invitee must prove control of the invited address and the invitation acceptance must run in one database transaction. Do not create users as already email-verified merely to make invitation acceptance convenient.
