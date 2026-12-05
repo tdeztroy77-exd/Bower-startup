@@ -14,7 +14,10 @@ import { establishFirebaseSession } from "@/lib/auth/firebase-browser-session"
 import { createLegacyClient } from "@/lib/supabase/client"
 
 function safeNextPath(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard"
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard"
+  if (/[\\u0000-\\u001f\\u007f]/.test(value)) return "/dashboard"
+  if (/^\\/[a-z][a-z0-9+.-]*:/i.test(value)) return "/dashboard"
+  return value
 }
 
 export default function LoginForm() {
