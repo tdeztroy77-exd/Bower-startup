@@ -1,32 +1,149 @@
 import { createBrowserClient } from "@supabase/ssr"
+import { onIdTokenChanged, signOut as firebaseSignOut } from "firebase/auth"
+import { createFirebaseSupabaseClient } from "@/lib/supabase/firebase-client"
+import { getFirebaseAuth } from "@/lib/firebase/client"
 
-// Check if Supabase environment variables are available
-export const isSupabaseConfigured =
-  typeof process.env.NEXT_PUBLIC_SUPABASE_URL === "string" &&
-  process.env.NEXT_PUBLIC_SUPABASE_URL.length > 0 &&
-  typeof process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY === "string" &&
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.length > 0
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-// Browser client for client components. Cookies are handled by @supabase/ssr under the hood.
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey)
+
+/**
+ * The browser data client uses Firebase ID tokens for Supabase RLS.
+ * Supabase Auth is exposed only through a small compatibility adapter so
+ * existing components can read the canonical Bower user while they migrate.
+ */
 export function createClient() {
   if (!isSupabaseConfigured) {
     console.error("[supabase] Missing browser environment variables")
     return unavailableClient() as any
   }
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
+
+  const client = createFirebaseSupabaseClient(async () => {
+    try {
+      return (await getFirebaseAuth().currentUser?.getIdToken()) ?? null
+    } catch {
+      return null
+    }
+  })
+
+  const getCurrentUser = async () => {
+    let firebaseUser
+    try {
+      firebaseUser = getFirebaseAuth().currentUser
+    } catch {
+      firebaseUser = null
+    }
+    if (!firebaseUser) return { data: { user: null }, error: null }
+
+    const { data: canonicalUserId, error } = await client.rpc("current_bower_user_id")
+    if (error || typeof canonicalUserId !== "string") {
+      return { data: { user: null }, error: error ?? { message: "Bower identity is not linked" } }
+    }
+
+    return {
+      data: {
+        user: {
+          id: canonicalUserId,
+          aud: "authenticated",
+          role: "authenticated",
+          email: firebaseUser.email,
+          email_confirmed_at: firebaseUser.emailVerified
+            ? firebaseUser.metadata.creationTime ?? new Date().toISOString()
+            : null,
+          phone: firebaseUser.phoneNumber,
+          app_metadata: { provider: "firebase", providers: ["firebase"] },
+          user_metadata: {
+            full_name: firebaseUser.displayName,
+            avatar_url: firebaseUser.photoURL,
+          },
+          identities: [],
+        },
+      },
+      error: null,
+    }
+  }
+
+  const getCurrentSession = async () => {
+    let firebaseUser
+    try {
+      firebaseUser = getFirebaseAuth().currentUser
+    } catch {
+      firebaseUser = null
+    }
+    if (!firebaseUser) return { data: { session: null }, error: null }
+
+    const userResult = await getCurrentUser()
+    if (!userResult.data.user) {
+      return { data: { session: null }, error: userResult.error }
+    }
+
+    const token = await firebaseUser.getIdToken()
+    const tokenResult = await firebaseUser.getIdTokenResult()
+    return {
+      data: {
+        session: {
+          access_token: token,
+          refresh_token: "",
+          token_type: "bearer",
+          expires_at: Math.floor(new Date(tokenResult.expirationTime).getTime() / 1000),
+          expires_in: Math.max(0, Math.floor((new Date(tokenResult.expirationTime).getTime() - Date.now()) / 1000)),
+          user: userResult.data.user,
+        },
+      },
+      error: null,
+    }
+  }
+
+  const authCompatibility = {
+    getUser: getCurrentUser,
+    getSession: getCurrentSession,
+    onAuthStateChange: (callback: (event: string, session: any) => void) => {
+      let previousUid: string | null = null
+      let firstEvent = true
+      const unsubscribe = onIdTokenChanged(getFirebaseAuth(), async (firebaseUser) => {
+        const event = !firebaseUser
+          ? previousUid ? "SIGNED_OUT" : "INITIAL_SESSION"
+          : firstEvent ? "SIGNED_IN" : "TOKEN_REFRESHED"
+        firstEvent = false
+        previousUid = firebaseUser?.uid ?? null
+        const sessionResult = await getCurrentSession()
+        callback(event, sessionResult.data.session)
+      })
+      return { data: { subscription: { unsubscribe } } }
+    },
+    signOut: async () => {
+      await firebaseSignOut(getFirebaseAuth())
+      await fetch("/api/auth/signout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }).catch(() => undefined)
+      return { error: null }
+    },
+  }
+
+  return new Proxy(client as any, {
+    get(target, property) {
+      if (property === "auth") return authCompatibility
+      const value = Reflect.get(target, property, target)
+      return typeof value === "function" ? value.bind(target) : value
+    },
+  })
 }
 
-// Singleton accessor (created fresh each time it's imported) — used in places
-// that expect a named export. Prefer `createClient()` for new code.
+/** Legacy Supabase Auth client used only to prove ownership during migration. */
+export function createLegacyClient() {
+  if (!isSupabaseConfigured) return unavailableClient() as any
+  return createBrowserClient(supabaseUrl!, supabaseKey!)
+}
+
+// Singleton accessor retained for existing client components.
 export const supabase = createClient()
 
-// ---- Dummy client used when env vars are missing during local dev ----
-// Exported so a test can exercise the stand-in directly — this is the
-// object the app falls back to, and it has to stand in for the WHOLE
-// client surface, not just the parts that were convenient to stub.
 export function unavailableClient() {
   const unavailable = { message: "Supabase is not configured" }
   return {
@@ -38,7 +155,7 @@ export function unavailableClient() {
       signUp: () => Promise.resolve({ data: null, error: { message: "Supabase not configured" } }),
       signOut: () => Promise.resolve({ error: unavailable }),
       onAuthStateChange: () => ({
-        data: { subscription: { unsubscribe: () => {} } },
+        data: { subscription: { unsubscribe: () => undefined } },
       }),
     },
     from: () => ({
@@ -59,19 +176,6 @@ export function unavailableClient() {
   }
 }
 
-/**
- * A Realtime channel that does nothing.
- *
- * Presence, the notification bell and the company calendar all open a
- * channel on the browser client. Without this stub, a missing environment
- * variable turned a non-essential feature into a page-crashing TypeError:
- * `supabase.channel is not a function` was thrown inside a useEffect, the
- * error boundary caught it, and the whole workspace was replaced with
- * "Something went wrong" because the bell could not subscribe.
- *
- * A channel that never subscribes is the right answer here — the feature
- * degrades to "no live updates", not to "no page".
- */
 export function unavailableChannel(): any {
   const channel: any = {
     on: () => channel,
