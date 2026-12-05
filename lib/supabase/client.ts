@@ -104,7 +104,11 @@ export function createClient() {
       let previousUid: string | null = null
       let firstEvent = true
       try {
-        const unsubscribe = onIdTokenChanged(getFirebaseAuth(), async (firebaseUser) => {
+        const notify = async (event: string) => {
+          const sessionResult = await getCurrentSession()
+          callback(event, sessionResult.data.session)
+        }
+        const unsubscribeFirebase = onIdTokenChanged(getFirebaseAuth(), async (firebaseUser) => {
           const event = !firebaseUser
             ? previousUid ? "SIGNED_OUT" : "INITIAL_SESSION"
             : previousUid && previousUid !== firebaseUser.uid
@@ -112,10 +116,24 @@ export function createClient() {
               : firstEvent ? "SIGNED_IN" : "TOKEN_REFRESHED"
           firstEvent = false
           previousUid = firebaseUser?.uid ?? null
-          const sessionResult = await getCurrentSession()
-          callback(event, sessionResult.data.session)
+          await notify(event)
         })
-        return { data: { subscription: { unsubscribe } } }
+        const onSessionReady = () => { void notify("SIGNED_IN") }
+        if (typeof window !== "undefined") {
+          window.addEventListener("bower:firebase-session-ready", onSessionReady)
+        }
+        return {
+          data: {
+            subscription: {
+              unsubscribe: () => {
+                unsubscribeFirebase()
+                if (typeof window !== "undefined") {
+                  window.removeEventListener("bower:firebase-session-ready", onSessionReady)
+                }
+              },
+            },
+          },
+        }
       } catch {
         callback("INITIAL_SESSION", null)
         return { data: { subscription: { unsubscribe: () => undefined } } }
