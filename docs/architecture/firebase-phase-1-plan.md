@@ -138,3 +138,7 @@ This is a tooling/network constraint, not a Firebase/Supabase compatibility prob
 ### Next executable action
 
 Run dependency preparation in a package-manager-enabled environment with network access using pinned pnpm, then continue with SDK initialization and tests. Do not proceed to Phase 2 until Phase 1 exit criteria are met.
+
+## Continuation note — Phase 2 started by explicit project direction
+
+After the Phase 1 foundation checkpoint was merged, work continued on the server-session/middleware track at the user's direction, while the Firebase SDK dependency gate remains open. This is a parallel continuation, not a claim that the Phase 1 SDK exit criteria were met. See `docs/architecture/firebase-phase-2-server-session.md` for the Phase 2 execution record and remaining gates.
