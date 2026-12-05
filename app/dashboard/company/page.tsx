@@ -146,32 +146,45 @@ export default async function CompanyPage() {
   }
 
   /* 3. The people ------------------------------------------------------ */
+  // Allocation is an optional layer. Keep the directory usable if the
+  // allocation patch has not yet been installed on this database.
+  const allocationSchema = await detectCompanySchema(supabase, { requireAllocation: true })
+  const allocationReady = allocationSchema.installed
+
   const canInvite = can(viewer.role, "invite_members")
   const canManage = can(viewer.role, "change_member")
 
-  const [membersResult, landlordsResult, assignmentsResult] = await Promise.all([
-    supabase
-      .from("team_members")
-      .select(
-        "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at",
-      )
-      .eq("company_id", company.id)
-      .eq("status", "active")
-      .order("name"),
-    supabase
-      .from("managed_landlords")
-      .select("id, name, units, revenue_share, status")
-      .eq("company_id", company.id)
-      .order("name"),
-    supabase
-      .from("landlord_assignments")
-      .select("id, landlord_id, member_id, role")
-      .eq("company_id", company.id),
-  ])
+  const { data: membersData } = await supabase
+    .from("team_members")
+    .select(
+      "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at, capacity_units",
+    )
+    .eq("company_id", company.id)
+    .eq("status", "active")
+    .order("name")
 
-  const members = (membersResult.data as any[]) ?? []
-  const landlords = (landlordsResult.data as any[]) ?? []
-  const assignments = (assignmentsResult.data as any[]) ?? []
+  const members = (membersData as any[]) ?? []
+  let landlords: any[] = []
+  let assignments: any[] = []
+
+  if (allocationReady) {
+    const [landlordsResult, assignmentsResult] = await Promise.all([
+      supabase
+        .from("managed_landlords")
+        .select("id, name, units, revenue_share, status")
+        .eq("company_id", company.id)
+        .order("name"),
+      supabase
+        .from("landlord_assignments")
+        .select("id, landlord_id, member_id, role")
+        .eq("company_id", company.id),
+    ])
+
+    if (landlordsResult.error) console.error("[company/page] could not load landlords", landlordsResult.error)
+    if (assignmentsResult.error) console.error("[company/page] could not load assignments", assignmentsResult.error)
+    landlords = (landlordsResult.data as any[]) ?? []
+    assignments = (assignmentsResult.data as any[]) ?? []
+  }
 
   const loads = loadsFor(
     members.map((m) => ({
@@ -198,10 +211,12 @@ export default async function CompanyPage() {
 
   const metrics: PulseMetric[] = [
     { label: "Team", value: members.length, hint: "with access" },
-    { label: "Landlords", value: landlords.length, hint: "under management" },
-    { label: "Units", value: totalUnits, hint: "carried" },
-    { label: "Unowned", value: unowned, hint: unowned === 0 ? "all held" : "need an owner" },
-    { label: "Over capacity", value: overCapacity, hint: overCapacity === 0 ? "the load is fair" : "carrying too much" },
+    ...(allocationReady ? [
+      { label: "Landlords", value: landlords.length, hint: "under management" },
+      { label: "Units", value: totalUnits, hint: "carried" },
+      { label: "Unowned", value: unowned, hint: unowned === 0 ? "all held" : "need an owner" },
+      { label: "Over capacity", value: overCapacity, hint: overCapacity === 0 ? "the load is fair" : "carrying too much" },
+    ] : []),
     { label: "Departments", value: departments, hint: departments === 0 ? "no departments set" : "across the team" },
   ]
 
@@ -220,6 +235,8 @@ export default async function CompanyPage() {
       <CompanyNav />
 
       <PulseStrip metrics={metrics} />
+
+      {!allocationReady ? <SchemaNotice status={allocationSchema} /> : null}
 
       <CompanyDirectory
         initialMembers={members}
