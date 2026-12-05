@@ -11,7 +11,7 @@ import Link from "next/link"
 import { getFirebaseAuth } from "@/lib/firebase/client"
 import { useFirebaseAuth } from "@/components/auth/firebase-auth-provider"
 import { establishFirebaseSession } from "@/lib/auth/firebase-browser-session"
-import { createClient as createLegacySupabaseClient } from "@/lib/supabase/client"
+import { createLegacyClient } from "@/lib/supabase/client"
 
 function safeNextPath(value: string | null) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard"
@@ -40,7 +40,7 @@ export default function LoginForm() {
   }, [status, router, searchParams])
 
   async function linkLegacyAccount(currentUser: import("firebase/auth").User, oldPassword: string) {
-    const legacy = createLegacySupabaseClient()
+    const legacy = createLegacyClient()
     const { data, error: legacyError } = await legacy.auth.signInWithPassword({
       email: currentUser.email ?? email,
       password: oldPassword,
