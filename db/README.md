@@ -7,9 +7,11 @@ interchangeable — pick one per environment.
 
 ## 1. Supabase SQL editor path (canonical for a Supabase-hosted install)
 
-Run the files in `supabase-setup/` **in filename order** in the Supabase SQL
-editor. Each file is written to be idempotent (`create table if not exists`,
-`drop policy if exists` + `create policy`, etc.), so re-running a file is safe.
+Run bootstrap prerequisites first, then apply numbered patches in the exact order
+registered in `lib/system.ts`. The patch runner at `POST /api/migrations/run` is
+preferred because it follows that registry and records applied patch IDs. For
+manual SQL-editor installs, respect the registry order and each file dependency
+comments. Do not mix the Supabase patch set with the separate Neon migration path.
 
 | File | Purpose |
 | --- | --- |
@@ -42,11 +44,14 @@ editor. Each file is written to be idempotent (`create table if not exists`,
 | `23-esignature.sql` | Signing requests, audit events, signed document storage. |
 | `24-late-fees.sql` | Late fee policy and one-per-invoice charges. |
 | `25-sms-reminders.sql` | SMS reminder settings and delivery log. |
+| `26-company-directory.sql` | Company members, invitations, presence, calendar and notifications. |
+| `27-company-platform.sql` | Allocation, capacity, company-scoped operations and tasks. Requires 26. |
+| `28-company-chat.sql` | Company channels, messages and read cursors. Requires 26 and operations tables. |
 
-> **Numbering note.** Some numbers appear twice (`15-*`, `16-*`) because files
-> were added after they were first applied. The numeric prefix is a reading aid,
-> not a unique key — the **full filename** is the identity. Do not rename an
-> already-applied file: the patch runner in `lib/system.ts` tracks it by name.
+> **Numbering note.** Some numbers appear more than once (`15-*`, `16-*`) because
+> patches were added after earlier releases. The numeric prefix is not execution
+> order or a unique key — `PATCH_LOG` is authoritative. Do not rename or rewrite
+> an applied file; add a new registered patch instead.
 > If you add a file, give it the next unused number and register it in
 > `PATCH_LOG`.
 
