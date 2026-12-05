@@ -28,7 +28,7 @@ Introduce a non-exposed schema helper (proposed name: `private.current_bower_use
 
 The helper must be narrowly scoped, have a fixed safe `search_path`, avoid dynamic SQL, and expose no mapping-table data. If implemented as SECURITY DEFINER to read the private mapping table, revoke EXECUTE from PUBLIC/anon and grant only to authenticated; keep it outside exposed schemas and test its owner/privileges. Never use Firebase-controlled user metadata as authorization data.
 
-Only after the helper is proven in an isolated test and policy inventory generated, replace the 119 `auth.uid()` policy references with the helper. Preserve each policy's existing command, role, permissive/restrictive mode and predicate logic. Do not mass-rewrite policies by text substitution without a reviewed diff. Test both legacy Supabase JWTs and mapped Firebase JWTs, including unmapped Firebase users and cross-user access.
+Only after the helper is proven in an isolated test and policy inventory generated, replace the 119 public-schema `auth.uid()` policy references and 7 Storage policy references with the helper. The live inventory currently shows 124 public policies (119 affected) and 8 Storage policies (7 affected). Preserve each policy's existing command, role, permissive/restrictive mode and predicate logic. Do not mass-rewrite policies by text substitution without a reviewed diff. Test both legacy Supabase JWTs and mapped Firebase JWTs, including unmapped Firebase users and cross-user access.
 
 ## Firebase token requirements
 
@@ -76,7 +76,7 @@ Firebase owns supported authentication emails (verification and password recover
 ### Phase B — isolated identity bridge
 - Add private mapping table and helper as a reviewed migration.
 - Test helper behavior with Supabase Auth, mapped Firebase, unmapped Firebase and invalid/missing JWT claims.
-- Snapshot all 124 policies and compare the reviewed 119-policy rewrite.
+- Snapshot all 124 public policies and 8 Storage policies; compare the reviewed 119-public-policy and 7-Storage-policy rewrite.
 - Validate Storage policies and Realtime authorization separately.
 - Run Supabase security/performance advisors.
 
