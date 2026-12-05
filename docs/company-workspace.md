@@ -5,6 +5,8 @@ workspace: a directory of people, a team calendar, live presence, and
 notifications — all scoped to one company.
 
 - **Directory** — `/dashboard/company`
+- **Allocation** — `/dashboard/company/allocation`
+- **Chat** — `/dashboard/company/chat`
 - **Calendar** — `/dashboard/company/calendar`
 - **Invitation acceptance** — `/auth/accept-invite?token=…`
 
@@ -57,6 +59,47 @@ morning is "who am I seeing today, in what order".
 Meetings, viewings, inspections, holidays and focus blocks. Events are
 visible to everyone unless they are marked private. Adding an event
 notifies the team in real time.
+
+### Chat
+
+The conversation. `/dashboard/company/chat` is the fourth tab of the
+workspace — People, Allocation, Chat, Calendar.
+
+A **channel** is one conversation, and there are two kinds: a *company*
+channel, which is a room the company has (every new workspace starts with
+General, Maintenance and Finance), and a *landlord* channel, which is the
+room that belongs to one landlord on the register. The landlord channels
+are created by a database trigger, not by the app, because a landlord can
+arrive through a route, an import or a backfill and the channel has to
+exist every time. When the landlord goes, the channel is archived rather
+than deleted — the conversation outlives the landlord.
+
+A **message** is a row: avatar, name, time, text. Not bubbles. A wall of
+bubbles turns a working conversation into a wall of decoration.
+
+- **Mentions notify.** Write `@ada` and Ada gets a notification that
+  reads as a sentence — *Ada mentioned you in Kilimani Court* — with Ada
+  in the actor's weight. The mention is resolved **by the server** from
+  the text: the client never sends a member id, because a client that
+  could would be able to mention anybody. A name that matches more than
+  one member mentions nobody; notifying the wrong Ada about a maintenance
+  problem is worse than not notifying Ada at all.
+- **Unread is derived**, never counted. Each member has a read cursor per
+  channel and the badge is the number of messages after it, so there is no
+  counter to keep in step and no badge that can get stuck.
+- **A message can be edited and removed by its author**, and removed by
+  an admin. Removing is a soft delete: the row stays and the conversation
+  shows *message removed*. In a property dispute an erasure is worse than
+  a blank.
+- **Editing does not re-resolve mentions.** A mention is a moment, not a
+  standing invitation.
+- **Live updates** come over Supabase Realtime on one subscription for
+  the whole company, so a message that arrives in a channel you are not
+  reading still moves its badge. If the subscription cannot open, the
+  surface says *live updates off* and keeps working.
+
+**Not in this build:** threads, attachments and direct messages. A
+message is in a channel and that is all.
 
 ### Notifications
 
@@ -247,6 +290,15 @@ touches anything. Responses are bare keys — never wrapped in `data`.
 | `/api/company/notifications` | GET | any member | `{ notifications, unread }` |
 | `/api/company/notifications/[id]/read` | PATCH | own row | `{ ok, notification }` |
 | `/api/company/notifications/read-all` | PATCH | own rows | `{ ok }` |
+| `/api/company/channels` | GET | any member | `{ channels, unread }` |
+| `/api/company/channels` | POST | admin, manager | `{ channel }` |
+| `/api/company/channels/[id]` | GET | any member | `{ channel, messages, has_more }` |
+| `/api/company/channels/[id]` | PATCH | admin, manager | `{ channel }` — rename, archive |
+| `/api/company/channels/[id]` | DELETE | admin | `{ ok }` — a company channel only |
+| `/api/company/channels/[id]/messages` | POST | non-viewer | `{ message }` |
+| `/api/company/channels/[id]/messages/[messageId]` | PATCH | author | `{ message }` |
+| `/api/company/channels/[id]/messages/[messageId]` | DELETE | author, admin | `{ ok }` — a soft delete |
+| `/api/company/channels/[id]/read` | POST | any member | `{ ok, last_read_at }` |
 
 A raw invitation token is never returned by an API and never appears in
 a response body.
@@ -263,9 +315,13 @@ a response body.
 | `lib/company/directory.ts` | The directory query, shared by the API and the page |
 | `lib/company/invitations.ts` | Token helpers and the invitation state machine |
 | `lib/company/notify.ts` | The one notification writer |
+| `lib/company/chat.ts` | The pure chat policy: unread, day grouping, slugs, who may post |
+| `lib/company/mentions.ts` | `@name` resolution — server side, never the client |
+| `lib/company/chat-store.ts` | The chat queries, shared by the API and the page |
 | `supabase-setup/26-company-directory.sql` | Schema, RLS and the acceptance function |
-| `components/company/` | The directory, the calendar, presence, the bell |
-| `tests/company/` | authz, isolation, invitations, events |
+| `supabase-setup/28-company-chat.sql` | Channels, messages, read cursors, the landlord trigger |
+| `components/company/` | The directory, the calendar, presence, the bell, the chat |
+| `tests/company/` | authz, isolation, invitations, events, chat |
 
 `DECISIONS.md` records every choice that differs from the build brief,
 and why. `BLOCKED.md` records what is not done yet.

@@ -113,33 +113,29 @@ export default async function DamagesPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Active damages"
           value={activeDamages.length}
           icon={ShieldAlert}
-          accent="coral"
           hint={`${damages.length} records in total`}
         />
         <StatCard
           label="Open repair value"
           value={formatKenyaCurrency(openRepairValue)}
           icon={Wallet}
-          accent="amber"
           hint="Budget against actual"
         />
         <StatCard
           label="Deposit deductions"
           value={formatKenyaCurrency(depositDeductions)}
           icon={HandCoins}
-          accent="indigo"
           hint="Based on recorded deductions"
         />
         <StatCard
           label="Avg. resolution"
           value={`${averageResolutionDays} ${averageResolutionDays === 1 ? "day" : "days"}`}
           icon={Clock}
-          accent="emerald"
           hint="From logged to resolved"
         />
       </div>

@@ -23,6 +23,7 @@ import {
   LogOut,
   Map,
   Menu,
+  Scale,
   Settings,
   ShieldAlert,
   Smartphone,
@@ -85,6 +86,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
         href: "/dashboard/company",
         icon: Briefcase,
         children: [
+          { name: "Allocation", href: "/dashboard/company/allocation", icon: Scale },
           { name: "Calendar", href: "/dashboard/company/calendar", icon: CalendarDays },
         ],
       },

@@ -17,7 +17,7 @@ export function OnlineStat({ hint }: { hint?: string }) {
       label="Online right now"
       value={online}
       icon={Wifi}
-      accent="indigo"
+     
       hint={hint ?? "Live presence"}
     />
   )

@@ -120,26 +120,23 @@ export default async function QuotationsPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-3">
         <StatCard
           label="Pending approval"
           value={pendingApproval.length}
           icon={Clock}
-          accent="amber"
           hint={pendingApproval.length === 0 ? "No pending requests" : "Awaiting your decision"}
         />
         <StatCard
           label="Approved this month"
           value={approvedThisMonth.length}
           icon={CheckCircle2}
-          accent="emerald"
           hint={approvedThisMonth.length === 0 ? "No approvals recorded" : "Approved this calendar month"}
         />
         <StatCard
           label="Avg. time to approval"
           value={avgTimeToApproval === null ? "—" : `${avgTimeToApproval}d`}
           icon={FileText}
-          accent="indigo"
           hint={
             avgTimeToApproval === null
               ? "Available after a contractor responds"

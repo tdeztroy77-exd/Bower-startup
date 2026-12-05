@@ -107,6 +107,24 @@ const queue = [
   { title: "Urgent work orders", meta: "Same-day response", value: "3", rail: "bg-destructive" },
   { title: "Grace Njeri", meta: "Westlands Annex · 21 days", value: "21d", rail: "bg-warning" },
   { title: "Documents expiring", meta: "Within 45 days", value: "5", rail: "bg-warning" },
+  { title: "Lease ends this month", meta: "Kilimani 4B, Lavington 2A", value: "2", rail: "bg-destructive" },
+  { title: "Deposit unreconciled", meta: "Kiriako House", value: "1", rail: "bg-warning" },
+  { title: "Unmatched payments", meta: "Waiting on a tenant match", value: "2", rail: "bg-destructive" },
+  { title: "Vacant units to let", meta: "Ready to list", value: "6", rail: "bg-chart-3" },
+]
+
+/**
+ * The activity feed.
+ *
+ * The miniature was missing one surface: the real dashboard has a
+ * recent-activity panel, and without it the left column of the preview
+ * ended sixty pixels above the bottom of the right column — a hole in
+ * the middle of the Overview.
+ */
+const activity = [
+  { text: "Amina W. paid 42,000 — matched", time: "2m", tone: "live" },
+  { text: "Grace Njeri is 21 days late", time: "1h", tone: "warn" },
+  { text: "Lease signed · Kilimani 4B", time: "3h", tone: "idle" },
 ]
 
 const portfolioStatus = [
@@ -163,7 +181,20 @@ export function DashboardPreview({ className }: { className?: string }) {
           </div>
 
           <div className="mt-2 grid grid-cols-5 gap-2">
-            {/* The queue */}
+            {/* The queue and the activity feed.
+
+                These two panels used to be one column and one tall
+                panel beside it, and the column was half a panel short:
+                the queue ended 60px above the bottom of the rail, so
+                the Overview had a hole in its bottom-left corner and
+                read as half-finished.
+
+                The real dashboard has THREE surfaces in its rail — the
+                portfolio ring, the service bars and the recent
+                activity — and one wide surface on the left, the work
+                queue. The miniature now has the same shape: a longer
+                queue opposite a three-panel rail, so both columns
+                carry the same weight and the Overview closes. */}
             <div className="col-span-3 rounded-lg border border-border/70 bg-background p-2">
               <div className="flex items-center justify-between">
                 <p className="text-[8.5px] font-semibold text-foreground">Waiting on you</p>
@@ -224,6 +255,32 @@ export function DashboardPreview({ className }: { className?: string }) {
                       <span className="w-3 shrink-0 text-right text-[7px] font-semibold tabular text-foreground">
                         {row.value}
                       </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border/70 bg-background p-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[8.5px] font-semibold text-foreground">Recent activity</p>
+                  <span className="text-[7px] text-muted-foreground">today</span>
+                </div>
+                <div className="mt-1.5 space-y-1">
+                  {activity.map((row) => (
+                    <div
+                      key={row.text}
+                      className="flex items-center gap-1.5 border-t border-border/50 pt-1 first:border-0 first:pt-0"
+                    >
+                      <span
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          row.tone === "live" ? "bg-live" : row.tone === "warn" ? "bg-warning" : "bg-border",
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[7.5px] text-foreground">
+                        {row.text}
+                      </span>
+                      <span className="shrink-0 text-[6.5px] tabular text-muted-foreground">{row.time}</span>
                     </div>
                   ))}
                 </div>

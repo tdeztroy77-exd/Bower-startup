@@ -258,33 +258,29 @@ export default function MaintenancePage() {
         </>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Open requests"
               value={openRequests.length}
               icon={Wrench}
-              accent="amber"
               hint={openRequests.length === 0 ? "Nothing waiting" : "Awaiting assignment"}
             />
             <StatCard
               label="In progress"
               value={inProgressRequests.length}
               icon={Clock}
-              accent="indigo"
               hint={inProgressRequests.length === 0 ? "No work under way" : "Work under way"}
             />
             <StatCard
               label="Urgent"
               value={urgentOpen.length}
               icon={AlertTriangle}
-              accent="coral"
               hint={urgentOpen.length === 0 ? "Nothing urgent" : "Open or in progress"}
             />
             <StatCard
               label="Completed"
               value={completedRequests.length}
               icon={CheckCircle2}
-              accent="emerald"
               hint={`${maintenanceRequests.length} requests logged`}
             />
           </div>

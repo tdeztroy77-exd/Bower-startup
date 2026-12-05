@@ -98,7 +98,7 @@ export default function PropertiesPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
@@ -116,21 +116,18 @@ export default function PropertiesPage() {
               label="Occupied"
               value={occupied}
               icon={DoorClosed}
-              accent="indigo"
               hint={properties.length ? `${Math.round((occupied / properties.length) * 100)}% of properties` : "No properties yet"}
             />
             <StatCard
               label="Vacant"
               value={available}
               icon={DoorOpen}
-              accent="amber"
               hint="Ready to let"
             />
             <StatCard
               label="Monthly rent roll"
               value={formatKenyaCurrency(rentRoll)}
               icon={Wallet}
-              accent="slate"
               hint="Across recorded rents"
             />
           </>
@@ -190,7 +187,7 @@ export default function PropertiesPage() {
                   <th>Status</th>
                   <th className="hidden lg:table-cell">Layout</th>
                   <th className="text-right">Monthly rent</th>
-                  <th className="text-right">Actions</th>
+                  <th className="hidden text-right sm:table-cell">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,11 +203,11 @@ export default function PropertiesPage() {
                             <img
                               src={property.cover_url}
                               alt=""
-                              className="size-10 shrink-0 rounded-lg border border-border/70 object-cover"
+                              className="size-9 shrink-0 rounded-lg border border-border/70 object-cover sm:size-10"
                               loading="lazy"
                             />
                           ) : (
-                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-primary sm:size-10">
                               <Building2 className="size-4" strokeWidth={1.9} />
                             </span>
                           )}
@@ -223,7 +220,7 @@ export default function PropertiesPage() {
                             </Link>
                             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                               <MapPin className="size-3 shrink-0" />
-                              <span className="max-w-[210px] truncate">{property.address}</span>
+                              <span className="max-w-[118px] truncate sm:max-w-[210px]">{property.address}</span>
                             </p>
                           </div>
                         </div>
@@ -262,7 +259,7 @@ export default function PropertiesPage() {
                           {rent ? formatKenyaCurrency(rent) : "—"}
                         </span>
                       </td>
-                      <td className="text-right">
+                      <td className="hidden text-right sm:table-cell">
                         <div className="flex items-center justify-end gap-1">
                           <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
                             <Link href={`/dashboard/properties/${property.id}`}>View</Link>

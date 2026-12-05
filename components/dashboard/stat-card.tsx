@@ -3,23 +3,10 @@ import type { LucideIcon } from "lucide-react"
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-type Accent = "emerald" | "amber" | "coral" | "indigo" | "slate"
-
-const accentTile: Record<Accent, string> = {
-  // The default tile is a sage wash with a forest-green icon. A row of stat
-  // cards with five different icon colours is the dated pattern; one
-  // accent on every tile is the current one.
-  emerald: "bg-secondary text-primary",
-  amber: "bg-warning/12 text-warning",
-  coral: "bg-destructive/10 text-destructive",
-  indigo: "bg-chart-3/10 text-chart-3",
-  slate: "bg-muted text-muted-foreground",
-}
-
 export interface StatCardProps {
   label: string
   value: string | number
-  icon: LucideIcon
+  icon?: LucideIcon
   href?: string
   hint?: string
   trend?: {
@@ -28,13 +15,24 @@ export interface StatCardProps {
     /** Colour follows the metric, not the direction. */
     tone?: "positive" | "negative" | "neutral"
   }
-  accent?: Accent
   className?: string
 }
 
 /**
- * KPI card: label + icon tile on top, the number as the hero, then a single
- * supporting line. Deliberately quiet — the eye should land on the number.
+ * One metric, as a CELL in a strip.
+ *
+ * This used to be a card: a rounded panel with its own border, its
+ * own shadow and a coloured icon tile in the corner. Four of them in
+ * a row meant four boxes and four icon colours, and a page that
+ * opened with them looked like a dashboard template rather than a
+ * workspace. The colour was the loudest part of it: four tiles in
+ * four different hues, next to each other, matching nothing.
+ *
+ * Now it is a cell: no border of its own, no shadow, one hairline
+ * between it and its neighbours, and the icon is a small monochrome
+ * glyph beside the label. The row reads across, the numbers can be
+ * compared without hunting, and there is exactly one accent on the
+ * page because the page has exactly one accent.
  */
 export function StatCard({
   label,
@@ -43,7 +41,6 @@ export function StatCard({
   href,
   hint,
   trend,
-  accent = "emerald",
   className,
 }: StatCardProps) {
   const tone =
@@ -52,16 +49,14 @@ export function StatCard({
 
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", accentTile[accent])}>
-          <Icon className="size-[17px]" strokeWidth={1.9} />
-        </span>
-      </div>
-      <p className="mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular">
+      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+        {Icon ? <Icon className="size-3.5 shrink-0 opacity-70" strokeWidth={2} /> : null}
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="mt-1.5 text-[21px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular">
         {value}
       </p>
-      <div className="mt-3 flex min-h-5 flex-wrap items-center gap-1.5 text-xs">
+      <p className="mt-2 flex min-h-4 flex-wrap items-center gap-1.5 text-[11px] leading-4">
         {trend ? (
           <span
             className={cn(
@@ -76,13 +71,14 @@ export function StatCard({
           </span>
         ) : null}
         {hint ? <span className="truncate text-muted-foreground">{hint}</span> : null}
-      </div>
+      </p>
     </>
   )
 
   const classes = cn(
-    "group block rounded-2xl border border-border/80 bg-card p-4 shadow-card transition-[border-color,box-shadow,transform] duration-200",
-    href && "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "group block bg-card px-4 py-3.5 transition-colors duration-200",
+    href &&
+      "hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     className,
   )
 

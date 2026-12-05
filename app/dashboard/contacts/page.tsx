@@ -107,7 +107,7 @@ export default function ContactsPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-3">
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
@@ -115,8 +115,8 @@ export default function ContactsPage() {
         ) : (
           <>
             <StatCard label="All contacts" value={contacts.length} icon={ContactRound} hint="In this directory" />
-            <StatCard label="From tenants" value={fromTenants} icon={Users} accent="indigo" hint="Tenants and emergency contacts" />
-            <StatCard label="Saved contacts" value={saved} icon={NotebookText} accent="slate" hint="Added by you" />
+            <StatCard label="From tenants" value={fromTenants} icon={Users} hint="Tenants and emergency contacts" />
+            <StatCard label="Saved contacts" value={saved} icon={NotebookText} hint="Added by you" />
           </>
         )}
       </div>

@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server"
 import { z } from "zod"
 import { neonConfigured, getDb } from "@/lib/db/neon"
 import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/service"
+import { splitSqlStatements } from "@/lib/sql/split-statements"
 import { PATCH_LOG, describePatches } from "@/lib/system"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
@@ -13,13 +15,14 @@ export const runtime = "nodejs"
  * POST /api/migrations/run
  *
  * Server-side patch runner. Walks the patch log, applies any patch that
- * isn't recorded in the `patches` table yet. Idempotent — running twice
- * is a no-op. Production requests MUST include a secret header that matches
- * the `MIGRATION_SECRET` environment variable; signed-in fallback is dev-only.
+ * is not recorded in the `patches` table yet. Idempotent - running twice
+ * is a no-op. Production requests MUST include a secret header that
+ * matches the `MIGRATION_SECRET` environment variable; signed-in
+ * fallback is dev-only.
  *
  * The secret header is a soft check; the real security is that this
  * endpoint runs only on the host that owns the database. There is no
- * admin user — anyone with the secret can apply patches.
+ * admin user - anyone with the secret can apply patches.
  */
 const Schema = z.object({
   patch_ids: z.array(z.string()).optional(), // if provided, only these
@@ -32,7 +35,7 @@ async function checkAccess(request: NextRequest): Promise<NextResponse | null> {
   const got = request.headers.get("x-migration-secret") ?? request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
 
   // Fail CLOSED in production. This endpoint executes SQL against the live
-  // database, so an unset MIGRATION_SECRET must never mean "allow all" —
+  // database, so an unset MIGRATION_SECRET must never mean "allow all" -
   // that is the difference between a deploy gap and a public SQL endpoint.
   if (!expected) {
     if (process.env.NODE_ENV === "production") {
@@ -61,6 +64,7 @@ async function checkAccess(request: NextRequest): Promise<NextResponse | null> {
 export async function POST(request: NextRequest) {
   const denied = await checkAccess(request)
   if (denied) return denied
+
   const body = (await request.json().catch(() => ({}))) as z.infer<typeof Schema>
   const parse = Schema.safeParse(body)
   if (!parse.success) {
@@ -71,12 +75,12 @@ export async function POST(request: NextRequest) {
   if (neonConfigured()) {
     try {
       const sql = getDb()
-      const rows = await (sql as any).unsafe(`select id from public.patches`) as unknown as any[]
+      const rows = (await (sql as any).unsafe(`select id from public.patches`)) as unknown as any[]
       for (const r of rows) applied.add(r.id)
     } catch {/* ignore */}
   } else {
     try {
-      const supa = await createClient()
+      const supa = createServiceClient() ?? (await createClient())
       const { data } = await supa.from("patches").select("id")
       for (const r of data ?? []) applied.add(r.id)
     } catch {/* ignore */}
@@ -85,6 +89,16 @@ export async function POST(request: NextRequest) {
   const targets = parse.data.patch_ids
     ? PATCH_LOG.filter((p) => parse.data.patch_ids!.includes(p.id))
     : PATCH_LOG
+
+  if (parse.data.patch_ids && targets.length === 0) {
+    return NextResponse.json(
+      {
+        error: "No patch in the log matches those ids. patch_ids are patch ids (p_2026_11_006), not file names.",
+        log: describePatches(),
+      },
+      { status: 400 },
+    )
+  }
 
   const results: Array<{ id: string; status: "applied" | "skipped" | "failed"; error?: string }> = []
   for (const patch of targets) {
@@ -117,10 +131,7 @@ async function applyPatch(patch: { id: string; description: string; sql?: string
       const sql = getDb()
       await (sql as any).unsafe(sqlText)
     } else {
-      const supa = await createClient()
-      // Service-role would be needed; we fall back to rpc for raw SQL
-      const { error } = await supa.rpc("exec_sql", { sql: sqlText })
-      if (error) throw new Error(`Supabase exec_sql RPC missing — add a SECURITY DEFINER function. Underlying: ${error.message}`)
+      await applySupabaseSql(sqlText, patch.sql)
     }
   }
 
@@ -133,7 +144,7 @@ async function applyPatch(patch: { id: string; description: string; sql?: string
     )
     await (sql as any).unsafe(`select public.bump_schema_version($1)`, [patch.id])
   } else {
-    const supa = await createClient()
+    const supa = createServiceClient() ?? (await createClient())
     await supa.from("patches").upsert({
       id: patch.id,
       description: patch.description,
@@ -141,5 +152,49 @@ async function applyPatch(patch: { id: string; description: string; sql?: string
       sql: patch.sql ?? null,
       applied_by: "migrator",
     })
+  }
+}
+
+/**
+ * Run one patch file against a Supabase database.
+ *
+ * PostgREST cannot execute a script, so the file is split into
+ * statements and each one goes through the `exec_sql` function (see
+ * supabase-setup/00-admin-exec-sql.sql). The function is owned by the
+ * database owner and granted to service_role only.
+ *
+ * The error names the statement number and quotes it, because a patch
+ * that dies on statement 40 of 80 has to be diagnosable without
+ * re-running the whole file by hand.
+ */
+async function applySupabaseSql(sqlText: string, file: string) {
+  const supa = createServiceClient()
+  if (!supa) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY is not configured, so the runner cannot write SQL. " +
+      "Run " + file + " in the Supabase SQL editor instead.",
+    )
+  }
+
+  const statements = splitSqlStatements(sqlText)
+  for (let index = 0; index < statements.length; index += 1) {
+    const statement = statements[index]
+    const { error } = await supa.rpc("exec_sql", { p_sql: statement })
+    if (error) {
+      const preview =
+        statement.length > 400 ? statement.slice(0, 400) + " ..." : statement
+      throw new Error(
+        "Statement " +
+        (index + 1) +
+        " of " +
+        statements.length +
+        " failed in " +
+        file +
+        ": " +
+        error.message +
+        "\n\n" +
+        preview
+      )
+    }
   }
 }

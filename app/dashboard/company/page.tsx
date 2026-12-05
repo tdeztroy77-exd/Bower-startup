@@ -1,16 +1,17 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { BarChart3, Building2, Briefcase, LayoutGrid, Users } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
-import { PageHeader } from "@/components/dashboard/page-header"
+import { PulseStrip, type PulseMetric } from "@/components/dashboard/pulse-strip"
 import { Panel } from "@/components/dashboard/panel"
-import { StatCard } from "@/components/dashboard/stat-card"
-import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { CompanyAuthError, requireCompanyMember } from "@/lib/company/auth"
-import { departmentsOf, loadDirectory } from "@/lib/company/directory"
-import { can, isCompanyAdmin } from "@/lib/company/permissions"
+import { can } from "@/lib/company/permissions"
+import { detectCompanySchema } from "@/lib/company/schema"
+import { loadsFor } from "@/lib/company/allocation"
 import { CompanyBand } from "@/components/company/company-band"
 import { CompanyDirectory } from "@/components/company/company-directory"
+import { CompanyNav } from "@/components/company/company-nav"
+import { CreateWorkspaceCard } from "@/components/company/create-workspace-card"
+import { SchemaNotice } from "@/components/company/schema-notice"
 import { NotificationBell } from "@/components/company/notification-bell"
 
 export const metadata: Metadata = {
@@ -19,26 +20,27 @@ export const metadata: Metadata = {
 }
 
 /**
- * The company workspace.
+ * The company workspace — the People surface.
  *
- * A team workspace, not a settings page: the directory is the centre of
- * it, and every member of the company can open it. The managed
- * landlords stay with owners and managers — that data is the agency's,
- * not the whole team's to browse.
+ * Three things happen here, in order, and each one used to be
+ * something else:
+ *
+ *   1. THE SCHEMA CHECK. If the company tables are not installed,
+ *      this page says so and names the patch. It used to say "your
+ *      workspace is not ready" and link to Settings, which is how a
+ *      database problem ended up looking like a settings problem.
+ *
+ *   2. THE WORKSPACE. If there is no company, the page creates one,
+ *      here, in one field. It used to send people to a Settings page
+ *      with seven tabs and no tab called "company".
+ *
+ *   3. THE PEOPLE. The directory, with the team's workload on it, so
+ *      a person is not just a name but a capacity.
+ *
+ * The landlords moved to /dashboard/company/allocation. A list of
+ * landlords with nobody attached to them was never the point of the
+ * company section; who carries what is.
  */
-/**
- * A landlord the company manages. One landlord sees only their own
- * data; owners and managers see every landlord.
- */
-type LandlordRow = {
-  id: string
-  name: string
-  units: number | null
-  manager: string | null
-  revenue_share: number | null
-  status: string | null
-}
-
 export default async function CompanyPage() {
   const supabase = await createClient()
   const {
@@ -46,9 +48,28 @@ export default async function CompanyPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
 
+  /* 1. Is the company schema installed? ------------------------------- */
+  const schema = await detectCompanySchema(supabase)
+
+  if (!schema.installed) {
+    return (
+      <div className="space-y-5">
+        <CompanyBand
+          companyName="Company"
+          description="Your team, the landlords you look after and the portfolio you run together."
+          members={[]}
+          departmentCount={0}
+        />
+        <CompanyNav />
+        <SchemaNotice status={schema} />
+      </div>
+    )
+  }
+
+  /* 2. Resolve the workspace ------------------------------------------ */
   let company: Awaited<ReturnType<typeof requireCompanyMember>>["company"] | null = null
   let viewer: Awaited<ReturnType<typeof requireCompanyMember>>["member"] | null = null
-  let companyResolutionError: string | null = null
+  let failure: CompanyAuthError | null = null
 
   try {
     const context = await requireCompanyMember(supabase, user.id)
@@ -56,58 +77,133 @@ export default async function CompanyPage() {
     viewer = context.member
   } catch (e) {
     if (e instanceof CompanyAuthError) {
-      companyResolutionError = e.message
+      failure = e
     } else {
       console.error("[company/page] could not resolve the workspace", e)
-      companyResolutionError = "The workspace could not be loaded. Please try again or contact support."
     }
   }
 
   if (!company || !viewer) {
+    // A pending invitation means somebody has already invited this
+    // account — creating a second workspace would be wrong.
+    const { data: pending } = await supabase
+      .from("company_invitations")
+      .select("id, company_id, email, status, expires_at")
+      .eq("email", (user.email ?? "").toLowerCase())
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(1)
+
+    const invitation = (pending as any[])?.[0]
+
+    if (invitation) {
+      const { data: invitedCompany } = await supabase
+        .from("companies")
+        .select("name")
+        .eq("id", invitation.company_id)
+        .maybeSingle()
+
+      return (
+        <div className="space-y-5">
+          <CompanyBand
+            companyName="Company"
+            description="Your team, the landlords you look after and the portfolio you run together."
+            members={[]}
+            departmentCount={0}
+          />
+          <CompanyNav />
+          <Panel title="You have an invitation waiting">
+            <p className="max-w-prose text-[13px] leading-6 text-muted-foreground">
+              Somebody has invited 
+              <span className="font-medium text-foreground">
+                {(invitedCompany as any)?.name ?? "your company"}
+              </span>
+              {` to this account. Open the invitation link from your email to join — it is single use and expires in seven days. If the link has expired, ask your administrator to send another.`}
+            </p>
+          </Panel>
+        </div>
+      )
+    }
+
+    const { data: profile } = await supabase
+      .from("user_profiles")
+      .select("company_name")
+      .eq("user_id", user.id)
+      .maybeSingle()
+
     return (
       <div className="space-y-5">
-        <PageHeader
-          eyebrow="Workspace"
-          title="Company"
-          description="Set up your company workspace to invite your team and manage landlords together."
+        <CompanyBand
+          companyName="Company"
+          description="Your team, the landlords you look after and the portfolio you run together."
+          members={[]}
+          departmentCount={0}
         />
-        <Panel title="No company workspace yet">
-          <EmptyBlock
-            icon={Briefcase}
-            title="Your workspace is not ready"
-            description={companyResolutionError || "Your profile does not currently resolve to a company workspace. Set your workspace name in Settings, or ask your company administrator to invite this account if the workspace already exists."}
-            actionHref="/dashboard/settings"
-            actionLabel="Open company settings"
-          />
-        </Panel>
+        <CompanyNav />
+        <CreateWorkspaceCard suggestedName={(profile as any)?.company_name ?? null} />
       </div>
     )
   }
 
+  /* 3. The people ------------------------------------------------------ */
   const canInvite = can(viewer.role, "invite_members")
   const canManage = can(viewer.role, "change_member")
-  const canSeeLandlords = isCompanyAdmin(viewer)
 
-  const directory = await loadDirectory(supabase, company, { status: "all", limit: 200 })
+  const [membersResult, landlordsResult, assignmentsResult] = await Promise.all([
+    supabase
+      .from("team_members")
+      .select(
+        "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at",
+      )
+      .eq("company_id", company.id)
+      .eq("status", "active")
+      .order("name"),
+    supabase
+      .from("managed_landlords")
+      .select("id, name, units, revenue_share, status")
+      .eq("company_id", company.id)
+      .order("name"),
+    supabase
+      .from("landlord_assignments")
+      .select("id, landlord_id, member_id, role")
+      .eq("company_id", company.id),
+  ])
 
-  const landlords: LandlordRow[] = canSeeLandlords
-    ? (((await supabase
-        .from("managed_landlords")
-        .select("id, name, units, manager, revenue_share, status")
-        .eq("company_id", company.id)
-        .order("name")
-      ).data as LandlordRow[]) ?? [])
-    : []
+  const members = (membersResult.data as any[]) ?? []
+  const landlords = (landlordsResult.data as any[]) ?? []
+  const assignments = (assignmentsResult.data as any[]) ?? []
 
-  const members = directory.members ?? []
-  const activeMembers = members.filter((m) => m.status === "active")
-  const managedLandlords = landlords
-  const totalUnits = managedLandlords.reduce(
-    (sum: number, landlord: LandlordRow) => sum + Number(landlord.units || 0),
-    0,
+  const loads = loadsFor(
+    members.map((m) => ({
+      id: m.id,
+      name: m.name,
+      role: m.role,
+      status: m.status,
+      capacity_units: m.capacity_units ?? null,
+    })),
+    assignments,
+    landlords.map((l) => ({ id: l.id, name: l.name, units: l.units })),
   )
 
-  const departments = departmentsOf(members)
+  const totalUnits = landlords.reduce((sum: number, l: any) => sum + Number(l.units || 0), 0)
+  const overCapacity = [...loads.values()].filter((load) => load.overCapacity).length
+  const unowned = landlords.filter(
+    (landlord: any) =>
+      !assignments.some((a) => a.landlord_id === landlord.id && a.role === "lead"),
+  ).length
+
+  // Six metrics, so the strip divides cleanly: two on a phone, three on a
+  // tablet, six on a desktop. Five leaves a hole in the last row.
+  const departments = new Set(members.map((m) => m.department).filter(Boolean)).size
+
+  const metrics: PulseMetric[] = [
+    { label: "Team", value: members.length, hint: "with access" },
+    { label: "Landlords", value: landlords.length, hint: "under management" },
+    { label: "Units", value: totalUnits, hint: "carried" },
+    { label: "Unowned", value: unowned, hint: unowned === 0 ? "all held" : "need an owner" },
+    { label: "Over capacity", value: overCapacity, hint: overCapacity === 0 ? "the load is fair" : "carrying too much" },
+    { label: "Departments", value: departments, hint: departments === 0 ? "no departments set" : "across the team" },
+  ]
 
   return (
     <div className="space-y-5">
@@ -115,45 +211,18 @@ export default async function CompanyPage() {
         companyName={company.name}
         description="Your team, the landlords you look after and the portfolio you run together."
         members={members}
-        departmentCount={departments.length}
+        departmentCount={departments}
         viewerMember={viewer}
       >
         <NotificationBell companyId={company.id} userId={user.id} />
       </CompanyBand>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Team members"
-          value={activeMembers.length}
-          icon={Users}
-          accent="emerald"
-          hint={`${activeMembers.length} active · ${members.length} total`}
-        />
-        <StatCard
-          label="Departments"
-          value={departments.length}
-          icon={LayoutGrid}
-          accent="indigo"
-          hint={departments.length > 0 ? departments.join(", ") : "Not set up yet"}
-        />
-        <StatCard
-          label="Landlords under management"
-          value={canSeeLandlords ? managedLandlords.length : "—"}
-          icon={Building2}
-          accent="amber"
-          hint={canSeeLandlords ? "From managed landlords" : "Owners and managers only"}
-        />
-        <StatCard
-          label="Total units managed"
-          value={canSeeLandlords ? totalUnits : "—"}
-          icon={BarChart3}
-          accent="slate"
-          hint={canSeeLandlords ? "Across every landlord" : "Owners and managers only"}
-        />
-      </div>
+      <CompanyNav />
+
+      <PulseStrip metrics={metrics} />
 
       <CompanyDirectory
-        initialMembers={activeMembers}
+        initialMembers={members}
         companyName={company.name}
         viewerRole={viewer.role}
         viewerUserId={viewer.user_id ?? user.id}
@@ -161,50 +230,6 @@ export default async function CompanyPage() {
         canManage={canManage}
         totalMembers={members.length}
       />
-
-      {canSeeLandlords ? (
-        <Panel
-          title="Landlords under management"
-          description="Each landlord sees only their own data. You see everything."
-          bodyClassName={managedLandlords.length === 0 ? undefined : "p-5"}
-        >
-          {managedLandlords.length === 0 ? (
-            <EmptyBlock
-              icon={Building2}
-              title="No managed landlords"
-              description="No managed landlords are stored for this workspace."
-            />
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {managedLandlords.map((landlord) => (
-                <div
-                  key={landlord.id}
-                  className="rounded-xl border border-border/70 bg-card p-4"
-                >
-                  <p className="text-[13.5px] font-semibold text-foreground">{landlord.name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Manager: {landlord.manager || "Not assigned"}
-                  </p>
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
-                    <div>
-                      <p className="text-[20px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
-                        {landlord.units}
-                      </p>
-                      <p className="mt-1.5 text-xs text-muted-foreground">Units</p>
-                    </div>
-                    <div>
-                      <p className="text-[20px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
-                        {Number(landlord.revenue_share || 0)}%
-                      </p>
-                      <p className="mt-1.5 text-xs text-muted-foreground">of portfolio</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      ) : null}
     </div>
   )
 }

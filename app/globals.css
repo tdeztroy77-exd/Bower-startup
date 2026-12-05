@@ -384,8 +384,70 @@
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  /* ---- Material 3 Expressive springs ---------------------------------
+     The motion system is no longer a set of hand-tuned easings. It is
+     the spring vocabulary published in Material 3 Expressive, which
+     names two kinds of movement and three speeds for each:
+
+       SPATIAL — position, size, shape. Overshoots and settles.
+       EFFECTS — colour, opacity. Never overshoots.
+
+     The expressive scheme bounces; the standard scheme does not.
+     Bower uses expressive for anything a person touches — a row that
+     arrives, a sheet that opens, a bar that grows — and standard for
+     everything that happens on its own.
+
+       expressive fast spatial    0.42, 1.67, 0.21, 0.90   350ms
+       expressive default spatial 0.38, 1.21, 0.22, 1.00   500ms
+       expressive slow spatial    0.39, 1.29, 0.35, 0.98   650ms
+       expressive fast effects    0.31, 0.94, 0.34, 1.00   150ms
+       expressive default effects 0.34, 0.80, 0.34, 1.00   200ms
+       expressive slow effects    0.34, 0.88, 0.34, 1.00   300ms
+       standard fast spatial      0.27, 1.06, 0.18, 1.00   350ms
+       standard default spatial   0.27, 1.06, 0.18, 1.00   500ms
+       standard fast effects      0.31, 0.94, 0.34, 1.00   150ms
+       standard default effects   0.31, 0.94, 0.34, 1.00   200ms
+
+     Source: m3.material.io/styles/motion/overview/specs */
+
   .ease-spring {
-    transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+    transition-timing-function: cubic-bezier(0.38, 1.21, 0.22, 1);
+  }
+
+  .ease-spring-fast {
+    transition-timing-function: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  }
+
+  .ease-spring-slow {
+    transition-timing-function: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  }
+
+  .ease-effect {
+    transition-timing-function: cubic-bezier(0.34, 0.8, 0.34, 1);
+  }
+
+  .ease-effect-fast {
+    transition-timing-function: cubic-bezier(0.31, 0.94, 0.34, 1);
+  }
+
+  .ease-standard {
+    transition-timing-function: cubic-bezier(0.27, 1.06, 0.18, 1);
+  }
+
+  .dur-spring {
+    transition-duration: 500ms;
+  }
+
+  .dur-spring-fast {
+    transition-duration: 350ms;
+  }
+
+  .dur-spring-slow {
+    transition-duration: 650ms;
+  }
+
+  .dur-effect {
+    transition-duration: 200ms;
   }
 
   /* Named entrances, so components do not have to spell out long

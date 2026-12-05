@@ -138,6 +138,127 @@ export interface CompanyNotification {
   is_read: boolean
   metadata: Record<string, unknown> | null
   created_at: string
+  /** Who did it. Null for events the system produced. */
+  actor_name?: string | null
+  actor_user_id?: string | null
+  /** What it was about. */
+  entity_type?: string | null
+  entity_id?: string | null
+  /** "direct" for one person, "company" for everybody. */
+  audience?: string | null
+}
+
+/* ---------------------------------------------------------------------------
+ * The company platform: landlords, assignments and work
+ * ------------------------------------------------------------------------- */
+
+/**
+ * A landlord the company manages.
+ *
+ * `units` is the number of units the portfolio carries. It is the unit
+ * of workload: allocation is measured in units, not in landlords, so a
+ * six-unit building and a six-hundred-unit building do not count the
+ * same.
+ */
+export interface CompanyLandlord {
+  id: string
+  company_id: string
+  name: string
+  units: number
+  manager: string | null
+  revenue_share: number | null
+  status: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  contact_role: string | null
+  lead_member_id: string | null
+  notes: string | null
+  onboarded_at: string | null
+}
+
+/** Who is responsible for which landlord. */
+export interface CompanyAssignment {
+  id: string
+  company_id: string
+  landlord_id: string
+  member_id: string
+  role: "lead" | "support"
+  note: string | null
+  created_by: string | null
+  created_at: string
+}
+
+/** A unit of work with an owner. */
+export interface CompanyTask {
+  id: string
+  company_id: string
+  title: string
+  description: string | null
+  status: "open" | "in_progress" | "blocked" | "done" | "cancelled"
+  priority: "low" | "normal" | "high" | "urgent"
+  assignee_member_id: string | null
+  landlord_id: string | null
+  property_id: string | null
+  due_at: string | null
+  created_by: string | null
+  created_by_name: string | null
+  completed_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+/* --------------------------------------------------------------------------
+ * Chat
+ * ------------------------------------------------------------------------- */
+
+/**
+ * What a channel is.
+ *
+ * `company` is a room the company has: general, maintenance, finance, or
+ * one an administrator created. `landlord` is the room that belongs to one
+ * landlord on the register. There is no third kind — a channel an admin
+ * makes by hand is a company channel, and nothing treats it as anything
+ * else.
+ */
+export type CompanyChannelKind = "company" | "landlord"
+
+export interface CompanyChannel {
+  id: string
+  company_id: string
+  slug: string
+  name: string
+  description: string | null
+  kind: CompanyChannelKind
+  landlord_id: string | null
+  created_by: string | null
+  created_by_name: string | null
+  is_archived: boolean
+  created_at: string
+}
+
+/**
+ * A message.
+ *
+ * `author_name` is copied onto the row so the message still reads
+ * correctly after its author leaves the company. `mention_member_ids`
+ * holds the RESOLVED mentions, so the notification and the unread
+ * logic never have to re-parse the text.
+ *
+ * `deleted_at` marks a removed message; the row stays. In a property
+ * dispute an erasure is worse than a blank.
+ */
+export interface CompanyMessage {
+  id: string
+  company_id: string
+  channel_id: string
+  author_member_id: string | null
+  author_user_id: string | null
+  author_name: string
+  body: string
+  mention_member_ids: string[]
+  edited_at: string | null
+  deleted_at: string | null
+  created_at: string
 }
 
 /* ---------------------------------------------------------------------------
@@ -187,3 +308,4 @@ export type CompanyNotificationType =
   | "role_changed"
   | "member_removed"
   | "member_added"
+  | "chat_mention"

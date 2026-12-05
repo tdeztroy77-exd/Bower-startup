@@ -220,26 +220,23 @@ export default function DocumentsPage() {
         </>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid gap-px sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="All documents"
               value={documents.length}
               icon={Files}
-              accent="emerald"
               hint={`${leaseDocuments.length} leases · ${insuranceDocuments.length} insurance`}
             />
             <StatCard
               label="Leases"
               value={leaseDocuments.length}
               icon={FileText}
-              accent="indigo"
               hint="Tenancy agreements on file"
             />
             <StatCard
               label="Expiring soon"
               value={expiringSoon.length}
               icon={CalendarClock}
-              accent="amber"
               hint={
                 expiringSoon.length === 0
                   ? "Nothing expiring in the reminder window"
@@ -250,7 +247,6 @@ export default function DocumentsPage() {
               label="Expired"
               value={expired.length}
               icon={FileWarning}
-              accent="coral"
               hint={expired.length === 0 ? "All documents current" : "Replace or renew"}
             />
           </div>

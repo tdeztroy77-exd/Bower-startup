@@ -89,7 +89,7 @@ export default function PaybillPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-border/80 shadow-card grid grid-cols-2 gap-px sm:grid-cols-2 xl:grid-cols-4">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="h-[124px] animate-pulse rounded-2xl border border-border/70 bg-card" />
@@ -100,14 +100,12 @@ export default function PaybillPage() {
               label="Transactions"
               value={transactions.length}
               icon={Receipt}
-              accent="slate"
               hint="Recorded C2B payments"
             />
             <StatCard
               label="Auto-matched"
               value={`${matchRate}%`}
               icon={CheckCircle2}
-              accent="indigo"
               href="/dashboard/reconciliation"
               hint={`${matched.length} of ${transactions.length} payments`}
             />
@@ -115,14 +113,12 @@ export default function PaybillPage() {
               label="Total collected"
               value={formatCurrency(totalCollected)}
               icon={CircleDollarSign}
-              accent="emerald"
               hint="Across all payment accounts"
             />
             <StatCard
               label="Unmatched"
               value={unmatched.length}
               icon={Radio}
-              accent={unmatched.length > 0 ? "coral" : "emerald"}
               href="/dashboard/reconciliation"
               hint={unmatched.length > 0 ? "Waiting for a match" : "Everything matched"}
             />
