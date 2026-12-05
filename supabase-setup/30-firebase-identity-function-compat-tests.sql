@@ -41,6 +41,17 @@ begin
     raise exception 'company_role default is not identity-aware';
   end if;
 
+  if def not ilike '%p_user is distinct from private.current_bower_user_id()%' then
+    raise exception 'company_role does not prevent cross-user role probing';
+  end if;
+
+  select pg_get_functiondef('public.company_member_id(uuid,uuid)'::regprocedure)
+    into def;
+  if def not ilike '%p_user is distinct from private.current_bower_user_id()%' then
+    raise exception 'company_member_id does not prevent cross-user membership probing';
+  end if;
+
+
   select pg_get_functiondef('public.company_unread_counts(uuid)'::regprocedure)
     into def;
   if def not ilike '%current_bower_user_id()%' then
@@ -93,6 +104,17 @@ begin
   if trigger_count < 1 then
     raise exception 'Expected team_members guard trigger is not attached';
   end if;
+
+  if has_function_privilege('anon', 'public.guard_team_member_self_update()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.guard_team_member_self_update()', 'EXECUTE') then
+    raise exception 'Trigger-only team member guard remains directly executable';
+  end if;
+
+  if has_function_privilege('anon', 'public.sync_landlord_channel()', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.sync_landlord_channel()', 'EXECUTE') then
+    raise exception 'Trigger-only landlord channel function remains directly executable';
+  end if;
+
 end;
 $tests$;
 
