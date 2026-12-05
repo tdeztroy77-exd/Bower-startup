@@ -133,6 +133,9 @@ export async function signOutAllDevices(): Promise<ActionResult> {
       await adminAuth.revokeRefreshTokens(firebaseUid)
 
       const revokedUser = await adminAuth.getUser(firebaseUid)
+      if (!revokedUser.tokensValidAfterTime) {
+        throw new Error("Firebase did not return a token revocation timestamp")
+      }
       const tokensValidAfter = new Date(revokedUser.tokensValidAfterTime)
       if (Number.isNaN(tokensValidAfter.getTime())) {
         throw new Error("Firebase did not return a valid token revocation timestamp")
