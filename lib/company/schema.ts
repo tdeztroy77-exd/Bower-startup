@@ -69,7 +69,7 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
     ],
   },
   { table: "company_invitations", columns: ["id", "company_id", "email", "token_hash", "status", "expires_at"] },
-  { table: "company_presence", columns: ["id", "company_id", "user_id"] },
+  { table: "company_presence", columns: ["company_id", "user_id", "status", "last_heartbeat_at"] },
   { table: "company_events", columns: ["id", "company_id", "title", "starts_at", "ends_at", "type", "visibility"] },
   { table: "managed_landlords", columns: ["id", "company_id", "name", "units", "revenue_share", "status"] },
 ]
@@ -83,6 +83,7 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
  * the same mistake as blocking it because one column is missing.
  */
 export const ALLOCATION_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
+  { table: "team_members", columns: ["id", "company_id", "capacity_units"] },
   { table: "landlord_assignments", columns: ["id", "company_id", "landlord_id", "member_id", "role"] },
 ]
 
@@ -281,7 +282,23 @@ export async function detectCompanySchema(
  * MIGRATION_SECRET in the deployment environment.
  */
 export function patchCommand(patchId: string): string {
-  return `curl -X POST "${process.env.NEXT_PUBLIC_APP_URL ?? "https://app.bower.africa"}/api/migrations/run" \\
+  // bower.africa is a future domain, not the current deployment. Never
+  // send a migration secret to it just because an old env var points there.
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  let origin = "https://v0-bower-startup.vercel.app"
+
+  if (configuredOrigin) {
+    try {
+      const hostname = new URL(configuredOrigin).hostname.toLowerCase()
+      const isFutureBowerDomain =
+        hostname === "bower.africa" || hostname.endsWith(".bower.africa")
+      if (!isFutureBowerDomain) origin = configuredOrigin.replace(/\\/$/, "")
+    } catch {
+      // Keep the known current deployment when a malformed URL is configured.
+    }
+  }
+
+  return `curl -X POST "${origin}/api/migrations/run" \\
   -H "x-migration-secret: $MIGRATION_SECRET" \\
   -H "content-type: application/json" \\
   -d '{"patch_ids":["${patchId}"]}'`
