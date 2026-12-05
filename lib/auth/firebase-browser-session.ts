@@ -40,7 +40,12 @@ export async function establishFirebaseSession(
     }
 
     let result = await send(token)
-    if (result.data.code === "ROLE_REFRESH_REQUIRED") {
+    if (
+      result.data.code === "ROLE_REFRESH_REQUIRED" ||
+      result.data.code === "EMAIL_VERIFICATION_REQUIRED"
+    ) {
+      // A refreshed token carries the newly assigned role claim or verified
+      // email claim after Firebase has updated the account record.
       token = await user.getIdToken(true)
       result = await send(token)
     }
