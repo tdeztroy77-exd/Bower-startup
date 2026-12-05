@@ -37,17 +37,30 @@ Do not deploy the database drafts or switch the application auth provider until 
 7. Firebase project issuer and audience must be checked. The token must have the `authenticated` role claim. Unknown or unlinked identities fail closed.
 8. Workspace roles and permissions remain Bower database data and are never inferred from Firebase custom claims or user-editable profile metadata.
 
-## Server session design gate
+## Selected server request credential design
 
-Before implementation, choose one coherent server credential strategy and test it end-to-end:
+Decision: use a short-lived Firebase **ID token** in a Bower-managed, HttpOnly cookie so the same verified identity is available to Next.js server components, server actions, route handlers and middleware-adjacent request logic. This is not a Firebase session cookie.
 
-- The browser obtains a fresh Firebase ID token and sends it to same-origin server actions/API routes using a protected request header.
-- Server handlers verify the token with Firebase Admin SDK, enforce issuer/project and revocation/expiry checks as appropriate, then create a request-scoped Supabase client using that verified ID token.
-- Server-rendered pages and navigation must have a secure way to obtain a verified Firebase identity. Do not retain the current Supabase-cookie middleware checks as a temporary substitute.
-- If an HttpOnly cookie is introduced, define how it is refreshed, rotated, cleared on sign-out, protected against CSRF, and kept synchronized with Firebase token revocation. A Firebase session cookie is not itself a Firebase ID token and must not be passed to Supabase as the access token.
-- Keep Firebase Admin credentials server-only. Never expose service-role or Admin SDK credentials in browser bundles, Capacitor assets or Electron renderer code.
+### Session lifecycle
 
-No server session implementation should be committed until the selected strategy is proven against Next.js server components, server actions, route handlers and the protected dashboard.
+1. The browser signs in with Firebase Auth and obtains the current ID token.
+2. The browser sends that token over HTTPS to a same-origin session-bootstrap endpoint.
+3. The endpoint verifies the token with Firebase Admin SDK, including revocation checking, and rejects wrong-project, expired, malformed or unlinked identities. It then sets a host-only, HttpOnly, Secure-in-production, SameSite=Lax cookie. The cookie lifetime must not exceed the verified token's remaining lifetime.
+4. Firebase `onIdTokenChanged` refreshes the cookie through the same endpoint whenever Firebase rotates the ID token. The endpoint re-verifies every token; it never trusts client-decoded claims.
+5. Server code reads the cookie, verifies it again with Firebase Admin SDK (including revocation checking for protected operations), requires `role: "authenticated"`, resolves the Firebase UID to the canonical Bower UUID, and creates a request-scoped Supabase client that forwards the verified Firebase ID token as its access token.
+6. Sign-out first signs out of Firebase, then calls a same-origin endpoint that clears the Bower cookie using the exact same cookie attributes. Missing, expired, revoked or invalid credentials fail closed.
+
+### Security requirements
+
+- Prefer a `__Host-` cookie name in production: Secure, Path=/, no Domain attribute. Use a clearly development-only cookie name on localhost if Secure-cookie behavior prevents local testing.
+- Mutating session-bootstrap and sign-out endpoints must validate the request Origin against the configured Bower origin, reject cross-origin requests, and accept only the intended content type. SameSite is defense in depth, not the only CSRF control.
+- Keep Next.js Server Action origin/host protections enabled and configure any additional trusted origins explicitly; do not weaken them to make the migration work.
+- Middleware may use cookie presence for coarse routing only. It must not treat cookie presence or decoded JWT claims as proof of authentication. Protected server data access must pass through the verified server adapter.
+- Do not convert this ID token into a Firebase session cookie and then forward that cookie to Supabase. Supabase must receive the Firebase ID token itself.
+- Never place Firebase Admin credentials, Supabase service-role keys or verified identity secrets in browser bundles, Capacitor assets or Electron renderer code.
+- Workspace membership and permissions remain in Bower's database and RLS, never in client-supplied claims.
+
+This design is selected for implementation, but is not yet implemented. It must be proven against Next.js server components, server actions, route handlers, token refresh, sign-out, revocation and the protected dashboard before legacy Supabase Auth flows are removed.
 
 ## Firebase role claim rollout
 
