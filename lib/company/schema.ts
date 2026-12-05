@@ -48,7 +48,7 @@ export interface SchemaRequirement {
  * company patch). A table-only check would call that database healthy.
  */
 export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
-  { table: "companies", columns: ["id", "owner_id", "name", "slug"] },
+  { table: "companies", columns: ["id", "owner_id", "name", "slug", "type", "address", "phone", "website", "logo_url", "created_at"] },
   {
     table: "team_members",
     columns: [
@@ -66,11 +66,12 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
       "last_seen_at",
       "invited_at",
       "accepted_at",
+      "capacity_units",
     ],
   },
-  { table: "company_invitations", columns: ["id", "company_id", "email", "token_hash", "status", "expires_at"] },
+  { table: "company_invitations", columns: ["id", "company_id", "email", "name", "role", "department", "job_title", "token_hash", "invited_by", "invited_by_name", "expires_at", "accepted_at", "accepted_by", "revoked_at", "status", "created_at"] },
   { table: "company_presence", columns: ["company_id", "user_id", "status", "last_heartbeat_at"] },
-  { table: "company_events", columns: ["id", "company_id", "title", "starts_at", "ends_at", "type", "visibility"] },
+  { table: "company_events", columns: ["id", "company_id", "title", "description", "starts_at", "ends_at", "type", "property_id", "location", "created_by", "created_by_name", "visibility", "created_at", "updated_at"] },
   { table: "managed_landlords", columns: ["id", "company_id", "name", "units", "revenue_share", "status"] },
 ]
 
@@ -84,6 +85,7 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
  */
 export const ALLOCATION_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   { table: "team_members", columns: ["id", "company_id", "capacity_units"] },
+  { table: "managed_landlords", columns: ["id", "company_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at", "lead_member_id", "contact_role"] },
   { table: "landlord_assignments", columns: ["id", "company_id", "landlord_id", "member_id", "role"] },
   { table: "company_tasks", columns: ["id", "company_id", "title", "status", "due_at"] },
 ]
