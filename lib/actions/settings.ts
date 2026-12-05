@@ -3,6 +3,9 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { createFirebaseServerContext } from "@/lib/supabase/firebase-server"
+import { getFirebaseAdminAuth } from "@/lib/firebase/admin"
+import { createServiceClient } from "@/lib/supabase/service"
 
 async function requireUser() {
   const supabase = await createClient()
@@ -119,30 +122,45 @@ export async function updateProfile(formData: FormData) {
   return asAction({ success: true })
 }
 
-export async function updatePassword(formData: FormData) {
-  const { supabase, user } = await requireUser()
 
-  const newPassword = formData.get("new_password") as string
-  if (!newPassword || newPassword.length < 6) {
-    throw new Error("New password must be at least 6 characters long")
+export async function signOutAllDevices(): Promise<ActionResult> {
+  const firebaseContext = await createFirebaseServerContext()
+
+  if (firebaseContext) {
+    try {
+      const adminAuth = getFirebaseAdminAuth()
+      const firebaseUid = firebaseContext.identity.firebaseUid
+      await adminAuth.revokeRefreshTokens(firebaseUid)
+
+      const revokedUser = await adminAuth.getUser(firebaseUid)
+      const tokensValidAfter = new Date(revokedUser.tokensValidAfterTime)
+      if (Number.isNaN(tokensValidAfter.getTime())) {
+        throw new Error("Firebase did not return a valid token revocation timestamp")
+      }
+
+      const service = createServiceClient()
+      if (!service) throw new Error("Supabase service client is not configured")
+
+      const { error } = await service.rpc("set_firebase_tokens_valid_after", {
+        p_firebase_uid: firebaseUid,
+        p_tokens_valid_after: tokensValidAfter.toISOString(),
+      })
+      if (error) throw error
+
+      return { success: true }
+    } catch (error) {
+      console.error("[bower] Firebase global sign-out failed", error instanceof Error ? error.message : "unknown error")
+      return { error: "Bower could not confirm that every device session was revoked. This device will still be signed out." }
+    }
   }
 
-  const { error } = await supabase.auth.updateUser({ password: newPassword })
-  if (error) {
-    console.error("[bower] password update error", error)
-    throw new Error(error.message || "Failed to update password")
-  }
-
-  revalidatePath("/dashboard/settings")
-  return asAction({ success: true })
-}
-
-export async function signOutAllDevices() {
+  // Existing Supabase sessions remain supported only during account migration.
   const supabase = await createClient()
   const { error } = await supabase.auth.signOut({ scope: "global" })
   if (error) {
-    console.error("[bower] global sign-out error", error)
-    throw new Error("Failed to sign out from all devices")
+    console.error("[bower] legacy global sign-out error", error.message)
+    return { error: "Could not revoke all legacy sessions. This device will still be signed out." }
   }
-  redirect("/auth/login")
+
+  return { success: true }
 }
