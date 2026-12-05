@@ -7,6 +7,7 @@ import {
   isAllowedRequestOrigin,
 } from "@/lib/auth/firebase-session"
 import { createServiceClient } from "@/lib/supabase/service"
+import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 
 export const runtime = "nodejs"
 
@@ -23,10 +24,15 @@ function isDuplicateUserError(message: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(`firebase-session:${clientIdentifier(request)}`, 40, 10 * 60_000)
+  if (!rateLimit.ok) {
+    return json({ error: "Too many session attempts. Try again shortly." }, 429)
+  }
+
   if (!isAllowedRequestOrigin(request.headers.get("origin"), request.url)) {
     return json({ error: "Untrusted request origin" }, 403)
   }
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return json({ error: "Content-Type must be application/json" }, 415)
   }
 
@@ -114,7 +120,6 @@ export async function POST(request: NextRequest) {
       }
 
       const legacyClient = createSupabaseClient(supabaseUrl, publishableKey, {
-        global: { headers: { Authorization: `Bearer ${legacyAccessToken}` } },
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       })
       const { data: legacyData, error: legacyError } = await legacyClient.auth.getUser(legacyAccessToken)
