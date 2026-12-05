@@ -28,9 +28,18 @@
     "email:test": "tsx --env-file=.env.local scripts/email-test.ts",
     "templates:prebuild": "tsx scripts/prebuild-templates.ts",
     "prebuild": "node scripts/check-use-client.js",
-    "check:client": "node scripts/check-use-client.js"
+    "check:client": "node scripts/check-use-client.js",
+    "electron:start": "electron electron/main.cjs",
+    "electron:package": "electron-builder --publish never",
+    "electron:release": "electron-builder --publish always",
+    "cap:sync": "cap sync",
+    "cap:open:android": "cap open android",
+    "cap:open:ios": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "@hookform/resolvers": "^3.10.0",
     "@neondatabase/serverless": "^1.2.0",
     "@radix-ui/react-accordion": "1.2.2",
@@ -94,11 +103,45 @@
     "ws": "^8.22.0",
     "zod": "4.6.7"
   },
+  "build": {
+    "appId": "africa.bower.desktop",
+    "productName": "Bower",
+    "directories": {
+      "app": "electron",
+      "output": "release"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tdeztroy77-exd",
+        "repo": "Bower-startup",
+        "releaseType": "draft"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Office"
+    }
+  },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
     "@tailwindcss/postcss": "^4.1.9",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "postcss": "^8.5",
     "tailwindcss": "^4.1.9",
     "tsx": "^4.23.15",

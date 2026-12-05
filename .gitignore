@@ -28,3 +28,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# desktop (electron-builder) and native (Capacitor) build output
+/release
+/android/app/build
+/android/.gradle
+/android/local.properties
+/ios/App/Pods

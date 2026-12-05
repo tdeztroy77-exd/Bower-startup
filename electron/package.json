@@ -1,0 +1,9 @@
+{
+  "name": "bower-desktop",
+  "productName": "Bower",
+  "version": "1.0.0",
+  "description": "Bower desktop app. Loads the hosted Bower workspace in a native window.",
+  "private": true,
+  "main": "main.cjs",
+  "author": "Brian Kiarie"
+}

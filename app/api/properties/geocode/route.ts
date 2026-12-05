@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
+import { geocodeProperty } from "@/lib/geocoding"
 
 export const runtime = "nodejs"
+export const maxDuration = 30
 
 const BATCH_SIZE = 2
-const COORDINATE_GAP_MS = 1100
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const POST = withAuth(async (request, { supabase, userId }) => {
@@ -25,52 +26,29 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   let updated = 0
   let unmatched = 0
   const batch = properties ?? []
-  for (const [index, property] of batch.entries()) {
-    const locationQuery = [property.address, property.city, property.county, "Kenya"].filter(Boolean).join(", ")
-    if (!locationQuery) {
-      unmatched += 1
-      continue
-    }
-
+  for (const property of batch) {
     try {
-      const url = new URL("https://nominatim.openstreetmap.org/search")
-      url.searchParams.set("q", locationQuery)
-      url.searchParams.set("format", "jsonv2")
-      url.searchParams.set("limit", "1")
-      const response = await fetch(url, {
-        headers: { "User-Agent": "BowerAfrica/1.0 (property geocoder)" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(3000),
-      })
-
-      if (response.ok) {
-        const results = await response.json() as Array<{ lat: string; lon: string }>
-        const result = results[0]
-        const latitude = Number(result?.lat)
-        const longitude = Number(result?.lon)
-
-        if (Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
-          const update = await supabase
-            .from("properties")
-            .update({ latitude, longitude, geocoded_at: new Date().toISOString() })
-            .eq("id", property.id)
-            .eq("user_id", userId)
-
-          if (!update.error) updated += 1
-          else unmatched += 1
-        } else {
-          unmatched += 1
-        }
-      } else {
+      const match = await geocodeProperty(property)
+      if (!match) {
         unmatched += 1
+        continue
+      }
+
+      const update = await supabase
+        .from("properties")
+        .update({ latitude: match.latitude, longitude: match.longitude, geocoded_at: new Date().toISOString() })
+        .eq("id", property.id)
+        .eq("user_id", userId)
+
+      if (update.error) {
+        unmatched += 1
+        console.warn("[properties geocode] could not save coordinates", update.error.message)
+      } else {
+        updated += 1
       }
     } catch (error) {
       unmatched += 1
-      console.warn("[properties geocode] unable to match one address", error)
-    }
-
-    if (index < batch.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, COORDINATE_GAP_MS))
+      console.warn("[properties geocode] lookup failed for one property", error)
     }
   }
 
@@ -87,7 +65,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     updated,
     unmatched,
     remaining: remaining ?? 0,
-    batchSize: properties?.length ?? 0,
-    nextCursor: properties?.at(-1)?.id ?? null,
+    batchSize: batch.length,
+    nextCursor: batch.at(-1)?.id ?? null,
   })
 })
