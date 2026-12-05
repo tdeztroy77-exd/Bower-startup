@@ -55,6 +55,23 @@ begin
   end if;
 end $$;
 
+-- Repair legacy installations where managed_landlords existed before
+-- this module and CREATE TABLE IF NOT EXISTS therefore did not add its id.
+-- The unique index also makes the column a valid foreign-key target.
+alter table public.managed_landlords
+  add column if not exists id uuid;
+
+update public.managed_landlords
+set id = gen_random_uuid()
+where id is null;
+
+alter table public.managed_landlords
+  alter column id set default gen_random_uuid(),
+  alter column id set not null;
+
+create unique index if not exists managed_landlords_id_uidx
+  on public.managed_landlords (id);
+
 -- ------------------------------------------------------------
 -- 2. landlord_assignments: who is answerable for which landlord
 -- ------------------------------------------------------------
