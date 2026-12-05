@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { getRouteAccessPolicy } from "@/lib/auth/route-policy"
 
 /**
  * Refreshes the Supabase session cookie on every request and enforces
@@ -50,40 +51,8 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl
 
-  const isDashboard = pathname.startsWith("/dashboard")
-  const isApi = pathname.startsWith("/api/")
-  const isExternalApi =
-    pathname === "/api/health" ||
-    pathname === "/api/cron/run" ||
-    pathname === "/api/cron/billing" ||
-    pathname === "/api/cron/late-fees" ||
-    pathname === "/api/cron/sms" ||
-    pathname === "/api/stripe/webhook" ||
-    // The tenant portal is authenticated by its hashed, expiring token inside
-    // each handler — not by a session cookie.
-    pathname.startsWith("/api/portal/") ||
-    // Company invitations are redeemed with a hashed, single-use, expiring
-    // token that the route verifies itself — there is no session cookie to
-    // check, because the invitee has not signed up yet.
-    pathname === "/api/invitations/accept" ||
-    pathname.startsWith("/api/sign/") ||
-    pathname === "/api/mpesa/callback" ||
-    // Safaricom posts the C2B validation and confirmation callbacks
-    // anonymously, so they have to reach the route. The routes themselves
-    // authenticate with the shared secret AND an IP allowlist that fails
-    // closed — an unset allowlist rejects the callback — so opening the
-    // path here does not open the hole. Do not add a path here unless the
-    // route it points at has its own authentication.
-    pathname === "/api/mpesa/c2b/validation" ||
-    pathname === "/api/mpesa/c2b/confirmation"
-  const isAuthPage =
-    pathname.startsWith("/auth/login") ||
-    pathname.startsWith("/auth/sign-up")
-  const isPublicAsset =
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon") ||
-    pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml"
+  const { isDashboard, isApi, isExternalApi, isAuthPage } =
+    getRouteAccessPolicy(pathname)
 
   // Already authenticated users shouldn't see login / sign-up again.
   // The `next` value is sanitized to prevent open-redirect attacks.
