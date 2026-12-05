@@ -1,0 +1,127 @@
+# Firebase Authentication + Supabase Identity Bridge
+
+**Status:** Architecture decision / implementation gate  
+**Date:** 2026-12-05  
+**Scope:** Bower web, API, Storage, Realtime and future Capacitor/Electron clients
+
+## Decision
+
+Firebase Authentication is the external identity provider. Supabase remains Bower's only application database, Data API, Storage and Realtime platform. Supabase RLS remains the authorization boundary.
+
+Do not replace the existing UUID user identifiers with Firebase UIDs. The current database has UUID foreign keys to `auth.users`, 124 public RLS policies (119 reference `auth.uid()`), and populated property, tenant, profile and company records. Firebase UIDs are strings and cannot be passed to `auth.uid()`, which casts the JWT subject to UUID.
+
+Use a private identity mapping:
+
+- `firebase_uid` (text, unique) identifies the Firebase principal.
+- `user_id` (uuid, unique, FK to `auth.users.id`) remains Bower's canonical internal user ID.
+- A mapping may only be created by a trusted server-side linking flow after verifying the Firebase ID token and proving control of the existing Bower account.
+- Email equality alone is never sufficient to link accounts. Do not auto-link based only on matching email addresses.
+- Existing Supabase Auth remains available during migration; no bulk user recreation or destructive conversion.
+
+## Database authorization compatibility
+
+Introduce a non-exposed schema helper (proposed name: `private.current_bower_user_id()`) that returns the canonical UUID for the current request:
+
+1. For an existing Supabase Auth JWT, return `auth.uid()`.
+2. For a Firebase JWT, read `auth.jwt()->>'sub'`, resolve it through the private Firebase mapping table, and return the mapped UUID.
+3. Return NULL for missing, malformed, untrusted or unmapped identities.
+
+The helper must be narrowly scoped, have a fixed safe `search_path`, avoid dynamic SQL, and expose no mapping-table data. If implemented as SECURITY DEFINER to read the private mapping table, revoke EXECUTE from PUBLIC/anon and grant only to authenticated; keep it outside exposed schemas and test its owner/privileges. Never use Firebase-controlled user metadata as authorization data.
+
+Only after the helper is proven in an isolated test and policy inventory generated, replace the 119 public-schema `auth.uid()` policy references and 7 Storage policy references with the helper. The live inventory currently shows 124 public policies (119 affected) and 8 Storage policies (7 affected). Preserve each policy's existing command, role, permissive/restrictive mode and predicate logic. Do not mass-rewrite policies by text substitution without a reviewed diff. Test both legacy Supabase JWTs and mapped Firebase JWTs, including unmapped Firebase users and cross-user access.
+
+## Firebase token requirements
+
+- Supabase Third-Party Auth integration is already enabled for Firebase project `bower-87b84`.
+- Firebase ID tokens must carry the exact custom claim `role: "authenticated"` for Supabase Data API, Storage and Realtime requests.
+- Apply the claim to existing Firebase users as well as newly created users. If using an asynchronous onCreate function, force-refresh the token after signup.
+- Validate issuer and audience in trusted server-side verification. Hosted Supabase validates configured third-party integration; Bower's server-side linking/session endpoints must still verify the expected Firebase project.
+- The browser Supabase client may use the Firebase ID token through the Supabase JS `accessToken` option. That client must not be used for Supabase Auth sign-in/sign-out/recovery APIs; those belong to Firebase Auth.
+
+## Next.js session architecture
+
+The existing application uses `@supabase/ssr` cookies and calls `supabase.auth.getUser()` throughout middleware and server routes. A Firebase-token-backed Supabase client is not a drop-in replacement for those Supabase Auth session methods.
+
+Before switching middleware or server clients:
+
+1. Add Firebase client SDK initialization and Firebase-owned sign-in, sign-up, sign-out, email verification and password recovery flows behind a feature flag.
+2. Add a server-only Firebase Admin verifier. Never put service-account credentials or Admin SDK access in the browser.
+3. Choose and implement a secure server session strategy (Firebase session cookies or short-lived ID-token forwarding) with HttpOnly, Secure, SameSite cookie settings, CSRF/origin protections and explicit revocation/expiry behavior.
+4. Make middleware verify Firebase sessions using a supported server runtime. Do not assume Firebase Admin verification is safe in Edge middleware; if the deployment runtime is Edge, use a compatible verification strategy or keep verification in Node route handlers and middleware as a routing hint only.
+5. Centralize request identity resolution so API routes obtain the canonical Bower UUID and verified email from a validated identity context, not from untrusted request fields.
+6. Keep service-role clients server-only and use them only for narrowly scoped administrative operations.
+
+## Account linking and migration
+
+- Inventory existing `auth.users`, profile rows and all UUID ownership references before linking.
+- Build an explicit account-link flow: user authenticates to the existing account, proves control of the Firebase account, then a server-side transaction creates the one-to-one mapping.
+- Reject a Firebase UID already mapped to another internal user and reject an internal user already linked to a different Firebase UID unless an explicit audited recovery procedure is followed.
+- Handle duplicate emails, changed emails, disabled/deleted Firebase users and orphaned mappings explicitly.
+- Do not trust email as a permanent key. Store normalized email as an audit/snapshot attribute only.
+- Preserve all current UUID foreign keys, ownership, company membership, invitations, subscriptions and audit actor references.
+
+## Invitation and email ownership
+
+Bower's company invitation is an application workflow, not a Firebase feature. Keep the invitation record, hashed single-use token, expiry, revocation, company scope, role/permission checks and transactional acceptance in Supabase. After Firebase signup/sign-in, the invitee must prove control of the invited address and the invitation acceptance must run in one database transaction. Do not create users as already email-verified merely to make invitation acceptance convenient.
+
+Firebase owns supported authentication emails (verification and password recovery). Bower operational emails (company invites, notifications, receipts and product messages) remain an application email-delivery concern. Existing Resend integration can remain while templates, sender domain, retries and delivery events are reviewed.
+
+## Implementation sequence and gates
+
+### Phase A — documentation and inventory (this change)
+- Record the identity decision and compatibility model.
+- Inventory all auth entry points, server clients, middleware, API guards, invitation flows, Storage and Realtime usage.
+- No database or production auth changes.
+
+### Phase B — isolated identity bridge
+- Add private mapping table and helper as a reviewed migration.
+- Test helper behavior with Supabase Auth, mapped Firebase, unmapped Firebase and invalid/missing JWT claims.
+- Snapshot all 124 public policies and 8 Storage policies; compare the reviewed 119-public-policy and 7-Storage-policy rewrite.
+- Validate Storage policies and Realtime authorization separately.
+- Run Supabase security/performance advisors.
+
+### Phase C — Firebase identity service
+- Add Firebase SDK and server verification dependencies, pinned in lockfile.
+- Implement account-linking endpoints and a centralized auth context.
+- Implement Firebase role claim provisioning for existing and new users.
+- Add integration tests without changing the default production auth path.
+
+### Phase D — parallel/staged app migration
+- Migrate sign-in, sign-up, verification, password reset and sign-out.
+- Migrate middleware and API guards only after server session verification is proven.
+- Migrate invitations and email templates.
+- Test desktop and mobile webviews, deep links, refresh, expired tokens and revocation.
+
+### Phase E — controlled cutover
+- Canary with test accounts first.
+- Verify RLS, Storage, Realtime, billing, M-Pesa callbacks, scheduled jobs and company membership.
+- Keep a documented rollback path to existing Supabase Auth.
+- Production cutover requires explicit approval and passing acceptance tests.
+
+## Acceptance criteria
+
+- Existing UUID user IDs and all owned data remain unchanged.
+- One Firebase UID maps to at most one canonical Bower user and vice versa.
+- A Firebase user cannot access data until explicitly linked.
+- Existing Supabase Auth remains functional during migration.
+- All 119 existing `auth.uid()` policy references have a reviewed compatibility replacement before Firebase-only traffic is enabled.
+- No service-role key or Firebase Admin credential reaches browser bundles.
+- Email verification and recovery are provider-owned and tested.
+- Invitations remain scoped, single-use, expiring, revocable and transaction-safe.
+- Storage and Realtime are tested independently from ordinary table RLS.
+- No production cutover, destructive migration or deployment occurs without explicit approval.
+
+## Current known implementation constraints
+
+- `lib/supabase/client.ts` uses `createBrowserClient` from `@supabase/ssr`.
+- `lib/supabase/server.ts` uses `createServerClient` and Next.js cookies.
+- `lib/supabase/middleware.ts` relies on `supabase.auth.getUser()`, email confirmation fields and the subscription status RPC.
+- Login, signup, password recovery and callback pages are Supabase Auth flows today.
+- Company invitation acceptance currently creates/signs in Supabase Auth users and passes the resulting UUID to `accept_company_invitation`.
+- Therefore, replacing only the Supabase client token source would break authentication semantics and is explicitly not an acceptable migration.
+
+## References
+
+- Supabase Firebase Auth: https://supabase.com/docs/guides/auth/third-party/firebase-auth
+- Supabase third-party auth overview: https://supabase.com/docs/guides/auth/third-party/overview
+- Supabase JWT guide: https://supabase.com/docs/guides/auth/jwts
