@@ -44,6 +44,12 @@ The helper must be a `SECURITY INVOKER` SQL function with a fixed safe `search_p
 
 Only after the helper is proven in an isolated test and policy inventory generated, replace the 119 public-schema `auth.uid()` policy references and 7 Storage policy references with the helper. The live inventory currently shows 124 public policies (119 affected) and 8 Storage policies (7 affected). Preserve each policy's existing command, role, permissive/restrictive mode and predicate logic. Do not mass-rewrite policies by text substitution without a reviewed diff. Test both legacy Supabase JWTs and mapped Firebase JWTs, including unmapped Firebase users and cross-user access.
 
+## Cost guardrails
+
+Supabase's current Free plan includes **50,000 monthly active third-party users**. Third-party Auth overage is priced at $0.00325 per MAU on Pro/Team after the included quota; this project must remain on Free unless the user explicitly approves a plan change. Track third-party MAU usage and do not enable paid upgrades, branches or add-ons. On Free, do not assume over-quota usage will be billed as a paid-plan overage; check current plan restrictions before launch.
+
+Reference: https://supabase.com/docs/guides/platform/billing-on-supabase
+
 ## Firebase token requirements
 
 - Supabase Third-Party Auth integration is already enabled for Firebase project `bower-87b84`.
