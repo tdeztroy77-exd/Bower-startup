@@ -94,6 +94,37 @@ begin
 end;
 $function$;
 
+-- Tighten the shared identity resolver so unverified Firebase tokens cannot
+-- reach user-scoped RLS policies, even when the Firebase UID was linked before.
+create or replace function private.current_bower_user_id()
+returns uuid
+language sql
+stable
+security invoker
+set search_path = pg_catalog, private
+as $function$
+  select case
+    when (select auth.jwt() ->> 'iss') =
+      'https://securetoken.google.com/bower-87b84'
+      and (select auth.jwt() ->> 'aud') = 'bower-87b84'
+      and (select auth.jwt() ->> 'email_verified') = 'true'
+      and (select auth.jwt() ->> 'role') = 'authenticated'
+    then (
+      select link.user_id
+      from private.firebase_identity_links as link
+      where link.firebase_uid = (select auth.jwt() ->> 'sub')
+    )
+    when (select auth.jwt() ->> 'iss') =
+      'https://kgxyhvzimgybgpuvbcry.supabase.co/auth/v1'
+    then auth.uid()
+    else null
+  end;
+$function$;
+
+revoke all on function private.current_bower_user_id() from public;
+grant execute on function private.current_bower_user_id()
+  to anon, authenticated, service_role;
+
 create or replace function public.current_bower_user_id()
 returns uuid
 language sql
