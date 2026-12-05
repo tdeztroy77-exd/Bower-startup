@@ -347,23 +347,17 @@ export async function stkQuery(checkoutRequestId: string): Promise<StkQueryRespo
   if (!token) throw new Error("No Daraja access token")
   const timestamp = darajaTimestamp()
   const password = stkPassword(cfg.shortCode, cfg.passkey, timestamp)
-  const res = await fetch(`${cfg.baseUrl}/mpesa/transactionstatus/v1/query`, {
+  const res = await fetch(`${cfg.baseUrl}/mpesa/stkpushquery/v1/query`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      Initiator: process.env.MPESA_INITIATOR_NAME || "",
-      SecurityCredential: process.env.MPESA_SECURITY_CREDENTIAL || "",
-      CommandID: "TransactionStatusQuery",
-      TransactionID: checkoutRequestId,
-      PartyA: cfg.shortCode,
-      IdentifierType: "4",
-      ResultURL: cfg.callbackUrl,
-      QueueTimeOutURL: cfg.callbackUrl,
-      Remarks: "Status query",
-      Occasion: "RentStatus",
+      BusinessShortCode: cfg.shortCode,
+      Password: password,
+      Timestamp: timestamp,
+      CheckoutRequestID: checkoutRequestId,
     }),
     cache: "no-store",
   })
