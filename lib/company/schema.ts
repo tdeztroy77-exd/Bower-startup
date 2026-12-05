@@ -66,7 +66,6 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
       "last_seen_at",
       "invited_at",
       "accepted_at",
-      "capacity_units",
     ],
   },
   { table: "company_invitations", columns: ["id", "company_id", "email", "name", "role", "department", "job_title", "token_hash", "invited_by", "invited_by_name", "expires_at", "accepted_at", "accepted_by", "revoked_at", "status", "created_at"] },
