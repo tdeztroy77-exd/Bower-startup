@@ -22,7 +22,7 @@ export function ForgotPasswordForm() {
     setError(null)
     try {
       await sendPasswordResetEmail(getFirebaseAuth(), email.trim(), {
-        url: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/auth/login?reset=success`,
+        url: `${window.location.origin}/auth/login?reset=success`,
       })
     } catch (cause) {
       // Keep the response generic so the form does not disclose whether an
