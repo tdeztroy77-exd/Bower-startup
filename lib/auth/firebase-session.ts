@@ -44,12 +44,24 @@ export function isAllowedRequestOrigin(
   try {
     if (configuredAppUrl) {
       expectedOrigin = new URL(configuredAppUrl).origin
-    } else if (!isProduction) {
+    } else if (!isProduction || process.env.VERCEL_ENV !== "production") {
       expectedOrigin = new URL(requestUrl).origin
     }
   } catch {
     return false
   }
 
-  return Boolean(expectedOrigin && originValue === expectedOrigin)
+  if (expectedOrigin && originValue === expectedOrigin) return true
+
+  // Vercel preview deployments use their own origin while inheriting the
+  // production public app URL. Permit only the current preview request origin.
+  if (process.env.VERCEL_ENV === "preview") {
+    try {
+      return originValue === new URL(requestUrl).origin
+    } catch {
+      return false
+    }
+  }
+
+  return false
 }
