@@ -31,7 +31,7 @@ jobs:
       - run: pnpm test:auth-route-policy
       - run: pnpm test:firebase-session
       - run: pnpm test:firebase-identity
-      - name: Inventory remaining Auth SDK call sites
+      - name: Report temporary Supabase Auth compatibility paths
         run: |
           grep -RInE 'auth\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
       - run: pnpm exec tsc --noEmit
