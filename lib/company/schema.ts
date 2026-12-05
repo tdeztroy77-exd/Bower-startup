@@ -85,6 +85,7 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
 export const ALLOCATION_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
   { table: "team_members", columns: ["id", "company_id", "capacity_units"] },
   { table: "landlord_assignments", columns: ["id", "company_id", "landlord_id", "member_id", "role"] },
+  { table: "company_tasks", columns: ["id", "company_id", "title", "status", "due_at"] },
 ]
 
 /**
@@ -103,7 +104,7 @@ export const CHAT_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
 ]
 
 /** The tables the platform patch installs. */
-const PLATFORM_TABLES = new Set(["landlord_assignments"])
+const PLATFORM_TABLES = new Set(["landlord_assignments", "company_tasks"])
 
 /** The tables the chat patch installs. */
 const CHAT_TABLES = new Set([
@@ -249,10 +250,15 @@ export async function detectCompanySchema(
   // the order the patches have to be applied in: the workspace patch
   // first, because the platform and chat patches use the SECURITY
   // DEFINER helpers it creates.
-  const needsCompany = problems.some(
-    (problem) => !PLATFORM_TABLES.has(problem.table) && !CHAT_TABLES.has(problem.table),
+  const needsCompany = problems.some((problem) => {
+    if (PLATFORM_TABLES.has(problem.table) || CHAT_TABLES.has(problem.table)) return false
+    if (problem.table === "team_members" && problem.missingColumns.every((column) => column === "capacity_units")) return false
+    return true
+  })
+  const needsPlatform = problems.some(
+    (problem) => PLATFORM_TABLES.has(problem.table) ||
+      (problem.table === "team_members" && problem.missingColumns.includes("capacity_units")),
   )
-  const needsPlatform = problems.some((problem) => PLATFORM_TABLES.has(problem.table))
   const needsChat = problems.some((problem) => CHAT_TABLES.has(problem.table))
 
   const patches: { id: string; file: string }[] = []
@@ -292,7 +298,7 @@ export function patchCommand(patchId: string): string {
       const hostname = new URL(configuredOrigin).hostname.toLowerCase()
       const isFutureBowerDomain =
         hostname === "bower.africa" || hostname.endsWith(".bower.africa")
-      if (!isFutureBowerDomain) origin = configuredOrigin.replace(/\\/$/, "")
+      if (!isFutureBowerDomain) origin = configuredOrigin.replace(/\/$/, "")
     } catch {
       // Keep the known current deployment when a malformed URL is configured.
     }
