@@ -152,7 +152,7 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
         left join public.properties p on p.id = t.property_id
         where t.user_id = ${userId}
           and t.status = 'active'
-          and (t.lease_end is null or t.lease_end >= current_date)
+          and t.property_id is not null\n        and (t.lease_end is null or t.lease_end >= current_date)
       `
       for (const r of rows) {
         tenants.push({
@@ -185,7 +185,7 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
         full_name: row.full_name || "",
         phone: row.phone || "",
         expected_rent: row.monthly_rent != null ? Number(row.monthly_rent) : undefined,
-        property_id: row.property_id || undefined,
+        property_id: row.property_id as string,
         property_rent: property?.rent_amount != null ? Number(property.rent_amount) : undefined,
         is_active: true,
       })
@@ -202,8 +202,9 @@ async function persistNeon(args: {
 }) {
   const { body, owner, result } = args
   const sql = getDb()
+  const priorRows = await sql`select id from public.c2b_transactions where trans_id = ${body.TransID} limit 1`
+  const isNewTransaction = priorRows.length === 0
 
-  // Persist the callback idempotently and use the database UUID for the audit FK.
   const rows = await sql`
     insert into public.c2b_transactions (
       user_id, paybill_id, transaction_type, trans_id, trans_time, trans_amount,
@@ -247,11 +248,11 @@ async function persistNeon(args: {
       } else {
         const inserted = await sql`
           insert into public.rent_payments (
-            user_id, tenant_id, property_id, amount, paid_date, payment_date,
+            user_id, tenant_id, property_id, amount, due_date, paid_date, payment_date,
             status, payment_method, reference_number, notes
           ) values (
             ${owner.user_id}, ${result.matched_tenant_id}, ${propertyId},
-            ${Number(body.TransAmount)}, current_date, current_date,
+            ${Number(body.TransAmount)}, current_date, current_date, current_date,
             'paid', 'mpesa', ${body.TransID},
             ${"Auto-reconciled via " + result.match_method + " (TransID " + body.TransID + ")"}
           )
@@ -269,38 +270,53 @@ async function persistNeon(args: {
   }
 
   if (matchedPaymentId) {
-    await sql`update public.c2b_transactions set matched_payment_id = ${matchedPaymentId} where id = ${c2bId}`
+    await sql`update public.c2b_transactions set matched_payment_id = ${matchedPaymentId}, match_status = 'matched' where id = ${c2bId}`
+  } else if (decision === "unmatched" && result.matched_tenant_id) {
+    await sql`update public.c2b_transactions set match_status = 'unmatched' where id = ${c2bId}`
   }
 
-  await sql`
-    insert into public.reconciliation_audit (
-      user_id, c2b_transaction_id, decision, matched_tenant_id, matched_payment_id, confidence, notes
-    ) values (
-      ${owner.user_id}, ${c2bId}, ${decision},
-      ${decision === "matched" ? result.matched_tenant_id : null},
-      ${matchedPaymentId}, ${result.match_confidence}, ${result.notes}
-    )
-  `
+  const auditRows = await sql`select id from public.reconciliation_audit where c2b_transaction_id = ${c2bId} limit 1`
+  if (!auditRows.length) {
+    await sql`
+      insert into public.reconciliation_audit (
+        user_id, c2b_transaction_id, decision, matched_tenant_id, matched_payment_id, confidence, notes
+      ) values (
+        ${owner.user_id}, ${c2bId}, ${decision},
+        ${decision === "matched" ? result.matched_tenant_id : null},
+        ${matchedPaymentId}, ${result.match_confidence}, ${result.notes}
+      )
+    `
+  }
 
-  await sql`
-    update public.paybills
-    set matched_count = matched_count + ${matchedPaymentId ? 1 : 0},
-        unmatched_count = unmatched_count + ${matchedPaymentId ? 0 : 1},
-        last_payment_at = now()
-    where id = ${owner.paybill_id}
-  `
+  if (isNewTransaction) {
+    await sql`
+      update public.paybills
+      set matched_count = matched_count + ${matchedPaymentId ? 1 : 0},
+          unmatched_count = unmatched_count + ${matchedPaymentId ? 0 : 1},
+          last_payment_at = now()
+      where id = ${owner.paybill_id}
+    `
+  }
 }
+
 async function persistSupabase(args: {
   body: C2BConfirmationRequest
   txn: C2BTransaction
   owner: { user_id: string; paybill_id: string }
   result: ReturnType<typeof reconcile>
-  billTenantId: string | null
 }) {
   // Daraja callbacks have no user session. Use the service role explicitly;
   // falling back to an anonymous cookie client silently loses writes under RLS.
   const supa = createServiceClient()
   if (!supa) throw new Error("SUPABASE_SERVICE_ROLE_KEY is required for C2B callback persistence")
+
+  const { data: priorC2B, error: priorErr } = await supa
+    .from("c2b_transactions")
+    .select("id")
+    .eq("trans_id", args.body.TransID)
+    .maybeSingle()
+  if (priorErr) throw priorErr
+  const isNewTransaction = !priorC2B
 
   const { data: c2bRow, error: txnErr } = await supa
     .from("c2b_transactions")
@@ -351,6 +367,12 @@ async function persistSupabase(args: {
       if (existing) {
         matchedPaymentId = existing.id
       } else {
+        const today = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Africa/Nairobi",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date())
         const { data: payment, error: payErr } = await supa
           .from("rent_payments")
           .insert({
@@ -358,8 +380,9 @@ async function persistSupabase(args: {
             tenant_id: args.result.matched_tenant_id,
             property_id: tenant.property_id,
             amount: Number(args.body.TransAmount),
-            paid_date: new Date().toISOString().slice(0, 10),
-            payment_date: new Date().toISOString().slice(0, 10),
+            due_date: today,
+            paid_date: today,
+            payment_date: today,
             status: "paid",
             payment_method: "mpesa",
             reference_number: args.body.TransID,
@@ -386,7 +409,11 @@ async function persistSupabase(args: {
       .eq("id", c2bRow.id)
     if (error) throw error
   } else if (decision === "unmatched" && args.result.matched_tenant_id) {
-    await supa.from("c2b_transactions").update({ match_status: "unmatched" }).eq("id", c2bRow.id)
+    const { error } = await supa
+      .from("c2b_transactions")
+      .update({ match_status: "unmatched" })
+      .eq("id", c2bRow.id)
+    if (error) throw error
   }
 
   const { data: priorAudit, error: auditLookupErr } = await supa
