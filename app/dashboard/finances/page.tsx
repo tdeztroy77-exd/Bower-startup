@@ -46,8 +46,8 @@ export default function FinancesPage() {
       try {
         const supabase = createClient()
         const currentMonth = new Date()
-        const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1)
-        const lastDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0, 23, 59, 59)
+        const firstDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth(), 1)).toISOString().slice(0, 10)
+        const lastDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0)).toISOString().slice(0, 10)
 
         const [paymentsRes, expensesRes] = await Promise.all([
           supabase
@@ -57,14 +57,13 @@ export default function FinancesPage() {
               tenants (full_name, first_name, last_name),
               properties (name)
             `)
-            .gte("due_date", firstDayOfMonth.toISOString())
-            .lte("due_date", lastDayOfMonth.toISOString())
+            .or(`and(due_date.gte.${firstDayOfMonth},due_date.lte.${lastDayOfMonth}),and(paid_date.gte.${firstDayOfMonth},paid_date.lte.${lastDayOfMonth})`)
             .order("due_date", { ascending: false }),
           supabase
             .from("expenses")
             .select("*, properties(name)")
-            .gte("expense_date", firstDayOfMonth.toISOString())
-            .lte("expense_date", lastDayOfMonth.toISOString())
+            .gte("expense_date", firstDayOfMonth)
+            .lte("expense_date", lastDayOfMonth)
             .order("expense_date", { ascending: false }),
         ])
 
@@ -83,10 +82,16 @@ export default function FinancesPage() {
     fetchFinancialData()
   }, [])
 
-  const totalRentDue = rentPayments?.reduce((sum, payment) => sum + Number(payment.amount || 0), 0) || 0
-  const totalRentPaid =
-    rentPayments?.filter((p) => p.status === "paid" || p.status === "completed")
-      .reduce((sum, payment) => sum + Number(payment.amount || 0), 0) || 0
+  const inCurrentMonth = (value?: string | null) => Boolean(
+    value && value >= new Date().toISOString().slice(0, 7) + "-01" &&
+    value <= new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().slice(0, 10)
+  )
+  const totalRentDue = rentPayments
+    .filter((payment) => inCurrentMonth(payment.due_date))
+    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+  const totalRentPaid = rentPayments
+    .filter((payment) => (payment.status === "paid" || payment.status === "completed") && inCurrentMonth(payment.paid_date || payment.payment_date))
+    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
   const totalExpenses = expenses?.reduce((sum, expense) => sum + Number(expense.amount || 0), 0) || 0
   const netIncome = totalRentPaid - totalExpenses
   const collectRate = totalRentDue > 0 ? Math.round((totalRentPaid / totalRentDue) * 100) : 0

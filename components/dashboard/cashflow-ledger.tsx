@@ -26,17 +26,19 @@ export interface TrendPoint {
  * number a landlord opens the product to read, so it is set as type: the
  * collected figure, the collection rate, and the four figures underneath it.
  *
- * The six-month history is a pair of 14px bars per month — enough to see
- * direction and seasonality, small enough to stay a footnote. The full
- * chart lives in Reports, where exploration is the point.
+ * The six-month history is a readable chart, followed by collection health
+ * and the biggest expense categories. The dashboard should use its space to
+ * explain the numbers, not leave a blank half-card beneath them.
  */
 export function CashflowLedger({
   cashflow,
   trend,
+  expensesByCategory,
   periodLabel,
 }: {
   cashflow: Cashflow
   trend: TrendPoint[]
+  expensesByCategory: Array<{ name: string; value: number }>
   periodLabel?: string
 }) {
   const peak = Math.max(...trend.map((point) => Math.max(point.income, point.expense)), 1)
@@ -113,18 +115,18 @@ export function CashflowLedger({
             </div>
           </div>
 
-          <div className="mt-3 flex h-14 items-end gap-2">
+          <div className="mt-4 flex h-28 items-end gap-3 border-b border-border/70 pb-1">
             {trend.map((point) => (
-              <div key={point.label} className="flex h-full flex-1 items-end gap-[3px]">
+              <div key={point.label} className="flex h-full min-w-0 flex-1 items-end gap-1.5">
                 <div
-                  className="w-1/2 rounded-t-[3px] bg-primary"
-                  style={{ height: `${Math.max(2, (point.income / peak) * 100)}%` }}
-                  title={`${point.label} income`}
+                  className="w-1/2 rounded-t-[4px] bg-primary transition-[height] duration-500"
+                  style={{ height: point.income > 0 ? `${Math.max(4, (point.income / peak) * 100)}%` : "0%" }}
+                  title={`${point.label} income: ${formatKenyaCurrency(point.income)}`}
                 />
                 <div
-                  className="w-1/2 rounded-t-[3px] bg-chart-5"
-                  style={{ height: `${Math.max(2, (point.expense / peak) * 100)}%` }}
-                  title={`${point.label} expense`}
+                  className="w-1/2 rounded-t-[4px] bg-chart-5 transition-[height] duration-500"
+                  style={{ height: point.expense > 0 ? `${Math.max(4, (point.expense / peak) * 100)}%` : "0%" }}
+                  title={`${point.label} expense: ${formatKenyaCurrency(point.expense)}`}
                 />
               </div>
             ))}
@@ -141,7 +143,72 @@ export function CashflowLedger({
             ))}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+          No six-month cashflow history yet. Recorded rent and expenses will build this chart.
+        </div>
+      )}
+
+      <div className="grid gap-4 border-t border-border/70 pt-4 md:grid-cols-2">
+        <section className="min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              Collection health
+            </p>
+            <span className="text-xs font-semibold tabular text-foreground">
+              {cashflow.collectRate}% collected
+            </span>
+          </div>
+          <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="bg-primary transition-[width] duration-500"
+              style={{ width: `${cashflow.due > 0 ? Math.min(100, (cashflow.collected / cashflow.due) * 100) : 0}%` }}
+            />
+            <div
+              className="bg-destructive/65 transition-[width] duration-500"
+              style={{ width: `${cashflow.due > 0 ? Math.min(100, (cashflow.outstanding / cashflow.due) * 100) : 0}%` }}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Received</p>
+              <p className="mt-0.5 text-sm font-semibold tabular text-foreground">{formatKenyaCurrency(cashflow.collected)}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Still to collect</p>
+              <p className="mt-0.5 text-sm font-semibold tabular text-destructive">{formatKenyaCurrency(cashflow.outstanding)}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="min-w-0">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            Where expenses went
+          </p>
+          {expensesByCategory.length ? (
+            <div className="mt-3 space-y-2.5">
+              {expensesByCategory.slice(0, 4).map((item) => {
+                const share = cashflow.expenses > 0 ? (item.value / cashflow.expenses) * 100 : 0
+                return (
+                  <div key={item.name} className="space-y-1">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                      <span className="truncate capitalize text-muted-foreground">{item.name.replace(/_/g, " ")}</span>
+                      <span className="shrink-0 font-medium tabular text-foreground">{formatKenyaCurrency(item.value)}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-chart-5" style={{ width: `${Math.min(100, share)}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="mt-3 rounded-lg bg-muted/45 px-3 py-4 text-xs text-muted-foreground">
+              No expenses recorded for this period.
+            </p>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

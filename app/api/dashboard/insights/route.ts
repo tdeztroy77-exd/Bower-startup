@@ -45,7 +45,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
   ] = await Promise.all([
     supabase
       .from("rent_payments")
-      .select("amount, status, due_date, payment_date, property_id, tenant_id")
+      .select("amount, status, due_date, paid_date, payment_date, property_id, tenant_id")
       .eq("user_id", userId)
       .gte("due_date", trendStart.toISOString().slice(0, 10)),
     supabase
@@ -101,6 +101,8 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     amount: number | string | null
     status: string | null
     due_date: string | null
+    paid_date: string | null
+    payment_date: string | null
   }>
   const expenseRows = (expenses.data || []) as Array<{
     amount: number | string | null
@@ -120,10 +122,22 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
 
   const monthPayments = paymentRows.filter((payment) => inCurrentMonth(payment.due_date))
   const dueThisMonth = monthPayments.reduce((sum, payment) => sum + amountOf(payment), 0)
-  const collectedThisMonth = monthPayments
+  // Cash received belongs to the date it was paid, not the date it was due.
+  // Fall back to due_date for older records that predate payment_date tracking.
+  const receivedInCurrentMonth = (payment: (typeof paymentRows)[number]) =>
+    isSettled(payment.status) && inCurrentMonth(payment.paid_date || payment.payment_date || payment.due_date)
+  const collectedThisMonth = paymentRows
+    .filter(receivedInCurrentMonth)
+    .reduce((sum, payment) => sum + amountOf(payment), 0)
+  const collectedAgainstThisMonthDue = monthPayments
     .filter((payment) => isSettled(payment.status))
     .reduce((sum, payment) => sum + amountOf(payment), 0)
-  const outstanding = Math.max(0, dueThisMonth - collectedThisMonth)
+  const outstanding = monthPayments
+    .filter((payment) => !isSettled(payment.status))
+    .reduce((sum, payment) => sum + amountOf(payment), 0)
+  const collectionRate = dueThisMonth > 0
+    ? Math.round((collectedAgainstThisMonthDue / dueThisMonth) * 100)
+    : 0
 
   const monthExpenses = expenseRows.filter((expense) => inCurrentMonth(expense.expense_date))
   const expensesThisMonth = monthExpenses.reduce((sum, expense) => sum + amountOf(expense), 0)
@@ -144,7 +158,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     }
     const due = paymentRows.filter((p) => within(p.due_date)).reduce((s, p) => s + amountOf(p), 0)
     const income = paymentRows
-      .filter((p) => isSettled(p.status) && within(p.due_date))
+      .filter((p) => isSettled(p.status) && within(p.paid_date || p.payment_date || p.due_date))
       .reduce((s, p) => s + amountOf(p), 0)
     return {
       month: MONTHS[m],
@@ -224,7 +238,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
       outstanding,
       expenses: expensesThisMonth,
       net: netThisMonth,
-      collectRate: dueThisMonth > 0 ? Math.round((collectedThisMonth / dueThisMonth) * 100) : 0,
+      collectRate: collectionRate,
     },
     attention: {
       overdue: {
