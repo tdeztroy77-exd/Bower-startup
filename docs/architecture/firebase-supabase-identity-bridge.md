@@ -135,3 +135,21 @@ The first SQL draft used `SECURITY DEFINER` for the identity resolver. That impl
 The live database was inspected using read-only catalog queries. Confirmed current policy counts: public 124 total / 119 containing `auth.uid()`; Storage 8 total / 7 containing `auth.uid()`. A function inventory also identified existing functions that must be reviewed for compatibility before enabling Firebase-only traffic. No live schema changes were made.
 
 The revised SQL and tests remain drafts. They have not been executed against a database, and static review is not a substitute for a local PostgreSQL/Supabase test run.
+
+
+## Existing database-function compatibility — 2026-12-05
+
+A read-only catalog inspection confirmed the following existing public functions depend on `auth.uid()` and must resolve Firebase subjects to the canonical Bower UUID:
+
+- `can_access_property(uuid)`
+- `company_member_id(uuid, uuid)`
+- `company_role(uuid, uuid)`
+- `company_unread_counts(uuid)`
+- `ensure_subscription(uuid)`
+- `guard_team_member_self_update()`
+- `is_company_admin(uuid, uuid)`
+- `is_company_member(uuid)` and `is_company_member(uuid, uuid)`
+
+The new draft `supabase-setup/30-firebase-identity-function-compat.sql` preserves the existing UUID model, business predicates, overloads, and function return types while replacing actor resolution with `private.current_bower_user_id()`. The subscription function explicitly rejects authenticated callers whose resolved canonical identity differs from the requested user. The team-member update trigger explicitly rejects authenticated but unlinked identities.
+
+The migration remains a draft and has not been executed. Before considering it validated, compare its definitions against the current catalog, test the exact function signatures and trigger behavior in a disposable local database, and verify the existing function ACLs and trigger attachment are preserved. RLS policy rewriting is a separate subsequent migration.
