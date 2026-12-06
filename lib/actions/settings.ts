@@ -157,13 +157,7 @@ export async function signOutAllDevices(): Promise<ActionResult> {
     }
   }
 
-  // Existing Supabase sessions remain supported only during account migration.
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signOut({ scope: "global" })
-  if (error) {
-    console.error("[bower] legacy global sign-out error", error.message)
-    return { error: "Could not revoke all legacy sessions. This device will still be signed out." }
+  return {
+    error: "No verified Firebase session was available to revoke. This device will still be signed out.",
   }
-
-  return { success: true }
 }
