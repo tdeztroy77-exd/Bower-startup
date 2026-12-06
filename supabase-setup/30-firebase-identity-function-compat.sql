@@ -33,7 +33,7 @@ as $function$
           select 1
           from public.managed_landlords ml
           where ml.id = p.landlord_id
-            and public.is_company_member(ml.company_id)
+            and public.is_company_member(ml.company_id, private.current_bower_user_id())
         )
         or (
           p.managing_agent_id is not null
