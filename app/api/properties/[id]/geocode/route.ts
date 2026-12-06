@@ -6,15 +6,15 @@ import { geocodeProperty } from "@/lib/geocoding"
  * POST /api/properties/[id]/geocode
  *
  * Forward-geocodes one property's address via OpenStreetMap Nominatim and
- * saves the coordinates. Matches are limited to Kenya and to an address or
- * town; see lib/geocoding.ts.
+ * saves the coordinates. Matches are limited to the property's country and to
+ * an address or town; see lib/geocoding.ts.
  */
 export const runtime = "nodejs"
 
 export const POST = withAuth(async (_request, { supabase, userId }, { id }) => {
   const { data: property, error: propertyError } = await supabase
     .from("properties")
-    .select("id, address, city, county, name")
+    .select("id, address, city, county, country, name")
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle()
@@ -39,7 +39,10 @@ export const POST = withAuth(async (_request, { supabase, userId }, { id }) => {
   }
 
   if (!match) {
-    return NextResponse.json({ ok: false, message: "No Kenyan address or town match found" }, { status: 200 })
+    return NextResponse.json(
+      { ok: false, message: `No address or town match found in ${property.country}` },
+      { status: 200 },
+    )
   }
 
   const { error: updateError } = await supabase

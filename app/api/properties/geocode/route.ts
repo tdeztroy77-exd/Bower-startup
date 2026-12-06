@@ -13,7 +13,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   const afterId = typeof body.afterId === "string" && UUID_PATTERN.test(body.afterId) ? body.afterId : null
   const missingCoordinates = supabase
     .from("properties")
-    .select("id, address, city, county, name")
+    .select("id, address, city, county, country, name")
     .eq("user_id", userId)
     .or("latitude.is.null,longitude.is.null")
   const propertiesQuery = afterId ? missingCoordinates.gt("id", afterId) : missingCoordinates
