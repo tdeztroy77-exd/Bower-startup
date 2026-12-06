@@ -40,7 +40,7 @@ export interface SendInviteEmailResult {
 export async function sendInviteEmail(
   input: SendInviteEmailInput,
 ): Promise<SendInviteEmailResult> {
-  const origin = input.origin ?? "https://bower-startup.vercel.app"
+  const origin = input.origin ?? "https://v0-bower-startup.vercel.app"
   const link = inviteUrl(origin, input.token)
   const expiresAt = new Date(input.expiresAt)
   const role = input.role ?? "agent"
