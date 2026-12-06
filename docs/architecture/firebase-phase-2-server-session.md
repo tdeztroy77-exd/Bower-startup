@@ -1,12 +1,12 @@
 # Firebase Phase 2 — verified server session and middleware migration
 
-> **Implementation status (2026-12-05):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #16 is draft and unmerged. The implementation sequence below is now an execution record, not a list of pending code tasks. Live SQL migrations 29–32 and production Firebase/Vercel configuration remain activation gates.
+> **Implementation status (2026-12-06):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #16 is draft and unmerged. The implementation sequence below is an execution record, not a list of pending code tasks. Live SQL migrations 29–32 and Firebase web/Admin configuration remain activation gates. The branch is currently 4 commits behind `main` and must be synchronized before review/merge.
 
 **Implementation branch:** `feat/firebase-auth-runtime` (PR #16), stacked on the Phase 2 route-policy work in PR #15.  
 **Base:** Phase 2 branch; PR #16 remains draft and unmerged.  
 **Identity provider:** Firebase Authentication (`bower-87b84`)  
 **Data platform:** Supabase (`kgxyhvzimgybgpuvbcry`)  
-**Status:** Firebase runtime and consumer migration are implemented on the feature branch; CI checks passed. Production activation is blocked on database migration review/application, Firebase/Vercel configuration, and end-to-end validation.
+**Status:** Firebase runtime and consumer migration are implemented on the feature branch. The earlier implementation CI run passed; the latest documentation/test-only commits have a Vercel preview queued and have not yet received a fresh complete check run. Production activation is blocked on branch synchronization, database migration review/application, Firebase configuration, and end-to-end validation.
 
 ## Objective
 
