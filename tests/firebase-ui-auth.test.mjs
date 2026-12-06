@@ -9,6 +9,9 @@ test("authentication routes render FirebaseUI rather than Bower credential forms
   assert.match(read("../app/(marketing)/auth/sign-up/page.tsx"), /FirebaseSignUp/)
   assert.match(read("../components/auth/firebase-sign-in.tsx"), /SignInAuthScreen/)
   assert.match(read("../components/auth/firebase-sign-up.tsx"), /SignUpAuthScreen/)
+  assert.match(read("../components/company/accept-invite-form.tsx"), /SignInAuthScreen/)
+  assert.match(read("../components/company/accept-invite-form.tsx"), /SignUpAuthScreen/)
+  assert.doesNotMatch(read("../components/company/accept-invite-form.tsx"), /type="password"|signInWithEmailAndPassword|createUserWithEmailAndPassword/)
   assert.match(read("../components/auth/firebase-ui-provider.tsx"), /FirebaseUIProvider/)
 })
 
