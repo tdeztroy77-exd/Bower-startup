@@ -2,11 +2,11 @@
 
 > **Implementation status (2026-12-05):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #16 is draft and unmerged. The implementation sequence below is now an execution record, not a list of pending code tasks. Live SQL migrations 29–32 and production Firebase/Vercel configuration remain activation gates.
 
-**Branch:** `feat/firebase-server-session-phase-2`  
-**Base:** `main` after Phase 1 checkpoint PR #14  
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16), stacked on the Phase 2 route-policy work in PR #15.  
+**Base:** Phase 2 branch; PR #16 remains draft and unmerged.  
 **Identity provider:** Firebase Authentication (`bower-87b84`)  
 **Data platform:** Supabase (`kgxyhvzimgybgpuvbcry`)  
-**Status:** in progress; route-policy extraction completed, Firebase Admin/session runtime pending SDK dependency gate.
+**Status:** Firebase runtime and consumer migration are implemented on the feature branch; CI checks passed. Production activation is blocked on database migration review/application, Firebase/Vercel configuration, and end-to-end validation.
 
 ## Objective
 
@@ -94,7 +94,7 @@ Other application dependencies:
 - Added `tests/auth-route-policy.test.mjs` covering dashboard paths, login/signup, protected APIs, each external callback class and unknown API routes.
 - Added `pnpm test:auth-route-policy`.
 
-This is a behavior-preserving preparation step. It does not authenticate Firebase users and does not claim to complete the middleware migration.
+This was the initial behavior-preserving preparation step in PR #15. PR #16 subsequently implements Firebase authentication and the middleware migration.
 
 ### 2.2 — Firebase Admin verifier (implemented in PR #16)
 
@@ -150,9 +150,10 @@ Required before Phase 2 can be called complete:
 
 - SQL migrations 29–32 are still drafts and have not been applied to the live Supabase project.
 - Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
-- Ensure `NEXT_PUBLIC_APP_URL` matches the production origin and the Firebase Auth authorized domains include the deployed domain.
+- `NEXT_PUBLIC_APP_URL` is set on the linked Vercel project to `https://v0-bower-startup.vercel.app`; verify this remains the intended canonical host before production rollout.
+- Add the deployed host to Firebase Auth authorized domains.
 - Enable the Firebase Email/Password provider and configure Firebase email templates.
 - Run end-to-end tests against the actual Supabase project for cross-user/cross-company RLS, Storage, Realtime, invitation acceptance, password reset, and all-device revocation.
 - Do not disable legacy Supabase Auth until existing-account migration and rollback requirements are proven.
 
-The PR contains code and CI validation only. No live SQL migration, production setting change, merge, or deployment is performed by this phase checkpoint.
+PR #16 contains code and CI validation. The Vercel `NEXT_PUBLIC_APP_URL` setting was added to the linked `bower-startup-83` project for production, preview, and development. No live SQL migration, merge, or production deployment has been performed.
