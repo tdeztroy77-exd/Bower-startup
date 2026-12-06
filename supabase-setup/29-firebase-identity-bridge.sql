@@ -1,5 +1,5 @@
 -- Bower Firebase -> canonical UUID identity bridge
--- DRAFT ONLY: review and validate in a local/test database before production.
+-- Applied to Supabase project kgxyhvzimgybgpuvbcry on 2026-12-06 as firebase_identity_bridge_29.
 -- This migration creates the mapping and a SECURITY INVOKER resolver only.
 -- It deliberately does NOT rewrite existing RLS policies or app auth flows.
 
