@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server"
 import { getRouteAccessPolicy } from "@/lib/auth/route-policy"
 import { getFirebaseSessionCookieName } from "@/lib/auth/firebase-session"
 import { createFirebaseServerContextFromToken } from "@/lib/supabase/firebase-server"
-import { updateSession as updateLegacySupabaseSession } from "@/lib/supabase/middleware"
 
 export async function updateFirebaseSession(request: NextRequest) {
   const { pathname, search } = request.nextUrl
@@ -19,9 +18,13 @@ export async function updateFirebaseSession(request: NextRequest) {
 
   const token = request.cookies.get(getFirebaseSessionCookieName())?.value
 
-  // Keep existing Supabase sessions working only when there is no Firebase
-  // cookie. A present-but-invalid Firebase cookie never falls back to trust.
-  if (!token) return updateLegacySupabaseSession(request)
+  // Firebase is the only interactive identity provider. Missing cookies never
+  // fall back to Supabase Auth; protected requests fail closed.
+  if (!token) {
+    if (policy.isDashboard) return NextResponse.redirect(loginUrl(request, pathname + search))
+    if (policy.requiresApiSession) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    return NextResponse.next()
+  }
 
   const context = await createFirebaseServerContextFromToken(token, true)
   if (!context) {
