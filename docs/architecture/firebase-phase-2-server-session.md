@@ -1,9 +1,9 @@
 # Firebase Phase 2 — verified server session and middleware migration
 
-> **Implementation status (2026-12-06):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #15 was squash-merged into `main` as `9938b147d3dc39e7e38bc4d6902a817c97093a06`. PR #16 now targets `main`; its branch is synchronized (0 commits behind) and CI run 76 is in progress. The implementation sequence below is an execution record, not a list of pending code tasks. Supabase migrations 29, 30, 30c, 31 and 32 were applied on 2026-12-06 and their catalog/revocation checks passed. Firebase Web App configuration and the server-only Admin service-account credential remain outstanding.
+> **Implementation status (2026-12-06):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #15 was squash-merged into `main` as `9938b147d3dc39e7e38bc4d6902a817c97093a06`. PR #16 was squash-merged into `main` as `041448face1f7501a1d2fc092ca600b0abcb1f0c`; the merged commit's CI run passed. The implementation sequence below is an execution record, not a list of pending code tasks. Supabase migrations 29, 30, 30c, 31 and 32 were applied on 2026-12-06 and their catalog/revocation checks passed. Firebase Web App configuration and the server-only Admin service-account credential remain outstanding.
 
-**Implementation branch:** `feat/firebase-auth-runtime` (PR #16), stacked on the Phase 2 route-policy work in PR #15.  
-**Base:** `main` after PR #15 merge (`9938b147d3dc39e7e38bc4d6902a817c97093a06`). PR #16 targets `main`; branch synchronized at 0 behind.  
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16; merged).  
+**Base:** `main`; PR #15 and PR #16 are both merged.  
 **Identity provider:** Firebase Authentication (`bower-87b84`)  
 **Data platform:** Supabase (`kgxyhvzimgybgpuvbcry`)  
 **Status:** Firebase runtime and consumer migration are implemented on the feature branch. The earlier implementation CI run passed. Supabase identity/RLS migrations are applied and their database catalog/revocation checks passed. Production activation is blocked on Firebase configuration, CI completion and end-to-end validation.
@@ -148,7 +148,7 @@ Required before Phase 2 can be called complete:
 
 ## Current activation gates
 
-- SQL migrations 29–32 are still drafts and have not been applied to the live Supabase project. The catalog/behavior test script for migration 32 is `supabase-setup/32-firebase-auth-provisioning-tests.sql`; run it only in a disposable test database after applying 29–32 there.
+- Supabase migrations `firebase_identity_bridge_29`, `firebase_identity_function_compat_30`, `firebase_company_member_policy_helper_30c`, `firebase_rls_policy_compat_31` and `firebase_auth_provisioning_32` are applied. The corresponding catalog/revocation checks passed. The policy inventory remains 124 public and 8 Storage policies, with 119 public and 7 Storage policies using the canonical identity helper and no remaining `auth.uid()` references in those policies.
 - Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
 - `NEXT_PUBLIC_APP_URL` is set on the linked Vercel project `bower-startup-83` to the verified domain `https://v0-bower-startup.vercel.app` for production, preview and development.
 - Add the deployed host to Firebase Auth authorized domains.
@@ -156,4 +156,4 @@ Required before Phase 2 can be called complete:
 - Run end-to-end tests against the actual Supabase project for cross-user/cross-company RLS, Storage, Realtime, invitation acceptance, password reset, and all-device revocation.
 - Do not disable legacy Supabase Auth until existing-account migration and rollback requirements are proven.
 
-PR #16 contains the runtime implementation and code checks. Vercel has `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_PROJECT_ID` configured on `bower-startup-83`. The Firebase Web App values (`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_APP_ID`) and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` are not configured yet. No production deployment has been initiated. Supabase migrations 29–32 plus helper 30c are applied as listed above.
+PR #16 is merged and its GitHub CI passed (frozen install, client-boundary check, four auth test suites, TypeScript and Next build). Vercel has `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_PROJECT_ID` configured on `bower-startup-83`. The Firebase Web App values (`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_APP_ID`) and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` are not configured yet. The automatic production deployment created by the merge was canceled before completion because those required Firebase credentials are missing; the previous production deployment remains active. Supabase migrations 29–32 plus helper 30c are applied as listed above.
