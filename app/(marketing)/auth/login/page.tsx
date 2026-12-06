@@ -1,28 +1,10 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import LoginForm from "@/components/login-form"
-import { AuthShell } from "@/components/auth-shell"
+import { FirebaseSignIn } from "@/components/auth/firebase-sign-in"
 
 export const dynamic = "force-dynamic"
-
-export const metadata: Metadata = {
-  title: "Sign in — Bower",
-  description: "Sign in to your Bower landlord dashboard.",
-}
+export const metadata: Metadata = { title: "Sign in — Bower", description: "Sign in securely with Firebase." }
 
 export default function LoginPage() {
-  return (
-    <AuthShell
-      eyebrow="Welcome back"
-      title="Run your portfolio without the paperwork."
-      body="Pick up exactly where you left off — tenants, leases, payments and maintenance all waiting for you."
-      footerPrompt="First time here?"
-      footerHref="/auth/sign-up"
-      footerLabel="Create an account"
-    >
-      <Suspense fallback={null}>
-        <LoginForm />
-      </Suspense>
-    </AuthShell>
-  )
+  return <main className="flex min-h-screen items-center justify-center bg-background px-5 py-12"><div className="w-full max-w-lg"><div className="mb-8 text-center"><p className="text-sm font-semibold tracking-wide text-primary">BOWER</p><h1 className="mt-3 text-2xl font-semibold">Sign in to Bower</h1><p className="mt-2 text-sm text-muted-foreground">Authentication is securely provided by Firebase.</p></div><Suspense fallback={<p className="text-center text-sm text-muted-foreground">Loading Firebase Authentication…</p>}><FirebaseSignIn /></Suspense></div></main>
 }

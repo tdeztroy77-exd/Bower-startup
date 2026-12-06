@@ -1,23 +1,9 @@
 import type { Metadata } from "next"
-import SignUpForm from "@/components/sign-up-form"
-import { AuthShell } from "@/components/auth-shell"
+import { FirebaseSignUp } from "@/components/auth/firebase-sign-up"
 
-export const metadata: Metadata = {
-  title: "Get started — Bower",
-  description: "Create your Bower landlord account in seconds.",
-}
+export const dynamic = "force-dynamic"
+export const metadata: Metadata = { title: "Create account — Bower", description: "Create your Bower account with Firebase Authentication." }
 
 export default function SignUpPage() {
-  return (
-    <AuthShell
-      eyebrow="Get started"
-      title="Your first 14 days are free."
-      body="No credit card. Set up your portfolio, invite your first tenant and start collecting rent in minutes."
-      footerPrompt="Already have an account?"
-      footerHref="/auth/login"
-      footerLabel="Sign in"
-    >
-      <SignUpForm />
-    </AuthShell>
-  )
+  return <main className="flex min-h-screen items-center justify-center bg-background px-5 py-12"><div className="w-full max-w-lg"><div className="mb-8 text-center"><p className="text-sm font-semibold tracking-wide text-primary">BOWER</p><h1 className="mt-3 text-2xl font-semibold">Create your account</h1><p className="mt-2 text-sm text-muted-foreground">Authentication is securely provided by Firebase.</p></div><FirebaseSignUp /></div></main>
 }

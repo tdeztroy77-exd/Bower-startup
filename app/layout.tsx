@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next"
 import { Fraunces } from "next/font/google"
 import localFont from "next/font/local"
 import { ThemeProvider } from "@/components/theme-provider"
+import { FirebaseAuthProvider } from "@/components/auth/firebase-auth-provider"
+import { BowerFirebaseUIProvider } from "@/components/auth/firebase-ui-provider"
 import { CookieConsent } from "@/components/cookie-consent"
 import "./globals.css"
 
@@ -108,8 +110,12 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${satoshi.variable} antialiased`} suppressHydrationWarning>
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
-          <CookieConsent />
+          <BowerFirebaseUIProvider>
+            <FirebaseAuthProvider>
+              {children}
+              <CookieConsent />
+            </FirebaseAuthProvider>
+          </BowerFirebaseUIProvider>
         </ThemeProvider>
         <script
           type="application/ld+json"

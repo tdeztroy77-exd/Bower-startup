@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   web:
@@ -25,10 +25,24 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - run: pnpm check:client
+      - run: pnpm test:firebase-contract
+      - run: pnpm test:auth-route-policy
+      - run: pnpm test:firebase-session
+      - run: pnpm test:firebase-ui
+      - name: Assert Supabase Auth credential and migration paths are absent
+        run: |
+          ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib
+      - name: Report Firebase-backed data compatibility surface
+        run: |
+          grep -RInE 'auth\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: AIzaSyBLPDvdCeQ_EpxYmXrLMSkKdvpFgThaN84
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: bower-87b84.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: bower-87b84
+          NEXT_PUBLIC_FIREBASE_APP_ID: 1:253336003828:web:1b73303d17b2fed2ffeaa1

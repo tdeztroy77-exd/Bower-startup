@@ -12,12 +12,12 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { AccountingExport } from "@/components/accounting-export"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
+import { ChangePasswordForm } from "@/components/settings/change-password-form"
+import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
 import {
   updateProfile,
-  updatePassword,
   updatePreferences,
   updateNotifications,
-  signOutAllDevices,
 } from "@/lib/actions/settings"
 
 export const dynamic = "force-dynamic"
@@ -305,18 +305,7 @@ export default async function SettingsPage() {
 
         <TabsContent value="security">
           <Panel title="Security" description="Password, account protection and active sessions.">
-            <form action={updatePassword} className="space-y-4">
-              <div className="grid gap-5 md:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="new_password">New password</Label>
-                  <Input id="new_password" name="new_password" type="password" minLength={6} required autoComplete="new-password" />
-                  <p className="text-[11px] leading-4 text-muted-foreground">At least six characters.</p>
-                </div>
-              </div>
-              <Button type="submit" size="sm" className="rounded-lg">
-                Update password
-              </Button>
-            </form>
+            <ChangePasswordForm />
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
               <div>
@@ -337,16 +326,7 @@ export default async function SettingsPage() {
                   Sign out everywhere if you no longer trust a device.
                 </p>
               </div>
-              <form action={signOutAllDevices}>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  size="sm"
-                  className="rounded-lg border-destructive/30 bg-card text-destructive hover:bg-destructive/[0.06] hover:text-destructive"
-                >
-                  Sign out all devices
-                </Button>
-              </form>
+              <SignOutAllDevicesButton />
             </div>
           </Panel>
         </TabsContent>

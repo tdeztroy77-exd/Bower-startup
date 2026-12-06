@@ -3,11 +3,13 @@ import { redirect } from "next/navigation"
 import { startOfMonth } from "date-fns"
 import { createClient } from "@/lib/supabase/server"
 import { CompanyAuthError, requireCompanyMember } from "@/lib/company/auth"
+import { detectCompanySchema } from "@/lib/company/schema"
 import { can } from "@/lib/company/permissions"
 import type { CompanyEvent } from "@/lib/company/types"
 import { CompanyBand } from "@/components/company/company-band"
 import { CompanyCalendar } from "@/components/company/company-calendar"
 import { NotificationBell } from "@/components/company/notification-bell"
+import { SchemaNotice } from "@/components/company/schema-notice"
 
 export const metadata: Metadata = {
   title: "Team calendar — Bower",
@@ -27,6 +29,16 @@ export default async function CompanyCalendarPage() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
+
+  const schema = await detectCompanySchema(supabase)
+  if (!schema.installed) {
+    return (
+      <div className="space-y-5">
+        <CompanyBand companyName="Calendar" description="The shared team calendar." members={[]} departmentCount={0} />
+        <SchemaNotice status={schema} />
+      </div>
+    )
+  }
 
   let company: Awaited<ReturnType<typeof requireCompanyMember>>["company"] | null = null
   let viewer: Awaited<ReturnType<typeof requireCompanyMember>>["member"] | null = null

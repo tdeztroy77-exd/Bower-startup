@@ -1,3 +1,6 @@
+overrides:
+  "jwks-rsa>jose": 4.15.9
+
 allowBuilds:
   esbuild: true
   sharp: true

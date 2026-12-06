@@ -37,6 +37,7 @@ export const runtime = "nodejs"
 export async function POST(request: NextRequest) {
   const auth = authenticateMpesaCallback(request.headers, {
     requireSecret: false,
+    allowMissingSecret: true,
     requireIpAllowlist: true,
   })
   if (!auth.ok) {

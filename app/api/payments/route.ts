@@ -56,7 +56,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const fields = pickFields<Record<string, any>>(body, PAYMENT_FIELDS)
 
   const amount = toNumberOrNull(fields.amount)
-  if (amount === null) throw new HttpError("amount is required", 400)
+  if (amount === null || amount <= 0) throw new HttpError("amount must be greater than zero", 400)
   if (!blankToNull(fields.tenant_id)) throw new HttpError("tenant_id is required", 400)
   if (!blankToNull(fields.property_id)) throw new HttpError("property_id is required", 400)
 
@@ -76,20 +76,23 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data: tenant } = await supabase
     .from("tenants")
-    .select("id")
+    .select("id, property_id")
     .eq("id", tenantId)
     .eq("user_id", userId)
     .maybeSingle()
   if (!tenant) throw new HttpError("Tenant not found", 404)
+  if (tenant.property_id && tenant.property_id !== propertyId) {
+    throw new HttpError("The selected property does not match this tenant", 400)
+  }
 
-  // Auto-fill payment_date from paid_date if not provided
+  // Only settled payments receive a payment date. A pending invoice is not cash received.
   const insert = {
     ...fields,
     user_id: userId,
     amount,
     late_fee: toNumberOrNull(fields.late_fee) ?? 0,
-    payment_date: blankToNull(fields.payment_date) || blankToNull(fields.paid_date) || new Date().toISOString(),
-    paid_date: blankToNull(fields.paid_date) || blankToNull(fields.payment_date),
+    payment_date: blankToNull(fields.payment_date) || blankToNull(fields.paid_date) || (["paid", "completed"].includes(String(fields.status || "pending")) ? new Date().toISOString().slice(0, 10) : null),
+    paid_date: blankToNull(fields.paid_date) || (["paid", "completed"].includes(String(fields.status || "pending")) ? blankToNull(fields.payment_date) || new Date().toISOString().slice(0, 10) : null),
     due_date: blankToNull(fields.due_date),
     status: blankToNull(fields.status) || "pending",
     payment_method: blankToNull(fields.payment_method) || "cash",

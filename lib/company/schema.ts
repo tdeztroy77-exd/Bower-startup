@@ -20,6 +20,10 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+/** The operations patch creates the company and team foundation. */
+export const OPERATIONS_PATCH_ID = "p_2026_10_001"
+export const OPERATIONS_PATCH_FILE = "10-operations-module.sql"
+
 /** The patch that installs the company workspace. */
 export const COMPANY_PATCH_ID = "p_2026_11_006"
 export const COMPANY_PATCH_FILE = "26-company-directory.sql"
@@ -47,31 +51,21 @@ export interface SchemaRequirement {
  * job_title, avatar_url, phone, status and last_seen_at in the
  * company patch). A table-only check would call that database healthy.
  */
+/** Tables and columns supplied by the operations foundation (patch 10). */
+export const OPERATIONS_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
+  { table: "companies", columns: ["id", "owner_id", "name", "slug", "type", "address", "phone", "website", "logo_url", "created_at"] },
+  { table: "team_members", columns: ["id", "company_id", "user_id", "name", "email", "role", "invited_at", "accepted_at"] },
+]
+
+/** Tables and columns added by the company directory patch (26). */
 export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
-  { table: "companies", columns: ["id", "owner_id", "name", "slug"] },
   {
     table: "team_members",
-    columns: [
-      "id",
-      "company_id",
-      "user_id",
-      "name",
-      "email",
-      "role",
-      "department",
-      "job_title",
-      "phone",
-      "avatar_url",
-      "status",
-      "last_seen_at",
-      "invited_at",
-      "accepted_at",
-    ],
+    columns: ["id", "company_id", "department", "job_title", "phone", "avatar_url", "status", "last_seen_at"],
   },
-  { table: "company_invitations", columns: ["id", "company_id", "email", "token_hash", "status", "expires_at"] },
-  { table: "company_presence", columns: ["id", "company_id", "user_id"] },
-  { table: "company_events", columns: ["id", "company_id", "title", "starts_at", "ends_at", "type", "visibility"] },
-  { table: "managed_landlords", columns: ["id", "company_id", "name", "units", "revenue_share", "status"] },
+  { table: "company_invitations", columns: ["id", "company_id", "email", "name", "role", "department", "job_title", "token_hash", "invited_by", "invited_by_name", "expires_at", "accepted_at", "accepted_by", "revoked_at", "status", "created_at"] },
+  { table: "company_presence", columns: ["company_id", "user_id", "status", "last_heartbeat_at"] },
+  { table: "company_events", columns: ["id", "company_id", "title", "description", "starts_at", "ends_at", "type", "property_id", "location", "created_by", "created_by_name", "visibility", "created_at", "updated_at"] },
 ]
 
 /**
@@ -83,7 +77,10 @@ export const COMPANY_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
  * the same mistake as blocking it because one column is missing.
  */
 export const ALLOCATION_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
+  { table: "team_members", columns: ["id", "company_id", "capacity_units"] },
+  { table: "managed_landlords", columns: ["id", "company_id", "user_id", "name", "slug", "units", "contact_email", "contact_phone", "manager", "revenue_share", "notes", "status", "onboarded_at", "lead_member_id", "contact_role"] },
   { table: "landlord_assignments", columns: ["id", "company_id", "landlord_id", "member_id", "role"] },
+  { table: "company_tasks", columns: ["id", "company_id", "title", "status", "due_at"] },
 ]
 
 /**
@@ -102,7 +99,7 @@ export const CHAT_SCHEMA_REQUIREMENTS: SchemaRequirement[] = [
 ]
 
 /** The tables the platform patch installs. */
-const PLATFORM_TABLES = new Set(["landlord_assignments"])
+const PLATFORM_TABLES = new Set(["landlord_assignments", "company_tasks"])
 
 /** The tables the chat patch installs. */
 const CHAT_TABLES = new Set([
@@ -197,6 +194,7 @@ export async function detectCompanySchema(
   const problems: SchemaProblem[] = []
 
   const requirements = [
+    ...OPERATIONS_SCHEMA_REQUIREMENTS,
     ...COMPANY_SCHEMA_REQUIREMENTS,
     ...(options.requireAllocation ? ALLOCATION_SCHEMA_REQUIREMENTS : []),
     ...(options.requireChat ? CHAT_SCHEMA_REQUIREMENTS : []),
@@ -248,13 +246,32 @@ export async function detectCompanySchema(
   // the order the patches have to be applied in: the workspace patch
   // first, because the platform and chat patches use the SECURITY
   // DEFINER helpers it creates.
-  const needsCompany = problems.some(
-    (problem) => !PLATFORM_TABLES.has(problem.table) && !CHAT_TABLES.has(problem.table),
+  const needsOperations = problems.some((problem) =>
+    OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table) ||
+    problem.table === "managed_landlords",
   )
-  const needsPlatform = problems.some((problem) => PLATFORM_TABLES.has(problem.table))
+  const needsCompany = problems.some((problem) => {
+    if (OPERATIONS_SCHEMA_REQUIREMENTS.some((requirement) => requirement.table === problem.table &&
+      requirement.columns.some((column) => problem.missingColumns.includes(column)))) {
+      const companyRequirement = COMPANY_SCHEMA_REQUIREMENTS.find((requirement) => requirement.table === problem.table)
+      if (!companyRequirement) return false
+      if (problem.missingTable) return true
+      if (problem.missingColumns.every((column) => !companyRequirement.columns.includes(column))) return false
+    }
+    if (problem.table === "managed_landlords") return false
+    if (PLATFORM_TABLES.has(problem.table) || CHAT_TABLES.has(problem.table)) return false
+    if (problem.table === "team_members" && problem.missingColumns.every((column) => column === "capacity_units")) return false
+    return true
+  })
+  const needsPlatform = problems.some(
+    (problem) => PLATFORM_TABLES.has(problem.table) ||
+      (problem.table === "managed_landlords" && (problem.missingTable || problem.missingColumns.some((column) => ["lead_member_id", "contact_role"].includes(column)))) ||
+      (problem.table === "team_members" && problem.missingColumns.includes("capacity_units")),
+  )
   const needsChat = problems.some((problem) => CHAT_TABLES.has(problem.table))
 
   const patches: { id: string; file: string }[] = []
+  if (needsOperations) patches.push({ id: OPERATIONS_PATCH_ID, file: OPERATIONS_PATCH_FILE })
   if (needsCompany) patches.push({ id: COMPANY_PATCH_ID, file: COMPANY_PATCH_FILE })
   if (needsPlatform) patches.push({ id: PLATFORM_PATCH_ID, file: PLATFORM_PATCH_FILE })
   if (needsChat) patches.push({ id: CHAT_PATCH_ID, file: CHAT_PATCH_FILE })
@@ -281,7 +298,23 @@ export async function detectCompanySchema(
  * MIGRATION_SECRET in the deployment environment.
  */
 export function patchCommand(patchId: string): string {
-  return `curl -X POST "${process.env.NEXT_PUBLIC_APP_URL ?? "https://app.bower.africa"}/api/migrations/run" \\
+  // bower.africa is a future domain, not the current deployment. Never
+  // send a migration secret to it just because an old env var points there.
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim()
+  let origin = "https://v0-bower-startup.vercel.app"
+
+  if (configuredOrigin) {
+    try {
+      const hostname = new URL(configuredOrigin).hostname.toLowerCase()
+      const isFutureBowerDomain =
+        hostname === "bower.africa" || hostname.endsWith(".bower.africa")
+      if (!isFutureBowerDomain) origin = configuredOrigin.replace(/\/$/, "")
+    } catch {
+      // Keep the known current deployment when a malformed URL is configured.
+    }
+  }
+
+  return `curl -X POST "${origin}/api/migrations/run" \\
   -H "x-migration-secret: $MIGRATION_SECRET" \\
   -H "content-type: application/json" \\
   -d '{"patch_ids":["${patchId}"]}'`
