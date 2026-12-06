@@ -151,7 +151,7 @@ $function$;
 
 create or replace function public.is_company_member(
   p_company_id uuid,
-  p_user uuid default private.current_bower_user_id()
+  p_user uuid
 )
 returns boolean
 language sql
