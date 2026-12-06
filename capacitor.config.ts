@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "Bower",
   webDir: "public",
   server: {
-    url: process.env.CAPACITOR_SERVER_URL ?? "https://bower-startup-83.vercel.app",
+    url: process.env.CAPACITOR_SERVER_URL ?? "https://v0-bower-startup.vercel.app",
     cleartext: false,
   },
 }

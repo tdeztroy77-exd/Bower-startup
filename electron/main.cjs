@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell } = require("electron")
 
-const DEFAULT_APP_URL = "https://bower-startup-83.vercel.app"
+const DEFAULT_APP_URL = "https://v0-bower-startup.vercel.app"
 const APP_URL = process.env.BOWER_APP_URL || DEFAULT_APP_URL
 
 function isAppUrl(url) {
