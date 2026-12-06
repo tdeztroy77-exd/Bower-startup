@@ -25,14 +25,13 @@ export type FirebaseAuthStatus =
   | "syncing"
   | "authenticated"
   | "email-verification-required"
-  | "legacy-link-required"
   | "error"
 
 interface FirebaseAuthContextValue {
   user: User | null
   status: FirebaseAuthStatus
   message: string | null
-  syncSession: (legacyAccessToken?: string) => Promise<FirebaseSessionResult>
+  syncSession: () => Promise<FirebaseSessionResult>
   signOut: () => Promise<void>
 }
 
@@ -43,7 +42,7 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<FirebaseAuthStatus>("loading")
   const [message, setMessage] = useState<string | null>(null)
 
-  const syncUser = useCallback(async (currentUser: User, legacyAccessToken?: string) => {
+  const syncUser = useCallback(async (currentUser: User) => {
     if (!currentUser.emailVerified) {
       setStatus("email-verification-required")
       setMessage("Verify your email address to finish signing in.")
@@ -51,7 +50,7 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     }
 
     setStatus("syncing")
-    const result = await establishFirebaseSession(currentUser, legacyAccessToken)
+    const result = await establishFirebaseSession(currentUser)
 
     if (result.ok) {
       setStatus("authenticated")
@@ -59,9 +58,6 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     } else if (result.code === "EMAIL_VERIFICATION_REQUIRED") {
       setStatus("email-verification-required")
       setMessage(result.message ?? "Verify your email address to finish signing in.")
-    } else if (result.code === "LEGACY_ACCOUNT_LINK_REQUIRED") {
-      setStatus("legacy-link-required")
-      setMessage(result.message ?? "Verify your existing Bower account to connect your data.")
     } else {
       setStatus("error")
       setMessage(result.message ?? "Could not establish a secure Bower session.")
@@ -108,12 +104,12 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   }, [syncUser])
 
   const syncSession = useCallback(
-    async (legacyAccessToken?: string) => {
+    async () => {
       if (!user) {
         return { ok: false, code: "SIGNED_OUT", message: "Sign in before continuing." }
       }
       try {
-        return await syncUser(user, legacyAccessToken)
+        return await syncUser(user)
       } catch (error) {
         console.error("[auth] Could not synchronize Firebase session", error)
         setStatus("error")
