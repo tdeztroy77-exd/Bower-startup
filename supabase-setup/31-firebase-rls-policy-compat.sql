@@ -78,9 +78,14 @@ begin
     v_using := case
       when r.qual is null then ''
       else ' USING (' || regexp_replace(
-        r.qual,
-        'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
-        'private.current_bower_user_id()',
+        regexp_replace(
+          r.qual,
+          'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
+          'private.current_bower_user_id()',
+          'gi'
+        ),
+        'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
+        'public.is_company_member_current(\\1)',
         'gi'
       ) || ')'
     end;
@@ -88,9 +93,14 @@ begin
     v_check := case
       when r.with_check is null then ''
       else ' WITH CHECK (' || regexp_replace(
-        r.with_check,
-        'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
-        'private.current_bower_user_id()',
+        regexp_replace(
+          r.with_check,
+          'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
+          'private.current_bower_user_id()',
+          'gi'
+        ),
+        'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
+        'public.is_company_member_current(\\1)',
         'gi'
       ) || ')'
     end;
