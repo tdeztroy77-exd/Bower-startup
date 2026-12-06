@@ -3,13 +3,8 @@
 import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { useFirebaseAuth } from "@/components/auth/firebase-auth-provider"
-import { createLegacyClient } from "@/lib/supabase/client"
 
-export function SignOutButton({
-  children,
-  className,
-  ariaLabel,
-}: {
+export function SignOutButton({ children, className, ariaLabel }: {
   children: ReactNode
   className?: string
   ariaLabel?: string
@@ -23,7 +18,6 @@ export function SignOutButton({
     setPending(true)
     try {
       await signOut()
-      await createLegacyClient().auth.signOut().catch(() => undefined)
     } finally {
       router.replace("/auth/login")
       router.refresh()
@@ -31,15 +25,5 @@ export function SignOutButton({
     }
   }
 
-  return (
-    <button
-      type="button"
-      onClick={handleSignOut}
-      disabled={pending}
-      aria-label={ariaLabel}
-      className={className}
-    >
-      {children}
-    </button>
-  )
+  return <button type="button" onClick={handleSignOut} disabled={pending} aria-label={ariaLabel} className={className}>{children}</button>
 }
