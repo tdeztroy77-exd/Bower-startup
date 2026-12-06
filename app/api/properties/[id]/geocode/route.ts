@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
-import { geocodeProperty } from "@/lib/geocoding"
+import { coordinateUpdate, geocodeProperty } from "@/lib/geocoding"
 
 /**
  * POST /api/properties/[id]/geocode
  *
- * Forward-geocodes one property's address via OpenStreetMap Nominatim and
- * saves the coordinates. Matches are limited to the property's country and to
- * an address or town; see lib/geocoding.ts.
+ * Forward-geocodes one property's address worldwide via OpenStreetMap Nominatim
+ * and saves the coordinates. Matches must be an address or town; see lib/geocoding.ts.
  */
 export const runtime = "nodejs"
 
@@ -40,14 +39,14 @@ export const POST = withAuth(async (_request, { supabase, userId }, { id }) => {
 
   if (!match) {
     return NextResponse.json(
-      { ok: false, message: `No address or town match found in ${property.country}` },
+      { ok: false, message: "No address or town match found. Check the address, city and country." },
       { status: 200 },
     )
   }
 
   const { error: updateError } = await supabase
     .from("properties")
-    .update({ latitude: match.latitude, longitude: match.longitude, geocoded_at: new Date().toISOString() })
+    .update(coordinateUpdate(match))
     .eq("id", id)
     .eq("user_id", userId)
 
@@ -65,5 +64,6 @@ export const POST = withAuth(async (_request, { supabase, userId }, { id }) => {
     longitude: match.longitude,
     display_name: match.display_name,
     precision: match.precision,
+    country: match.country,
   })
 })

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
-import { geocodeProperty } from "@/lib/geocoding"
+import { coordinateUpdate, geocodeProperty } from "@/lib/geocoding"
 
 export const runtime = "nodejs"
 export const maxDuration = 30
@@ -36,7 +36,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
 
       const update = await supabase
         .from("properties")
-        .update({ latitude: match.latitude, longitude: match.longitude, geocoded_at: new Date().toISOString() })
+        .update(coordinateUpdate(match))
         .eq("id", property.id)
         .eq("user_id", userId)
 
