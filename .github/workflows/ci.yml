@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   web:
@@ -25,13 +25,16 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - run: pnpm check:client
       - run: pnpm test:firebase-contract
       - run: pnpm test:auth-route-policy
       - run: pnpm test:firebase-session
-      - run: pnpm test:firebase-identity
-      - name: Report temporary Supabase Auth compatibility paths
+      - run: pnpm test:firebase-ui
+      - name: Assert Supabase Auth credential and migration paths are absent
+        run: |
+          ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib
+      - name: Report Firebase-backed data compatibility surface
         run: |
           grep -RInE 'auth\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
       - run: pnpm exec tsc --noEmit

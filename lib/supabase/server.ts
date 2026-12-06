@@ -1,34 +1,23 @@
 import { cookies } from "next/headers"
-import { createServerClient } from "@supabase/ssr"
+import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { createFirebaseServerContextFromToken } from "@/lib/supabase/firebase-server"
 import { getFirebaseSessionCookieName } from "@/lib/auth/firebase-session"
 
-// Supabase's public key is safe in the browser. RLS, not key secrecy, protects data.
 export const isSupabaseConfigured =
   typeof process.env.NEXT_PUBLIC_SUPABASE_URL === "string" &&
   process.env.NEXT_PUBLIC_SUPABASE_URL.length > 0 &&
-  Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  )
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 
 /**
- * Server-side data client.
- *
- * When a verified Firebase cookie is present, application queries use the
- * Firebase JWT and RLS. The small auth compatibility surface returns the
- * verified Firebase identity with Bower's canonical UUID so existing server
- * consumers can migrate without changing every query in one deployment.
- *
- * Without a Firebase cookie, the legacy Supabase SSR client remains available
- * during the controlled account migration window.
+ * Supabase is a data/RLS service only. A Firebase-verified ID token is the
+ * only credential accepted for an authenticated Bower request. There is no
+ * Supabase Auth cookie/session fallback.
  */
 export async function createClient() {
   const cookieStore = await cookies()
-  const firebaseToken = cookieStore.get(getFirebaseSessionCookieName())?.value
-
-  if (firebaseToken) {
-    const context = await createFirebaseServerContextFromToken(firebaseToken, true)
+  const token = cookieStore.get(getFirebaseSessionCookieName())?.value
+  if (token) {
+    const context = await createFirebaseServerContextFromToken(token, true)
     if (context) {
       const firebaseAuth = {
         getUser: async () => ({ data: { user: context.user }, error: null }),
@@ -53,7 +42,6 @@ export async function createClient() {
           data: { subscription: { unsubscribe: () => undefined } },
         }),
       }
-
       return new Proxy(context.supabase as any, {
         get(target, property) {
           if (property === "auth") return firebaseAuth
@@ -64,32 +52,25 @@ export async function createClient() {
     }
   }
 
-  if (!isSupabaseConfigured) {
-    console.error("[supabase] Missing server environment variables")
-    return unavailableClient() as any
-  }
-
-  return createServerClient(
+  if (!isSupabaseConfigured) return unavailableClient() as any
+  const client = createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            )
-          } catch {
-            // Server Components cannot write cookies. Proxy refreshes legacy sessions.
-          }
-        },
-      },
-    },
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } },
   )
+  const signedOutAuth = {
+    getUser: async () => ({ data: { user: null }, error: null }),
+    getSession: async () => ({ data: { session: null }, error: null }),
+    signOut: async () => ({ error: null }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+  }
+  return new Proxy(client as any, {
+    get(target, property) {
+      if (property === "auth") return signedOutAuth
+      const value = Reflect.get(target, property, target)
+      return typeof value === "function" ? value.bind(target) : value
+    },
+  })
 }
 
 function unavailableClient() {
