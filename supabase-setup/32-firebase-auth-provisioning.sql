@@ -1,6 +1,6 @@
 -- Firebase identity provisioning helpers.
--- DRAFT ONLY: review and apply only after validating migrations 29-31 in a
--- non-production database. Provisioning and revocation RPCs are service-role
+-- Applied to Supabase project kgxyhvzimgybgpuvbcry on 2026-12-06 as firebase_auth_provisioning_32.
+-- Provisioning and revocation RPCs are service-role
 -- only; the caller-scoped identity resolver is tightened for verified tokens
 -- and enforces the Firebase refresh-token revocation cutoff during RLS checks.
 
