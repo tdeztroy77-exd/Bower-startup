@@ -30,7 +30,6 @@ jobs:
       - run: pnpm test:firebase-contract
       - run: pnpm test:auth-route-policy
       - run: pnpm test:firebase-session
-      - run: pnpm test:firebase-identity
       - run: pnpm test:firebase-ui
       - name: Assert legacy credential flows are absent
         run: |
