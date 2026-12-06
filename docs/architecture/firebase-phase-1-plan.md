@@ -99,13 +99,13 @@ Record actual command output. A successful Next build is not a substitute for Ty
 
 ## Phase 1 exit criteria
 
-The Phase 1 code exit criteria are implemented on `feat/firebase-auth-runtime` (PR #16), but that implementation is not yet merged to `main`. Phase 1 is not production-activated. Its code exit criteria are:
+The Phase 1 code exit criteria are implemented and merged to `main` through PR #16 (`041448face1f7501a1d2fc092ca600b0abcb1f0c`). Phase 1 is code-complete but not production-activated; Firebase project credentials and end-to-end validation remain outstanding. Its code exit criteria are:
 - Firebase SDK packages are in the manifest and pnpm lockfile;
 - browser and server initialization modules are implemented and correctly separated;
 - project/claim/config contracts are enforced;
 - focused tests and repository checks pass;
 - no existing auth flow has been switched or removed;
-- no production database or hosting configuration has been mutated;
+- production authentication has not been activated; subsequent, separately authorized Supabase identity/RLS migrations were applied as recorded in Phase 2.
 - architecture and environment documentation match implementation.
 
 ## Execution record — 2026-12-05
@@ -126,17 +126,17 @@ The Phase 1 code exit criteria are implemented on `feat/firebase-auth-runtime` (
 
 ### Historical blocker — resolved on PR #16
 
-The isolated runtime used during the initial Phase 1 checkpoint could not reach the npm registry, so the SDK install was deferred at that time. The dependency gate was subsequently completed on a network-enabled GitHub Actions runner: Firebase Web SDK 13.4.0 and Firebase Admin 14.5.1 are pinned in `package.json`, and `pnpm-lock.yaml` was regenerated. Browser/Admin initialization and the runtime auth code now exist on PR #16.
+The isolated runtime used during the initial Phase 1 checkpoint could not reach the npm registry, so the SDK install was deferred at that time. The dependency gate was subsequently completed on a network-enabled GitHub Actions runner: Firebase Web SDK 13.4.0 and Firebase Admin 14.5.1 are pinned in `package.json`, and `pnpm-lock.yaml` was regenerated. Browser/Admin initialization and the runtime auth code were merged to `main` through PR #16.
 
 The original network limitation was tooling-related, not a Firebase/Supabase compatibility issue.
 
 ### Current activation gates
 
-- SQL migrations 29–32 remain drafts and have not been applied to the live Supabase project.
-- Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
-- `NEXT_PUBLIC_APP_URL` is configured on the linked Vercel project as `https://v0-bower-startup.vercel.app`; confirm the canonical production host and add it to Firebase Auth authorized domains.
-- Run end-to-end Firebase/Supabase RLS, Storage, invitation, and revocation tests before production rollout.
+- Supabase migrations `firebase_identity_bridge_29`, `firebase_identity_function_compat_30`, `firebase_company_member_policy_helper_30c`, `firebase_rls_policy_compat_31` and `firebase_auth_provisioning_32` have been applied to the live project; catalog and revocation checks passed.
+- Vercel has `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_PROJECT_ID` configured for production, preview and development.
+- The Firebase Web App values (`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_APP_ID`) and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` are still missing.
+- Enable Firebase Email/Password, add the production host to Firebase Authorized domains, and run end-to-end Firebase/Supabase RLS, Storage, invitation and revocation tests before production rollout.
 
 ## Continuation note — Phase 2 implementation
 
-After the Phase 1 foundation checkpoint was merged, Phase 2 proceeded on a separate branch at the user's direction. The Firebase session runtime, middleware migration, browser/server adapters, and auth consumer migration are implemented in PR #16. That PR remains draft and unmerged. The remaining work is activation and end-to-end validation, not SDK installation.
+After the Phase 1 foundation checkpoint was merged, Phase 2 proceeded on a separate branch at the user's direction. The Firebase session runtime, middleware migration, browser/server adapters and auth consumer migration are implemented in PR #16, merged to `main`. The remaining work is Firebase configuration and end-to-end activation validation, not SDK installation.

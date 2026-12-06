@@ -1,12 +1,12 @@
 # Firebase Phase 2 — verified server session and middleware migration
 
-> **Implementation status (2026-12-06):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #15 was squash-merged into `main` as `9938b147d3dc39e7e38bc4d6902a817c97093a06`. PR #16 was squash-merged into `main` as `041448face1f7501a1d2fc092ca600b0abcb1f0c`; the merged commit's CI run passed. The implementation sequence below is an execution record, not a list of pending code tasks. Supabase migrations 29, 30, 30c, 31 and 32 were applied on 2026-12-06 and their catalog/revocation checks passed. Firebase Web App configuration and the server-only Admin service-account credential remain outstanding.
+> **Implementation status (2026-12-06):** The runtime described by this plan is implemented and merged to `main` in PR #16, including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #15 was squash-merged into `main` as `9938b147d3dc39e7e38bc4d6902a817c97093a06`. PR #16 was squash-merged into `main` as `041448face1f7501a1d2fc092ca600b0abcb1f0c`; the merged commit's CI run passed. The implementation sequence below is an execution record, not a list of pending code tasks. Supabase migrations 29, 30, 30c, 31 and 32 were applied on 2026-12-06 and their catalog/revocation checks passed. Firebase Web App configuration and the server-only Admin service-account credential remain outstanding.
 
 **Implementation branch:** `feat/firebase-auth-runtime` (PR #16; merged).  
 **Base:** `main`; PR #15 and PR #16 are both merged.  
 **Identity provider:** Firebase Authentication (`bower-87b84`)  
 **Data platform:** Supabase (`kgxyhvzimgybgpuvbcry`)  
-**Status:** Firebase runtime and consumer migration are implemented on the feature branch. The earlier implementation CI run passed. Supabase identity/RLS migrations are applied and their database catalog/revocation checks passed. Production activation is blocked on Firebase configuration, CI completion and end-to-end validation.
+**Status:** Firebase runtime and consumer migration are implemented on the feature branch. The earlier implementation CI run passed. Supabase identity/RLS migrations are applied and their database catalog/revocation checks passed. Production activation is blocked on Firebase configuration and end-to-end validation; the merged GitHub CI checks passed.
 
 ## Objective
 
