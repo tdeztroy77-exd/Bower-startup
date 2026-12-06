@@ -85,7 +85,7 @@ begin
           'gi'
         ),
         'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
-        'public.is_company_member_current(\\1)',
+        'public.is_company_member_current(\1)',
         'gi'
       ) || ')'
     end;
@@ -100,7 +100,7 @@ begin
           'gi'
         ),
         'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
-        'public.is_company_member_current(\\1)',
+        'public.is_company_member_current(\1)',
         'gi'
       ) || ')'
     end;
