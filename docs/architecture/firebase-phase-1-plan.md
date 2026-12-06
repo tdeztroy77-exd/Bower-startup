@@ -126,7 +126,7 @@ The Phase 1 code exit criteria are implemented and merged to `main` through PR #
 
 ### Historical blocker — resolved on PR #16
 
-The isolated runtime used during the initial Phase 1 checkpoint could not reach the npm registry, so the SDK install was deferred at that time. The dependency gate was subsequently completed on a network-enabled GitHub Actions runner: Firebase Web SDK 13.4.0 and Firebase Admin 14.5.1 are pinned in `package.json`, and `pnpm-lock.yaml` was regenerated. Browser/Admin initialization and the runtime auth code now exist on PR #16.
+The isolated runtime used during the initial Phase 1 checkpoint could not reach the npm registry, so the SDK install was deferred at that time. The dependency gate was subsequently completed on a network-enabled GitHub Actions runner: Firebase Web SDK 13.4.0 and Firebase Admin 14.5.1 are pinned in `package.json`, and `pnpm-lock.yaml` was regenerated. Browser/Admin initialization and the runtime auth code were merged to `main` through PR #16.
 
 The original network limitation was tooling-related, not a Firebase/Supabase compatibility issue.
 
