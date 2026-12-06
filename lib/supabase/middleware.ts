@@ -3,32 +3,39 @@ import { NextResponse, type NextRequest } from "next/server"
 import { getRouteAccessPolicy } from "@/lib/auth/route-policy"
 
 /**
- * Refreshes the Supabase session cookie on every request and enforces
- * the access-control rules for the app:
- *   - Anyone hitting /dashboard/** without a session is redirected to /auth/login.
- *   - Anyone hitting /api/** without a session gets a 401 JSON response.
- *   - Authenticated users without a verified email hitting /dashboard/**
- *     are redirected to /auth/verify-email.
- *   - Authenticated users hitting /auth/login or /auth/sign-up are bounced
- *     straight into the dashboard.
+ * Legacy Supabase-session fallback used only while existing Bower accounts
+ * are being linked to Firebase. Firebase sessions are handled by proxy.ts.
  *
- * This is the SINGLE source of truth for access control — the rest of the
- * app trusts the cookies and reads `supabase.auth.getUser()` to learn who
- * the current user is.
+ * Missing Supabase configuration fails closed for protected pages and APIs.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    // Allow the request to continue so the dev experience doesn't completely
-    // break when env vars are missing, but skip auth enforcement.
+  const { pathname, search } = request.nextUrl
+  const { isDashboard, isAuthPage, requiresApiSession } =
+    getRouteAccessPolicy(pathname)
+
+  if (!supabaseUrl || !supabaseKey) {
+    if (isDashboard) {
+      const url = new URL("/auth/login", request.url)
+      url.searchParams.set("next", pathname + search)
+      return NextResponse.redirect(url)
+    }
+    if (requiresApiSession) {
+      return NextResponse.json(
+        { error: "Authentication is not configured" },
+        { status: 503, headers: { "content-type": "application/json" } },
+      )
+    }
     return response
   }
 
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll()
@@ -48,11 +55,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-
-  const { pathname, search } = request.nextUrl
-
-  const { isDashboard, isAuthPage, requiresApiSession } =
-    getRouteAccessPolicy(pathname)
 
   // Already authenticated users shouldn't see login / sign-up again.
   // The `next` value is sanitized to prevent open-redirect attacks.

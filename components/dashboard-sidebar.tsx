@@ -32,7 +32,7 @@ import {
   Wallet,
   Wrench,
 } from "lucide-react"
-import { signOut } from "@/lib/actions"
+import { SignOutButton } from "@/components/auth/sign-out-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { BrandWordmark } from "@/components/brand-mark"
 
@@ -227,17 +227,12 @@ function SidebarContent({ userEmail, userName, companyName, onNavigate }: Sideba
             </p>
             <p className="truncate text-[11px] leading-4 text-muted-foreground">{userEmail}</p>
           </div>
-          <form action={signOut}>
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Sign out"
-              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            >
-              <LogOut className="size-4" />
-            </Button>
-          </form>
+          <SignOutButton
+            ariaLabel="Sign out"
+            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut className="size-4" />
+          </SignOutButton>
         </div>
       </div>
     </div>

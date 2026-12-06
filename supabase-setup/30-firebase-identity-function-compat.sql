@@ -1,5 +1,6 @@
 -- Bower Firebase identity compatibility for existing database functions.
--- DRAFT ONLY. Requires 29-firebase-identity-bridge.sql first.
+-- Applied to Supabase project kgxyhvzimgybgpuvbcry on 2026-12-06 as firebase_identity_function_compat_30.
+-- Followed by 30c-firebase-company-member-policy-helper.sql to preserve overload-safe policy recreation.
 -- Run only in an isolated local/test Supabase database after reviewing the
 -- identity bridge. This file does not rewrite table or Storage policies.
 
@@ -33,7 +34,7 @@ as $function$
           select 1
           from public.managed_landlords ml
           where ml.id = p.landlord_id
-            and public.is_company_member(ml.company_id)
+            and public.is_company_member(ml.company_id, private.current_bower_user_id())
         )
         or (
           p.managing_agent_id is not null
@@ -161,6 +162,8 @@ set search_path to pg_catalog, public, pg_temp
 as $function$
   select public.company_role(p_company_id, p_user) is not null;
 $function$;
+
+
 
 -- Company unread counts must use the same canonical actor identity.
 create or replace function public.company_unread_counts(p_company_id uuid)

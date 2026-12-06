@@ -1,11 +1,13 @@
 # Firebase Phase 1 — foundation plan and execution record
 
-**Target branch:** feat/firebase-auth-application-migration  
-**Base:** main at 93d3e772d98be37ae25785514dda57890bd192bf  
+> **Implementation status (2026-12-06):** The SDK/dependency blocker recorded below was resolved on `feat/firebase-auth-runtime` (PR #16). Firebase Web/Admin dependencies, lockfile, client/Admin initialization, and the auth contract are now implemented. PR #16 also contains the subsequent Phase 2 runtime. It remains a draft and is not merged. SQL migrations 29–32 and Firebase/Vercel runtime configuration are still activation gates. Treat the old blocker text as historical; source code and CI are the current implementation record.
+
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16; draft and unmerged)  
+**Foundation checkpoint:** PR #14 merged to `main`  
 **Provider:** Firebase Authentication  
 **Data platform:** Supabase  
-**Firebase project:** bower-87b84  
-**Supabase project ref:** kgxyhvzimgybgpuvbcry
+**Firebase project:** `bower-87b84`  
+**Supabase project ref:** `kgxyhvzimgybgpuvbcry`
 
 ## Objective
 
@@ -97,7 +99,7 @@ Record actual command output. A successful Next build is not a substitute for Ty
 
 ## Phase 1 exit criteria
 
-Phase 1 is complete only when:
+The Phase 1 code exit criteria are implemented on `feat/firebase-auth-runtime` (PR #16), but that implementation is not yet merged to `main`. Phase 1 is not production-activated. Its code exit criteria are:
 - Firebase SDK packages are in the manifest and pnpm lockfile;
 - browser and server initialization modules are implemented and correctly separated;
 - project/claim/config contracts are enforced;
@@ -122,23 +124,19 @@ Phase 1 is complete only when:
 - Confirmed company authorization consumes canonical Bower UUIDs and service-role access is a separate privileged server boundary.
 - Confirmed Neon database coexistence is a separate migration workstream and must not be mixed into Firebase Phase 1.
 
-### Blocker — SDK dependency installation not yet executed
+### Historical blocker — resolved on PR #16
 
-The available isolated repository runtime has Node v22.16.0 and Corepack 0.32.0, but does not have pnpm cached. Attempting to obtain pinned pnpm@10.34.6 failed because this runtime cannot reach registry.npmjs.org (EAI_AGAIN). No reusable free package-manager runner or existing Vercel sandbox is available in the connected project environment.
+The isolated runtime used during the initial Phase 1 checkpoint could not reach the npm registry, so the SDK install was deferred at that time. The dependency gate was subsequently completed on a network-enabled GitHub Actions runner: Firebase Web SDK 13.4.0 and Firebase Admin 14.5.1 are pinned in `package.json`, and `pnpm-lock.yaml` was regenerated. Browser/Admin initialization and the runtime auth code now exist on PR #16.
 
-Therefore:
-- Firebase SDK packages have not been added to package.json.
-- pnpm-lock.yaml has not been changed.
-- Firebase client/Admin initialization code has not been added, because imports without a matching lockfile/dependency install would break the frozen-lockfile CI contract.
-- The focused Firebase contract suite passed (7/7). No TypeScript project check or production build is claimed because dependencies are not installed in this isolated runtime.
-- No paid sandbox, production setting, database migration or deployment was created or changed.
+The original network limitation was tooling-related, not a Firebase/Supabase compatibility issue.
 
-This is a tooling/network constraint, not a Firebase/Supabase compatibility problem.
+### Current activation gates
 
-### Next executable action
+- SQL migrations 29–32 remain drafts and have not been applied to the live Supabase project.
+- Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
+- `NEXT_PUBLIC_APP_URL` is configured on the linked Vercel project as `https://v0-bower-startup.vercel.app`; confirm the canonical production host and add it to Firebase Auth authorized domains.
+- Run end-to-end Firebase/Supabase RLS, Storage, invitation, and revocation tests before production rollout.
 
-Run dependency preparation in a package-manager-enabled environment with network access using pinned pnpm, then complete the Phase 1 SDK initialization and validation gates. Phase 2 route-policy preparation may proceed on a separate branch by explicit project direction, but do not implement the Firebase session runtime, switch middleware authentication, or remove legacy Supabase Auth until the Phase 1 SDK/dependency gates and Phase 2 security tests are satisfied.
+## Continuation note — Phase 2 implementation
 
-## Continuation note — Phase 2 started by explicit project direction
-
-After the Phase 1 foundation checkpoint was merged, work continued on the server-session/middleware track at the user's direction, while the Firebase SDK dependency gate remains open. This is a parallel continuation, not a claim that the Phase 1 SDK exit criteria were met. See `docs/architecture/firebase-phase-2-server-session.md` for the Phase 2 execution record and remaining gates.
+After the Phase 1 foundation checkpoint was merged, Phase 2 proceeded on a separate branch at the user's direction. The Firebase session runtime, middleware migration, browser/server adapters, and auth consumer migration are implemented in PR #16. That PR remains draft and unmerged. The remaining work is activation and end-to-end validation, not SDK installation.

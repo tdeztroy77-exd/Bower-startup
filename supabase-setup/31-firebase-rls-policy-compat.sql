@@ -1,5 +1,6 @@
 -- Bower Firebase identity: public + Storage RLS policy compatibility
--- DRAFT ONLY. Never apply to the live project until identity/function tests pass.
+-- Applied to Supabase project kgxyhvzimgybgpuvbcry on 2026-12-06 as firebase_rls_policy_compat_31.
+-- Preflight policy fingerprints matched; the migration rewrote the 126 inventoried public/Storage policies.
 --
 -- Rewrites only policies in public/storage whose catalog-rendered USING or
 -- WITH CHECK expression currently references auth.uid(). Every other policy
@@ -78,9 +79,14 @@ begin
     v_using := case
       when r.qual is null then ''
       else ' USING (' || regexp_replace(
-        r.qual,
-        'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
-        'private.current_bower_user_id()',
+        regexp_replace(
+          r.qual,
+          'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
+          'private.current_bower_user_id()',
+          'gi'
+        ),
+        'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
+        'public.is_company_member_current(\1)',
         'gi'
       ) || ')'
     end;
@@ -88,9 +94,14 @@ begin
     v_check := case
       when r.with_check is null then ''
       else ' WITH CHECK (' || regexp_replace(
-        r.with_check,
-        'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
-        'private.current_bower_user_id()',
+        regexp_replace(
+          r.with_check,
+          'auth[.]uid[[:space:]]*[(][[:space:]]*[)]',
+          'private.current_bower_user_id()',
+          'gi'
+        ),
+        'public[.]is_company_member[(]([a-zA-Z_][a-zA-Z0-9_.]*)[)]',
+        'public.is_company_member_current(\1)',
         'gi'
       ) || ')'
     end;

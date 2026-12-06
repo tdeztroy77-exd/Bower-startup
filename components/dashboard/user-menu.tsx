@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { signOut } from "@/lib/actions"
+import { SignOutButton } from "@/components/auth/sign-out-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -85,15 +85,13 @@ export function UserMenu({
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10"
-          >
-            <LogOut className="size-4" />
-            Sign out
-          </button>
-        </form>
+        <SignOutButton
+          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-destructive outline-none transition-colors hover:bg-destructive/10"
+          ariaLabel="Sign out"
+        >
+          <LogOut className="size-4" />
+          Sign out
+        </SignOutButton>
       </DropdownMenuContent>
     </DropdownMenu>
 

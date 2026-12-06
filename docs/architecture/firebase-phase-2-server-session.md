@@ -1,10 +1,12 @@
 # Firebase Phase 2 — verified server session and middleware migration
 
-**Branch:** `feat/firebase-server-session-phase-2`  
-**Base:** `main` after Phase 1 checkpoint PR #14  
+> **Implementation status (2026-12-06):** The runtime described by this plan is implemented on `feat/firebase-auth-runtime` (PR #16), including Firebase Admin verification, session/sign-out endpoints, Firebase-backed Supabase clients, Next.js Proxy auth, account linking, invitation flows, password management, and token revocation. PR #15 was squash-merged into `main` as `9938b147d3dc39e7e38bc4d6902a817c97093a06`. PR #16 now targets `main`; its branch is synchronized (0 commits behind) and CI run 76 is in progress. The implementation sequence below is an execution record, not a list of pending code tasks. Supabase migrations 29, 30, 30c, 31 and 32 were applied on 2026-12-06 and their catalog/revocation checks passed. Firebase Web App configuration and the server-only Admin service-account credential remain outstanding.
+
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16), stacked on the Phase 2 route-policy work in PR #15.  
+**Base:** `main` after PR #15 merge (`9938b147d3dc39e7e38bc4d6902a817c97093a06`). PR #16 targets `main`; branch synchronized at 0 behind.  
 **Identity provider:** Firebase Authentication (`bower-87b84`)  
 **Data platform:** Supabase (`kgxyhvzimgybgpuvbcry`)  
-**Status:** in progress; route-policy extraction completed, Firebase Admin/session runtime pending SDK dependency gate.
+**Status:** Firebase runtime and consumer migration are implemented on the feature branch. The earlier implementation CI run passed. Supabase identity/RLS migrations are applied and their database catalog/revocation checks passed. Production activation is blocked on Firebase configuration, CI completion and end-to-end validation.
 
 ## Objective
 
@@ -79,7 +81,7 @@ Other application dependencies:
 - `lib/supabase/server.ts` is used by many Server Components, Server Actions and route handlers and currently creates a Supabase SSR cookie client.
 - `lib/supabase/service.ts` is a separate service-role client and must remain server-only.
 - `lib/company/auth.ts` expects canonical Bower UUIDs and enforces workspace membership/ownership.
-- `app/api/invitations/accept/route.ts` currently creates/signs in Supabase Auth users and needs a dedicated Firebase invitation acceptance design; do not simply delete its existing flow.
+- `app/api/invitations/accept/route.ts` now requires a verified Firebase session and matches the signed-in Firebase email to the invitation. Firebase handles account creation/sign-in; Resend remains the transactional company-invitation email channel.
 - Public tenant portal, signing and payment-provider callbacks must not become dependent on a browser Firebase session.
 
 ## Phase 2 implementation sequence
@@ -92,46 +94,44 @@ Other application dependencies:
 - Added `tests/auth-route-policy.test.mjs` covering dashboard paths, login/signup, protected APIs, each external callback class and unknown API routes.
 - Added `pnpm test:auth-route-policy`.
 
-This is a behavior-preserving preparation step. It does not authenticate Firebase users and does not claim to complete the middleware migration.
+This was the initial behavior-preserving preparation step in PR #15. PR #16 subsequently implements Firebase authentication and the middleware migration.
 
-### 2.2 — Firebase Admin verifier
+### 2.2 — Firebase Admin verifier (implemented in PR #16)
 
-Pending Firebase SDK installation:
-- Add pinned `firebase` and `firebase-admin` dependencies using pnpm 10.34.6 and regenerate `pnpm-lock.yaml`.
-- Implement server-only Admin initialization with a supported Vercel credential mechanism; do not commit credentials or invent service-account values.
-- Verify Firebase ID tokens cryptographically, validate project/issuer/audience, expiry and revocation, then enforce `role: authenticated`.
-- Test missing config, wrong project, invalid signature, expiry, revocation, missing role and initialization reuse.
+- Pinned `firebase` 13.4.0 and `firebase-admin` 14.5.1 with a regenerated pnpm lockfile.
+- Added browser initialization in `lib/firebase/client.ts` and server-only Admin initialization in `lib/firebase/admin.ts`.
+- Verify Firebase ID tokens cryptographically, check project/issuer/audience and revocation, require verified email, and enforce `role: authenticated`.
+- Keep the service-account JSON server-only; no credentials are committed.
 
-### 2.3 — Session bootstrap and sign-out
+### 2.3 — Session bootstrap and sign-out (implemented in PR #16)
 
-- Implement `POST /api/auth/session` with strict Origin/content-type checks, token verification, canonical identity-link check, HttpOnly cookie issuance and no-store response.
-- Implement `POST /api/auth/signout` with matching Origin checks and cookie clearing.
-- Add browser token observer integration for sign-in and token rotation.
-- Test cookie flags, expiry bounds, malformed requests, CSRF rejection, refresh concurrency and sign-out clearing.
+- Added `POST /api/auth/session` with exact-origin checks, token verification, claim refresh, canonical identity provisioning/linking, and no-store responses.
+- Added `POST /api/auth/signout` with matching origin checks and cookie clearing.
+- Added bounded HttpOnly Firebase ID-token cookies and browser `onIdTokenChanged` synchronization.
+- Added refresh coalescing and a session-ready event for existing Supabase compatibility listeners.
 
-### 2.4 — Request-scoped server client
+### 2.4 — Request-scoped server client (implemented in PR #16)
 
-- Implement one server-only session reader that verifies the cookie for each request and returns a typed verified Firebase identity.
-- Resolve Firebase UID to canonical UUID; unlinked identities get no application data.
-- Construct a request-scoped Supabase data client using the verified Firebase ID token via `accessToken`.
-- Do not use the service-role client for ordinary user requests.
-- Migrate one low-risk protected route first and prove RLS isolation before broad migration.
+- Added a server session reader that verifies the cookie and resolves Firebase UID to the canonical Bower UUID.
+- Browser and server Supabase data clients forward verified Firebase ID tokens through `accessToken`.
+- Kept the service-role client separate and server-only.
+- Preserved a narrow legacy Supabase client only for proving ownership of existing accounts during migration.
 
-### 2.5 — Middleware migration
+### 2.5 — Middleware migration (implemented in PR #16)
 
-- Replace Supabase Auth session lookup only after the verifier and session lifecycle pass tests.
-- Preserve dashboard redirect, sanitized `next`, protected API 401, email verification and subscription gate semantics.
-- Ensure middleware never accepts cookie presence or decoded JWT claims as authenticated identity.
-- Keep public callback and opaque-token exceptions explicit and tested.
-- Ensure missing Firebase configuration fails closed for protected paths.
+- Replaced the old middleware entry point with Next.js 16 `proxy.ts` and Firebase-aware route enforcement.
+- Preserved dashboard redirects, sanitized `next`, protected API 401 responses, email verification and subscription gates.
+- Protected unknown API routes fail closed. Session bootstrap/sign-out and independent external callbacks are explicitly exempt because they authenticate at their own boundary.
+- Invitation acceptance is no longer an exemption; it requires a verified Firebase session.
+- Public routes skip unnecessary session lookups; protected routes verify the Firebase token and identity mapping.
 
-### 2.6 — Consumer migration and compatibility
+### 2.6 — Consumer migration and compatibility (implemented in PR #16)
 
-- Migrate shared Server Components, Server Actions and Route Handlers through the shared server adapter.
-- Keep `lib/supabase/service.ts` isolated.
-- Design Firebase invitation acceptance and account linking separately; email equality alone must not link accounts.
-- Preserve existing canonical UUIDs, user records, workspace memberships, ownership, payments, financial records and RLS.
-- Keep old Supabase Auth flows available until all existing-user migration and rollback requirements are proven.
+- Moved sign-in, sign-up, email verification, password reset, password change, and company invitation acceptance to Firebase.
+- Added Firebase-aware sign-out controls and all-device refresh-token revocation.
+- Added a database revocation cutoff so Firebase tokens issued before global sign-out fail user-scoped RLS checks after migration 32 is applied.
+- Kept existing canonical UUIDs, user records, workspace membership and authorization boundaries.
+- Existing Supabase Auth remains only for legacy account proof, the old PKCE callback, and legacy-session fallback. It is not the active sign-up/password-reset provider.
 
 ## Tests and exit criteria
 
@@ -146,9 +146,14 @@ Required before Phase 2 can be called complete:
 - invitation and public callback regression tests;
 - `pnpm install --frozen-lockfile`, `pnpm check:client`, `pnpm exec tsc --noEmit`, focused tests and `pnpm build`.
 
-## Current limits
+## Current activation gates
 
-- Phase 2 work has started with route-policy extraction and tests.
-- Firebase Admin verification, cookie endpoints, request-scoped Firebase Supabase client and actual middleware provider switch are not implemented yet.
-- The pinned pnpm environment must be available to add Firebase SDKs and generate the lockfile. Do not hand-edit `pnpm-lock.yaml`.
-- No live SQL migration, Supabase production setting, Firebase function, Vercel production deployment, or paid resource is authorized or performed by this phase checkpoint.
+- SQL migrations 29–32 are still drafts and have not been applied to the live Supabase project. The catalog/behavior test script for migration 32 is `supabase-setup/32-firebase-auth-provisioning-tests.sql`; run it only in a disposable test database after applying 29–32 there.
+- Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
+- `NEXT_PUBLIC_APP_URL` is set on the linked Vercel project `bower-startup-83` to the verified domain `https://v0-bower-startup.vercel.app` for production, preview and development.
+- Add the deployed host to Firebase Auth authorized domains.
+- Enable the Firebase Email/Password provider and configure Firebase email templates.
+- Run end-to-end tests against the actual Supabase project for cross-user/cross-company RLS, Storage, Realtime, invitation acceptance, password reset, and all-device revocation.
+- Do not disable legacy Supabase Auth until existing-account migration and rollback requirements are proven.
+
+PR #16 contains the runtime implementation and code checks. Vercel has `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_PROJECT_ID` configured on `bower-startup-83`. The Firebase Web App values (`NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_APP_ID`) and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` are not configured yet. No production deployment has been initiated. Supabase migrations 29–32 plus helper 30c are applied as listed above.

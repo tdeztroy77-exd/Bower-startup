@@ -36,7 +36,9 @@
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios",
     "test:firebase-contract": "node --experimental-strip-types --test tests/firebase-contract.test.mjs",
-    "test:auth-route-policy": "node --experimental-strip-types --test tests/auth-route-policy.test.mjs"
+    "test:auth-route-policy": "node --experimental-strip-types --test tests/auth-route-policy.test.mjs",
+    "test:firebase-session": "node --experimental-strip-types --test tests/firebase-session.test.mjs",
+    "test:firebase-identity": "node --experimental-strip-types --test tests/firebase-identity-provisioning.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
@@ -103,7 +105,9 @@
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
     "ws": "^8.22.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "firebase": "13.4.0",
+    "firebase-admin": "14.5.1"
   },
   "build": {
     "appId": "africa.bower.desktop",
@@ -122,17 +126,25 @@
     ],
     "mac": {
       "category": "public.app-category.business",
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "win": {
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "category": "Office"
     }
   },
