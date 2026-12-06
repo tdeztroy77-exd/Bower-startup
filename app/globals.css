@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@firebase-oss/ui-styles/tailwind";
 
 @custom-variant dark (&:is(.dark *));
 

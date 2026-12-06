@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
-import { geocodeProperty } from "@/lib/geocoding"
+import { coordinateUpdate, geocodeProperty } from "@/lib/geocoding"
 
 export const runtime = "nodejs"
 export const maxDuration = 30
@@ -13,7 +13,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   const afterId = typeof body.afterId === "string" && UUID_PATTERN.test(body.afterId) ? body.afterId : null
   const missingCoordinates = supabase
     .from("properties")
-    .select("id, address, city, county, name")
+    .select("id, address, city, county, country, name")
     .eq("user_id", userId)
     .or("latitude.is.null,longitude.is.null")
   const propertiesQuery = afterId ? missingCoordinates.gt("id", afterId) : missingCoordinates
@@ -36,7 +36,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
 
       const update = await supabase
         .from("properties")
-        .update({ latitude: match.latitude, longitude: match.longitude, geocoded_at: new Date().toISOString() })
+        .update(coordinateUpdate(match))
         .eq("id", property.id)
         .eq("user_id", userId)
 

@@ -7,6 +7,7 @@ import { FirebaseAuthProvider } from "@/components/auth/firebase-auth-provider"
 import { BowerFirebaseUIProvider } from "@/components/auth/firebase-ui-provider"
 import { CookieConsent } from "@/components/cookie-consent"
 import "./globals.css"
+import "@firebase-oss/ui-styles/dist.min.css"
 
 const siteUrl = "https://bower.africa"
 
