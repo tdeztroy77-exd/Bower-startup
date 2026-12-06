@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { SignUpAuthScreen } from "@firebase-oss/ui-react"
-import { sendEmailVerification, signOut, type UserCredential } from "firebase/auth"
+import { sendEmailVerification, signOut, type User } from "firebase/auth"
 import { getFirebaseAuth } from "@/lib/firebase/client"
 
 export function FirebaseSignUp() {
@@ -11,10 +11,10 @@ export function FirebaseSignUp() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  async function onSignUp(credential: UserCredential) {
+  async function onSignUp(user: User) {
     setError(null)
     try {
-      await sendEmailVerification(credential.user, {
+      await sendEmailVerification(user, {
         url: window.location.origin + "/auth/login?verified=true",
       })
       await signOut(getFirebaseAuth())
