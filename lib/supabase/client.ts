@@ -1,4 +1,3 @@
-import { createBrowserClient } from "@supabase/ssr"
 import { onIdTokenChanged, signOut as firebaseSignOut } from "firebase/auth"
 import { createFirebaseSupabaseClient } from "@/lib/supabase/firebase-client"
 import { getFirebaseAuth } from "@/lib/firebase/client"
@@ -12,8 +11,8 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey)
 
 /**
  * The browser data client uses Firebase ID tokens for Supabase RLS.
- * Supabase Auth is exposed only through a small compatibility adapter so
- * existing components can read the canonical Bower user while they migrate.
+ * The auth-shaped adapter is read-only compatibility for existing data consumers;
+ * credential management and all sign-in flows belong exclusively to Firebase.
  */
 export function createClient() {
   if (!isSupabaseConfigured) {
@@ -164,12 +163,6 @@ export function createClient() {
   })
 }
 
-/** Legacy Supabase Auth client used only to prove ownership during migration. */
-export function createLegacyClient() {
-  if (!isSupabaseConfigured) return unavailableClient() as any
-  return createBrowserClient(supabaseUrl!, supabaseKey!)
-}
-
 // Singleton accessor retained for existing client components.
 export const supabase = createClient()
 
@@ -179,9 +172,6 @@ export function unavailableClient() {
     auth: {
       getUser: () => Promise.resolve({ data: { user: null }, error: unavailable }),
       getSession: () => Promise.resolve({ data: { session: null }, error: unavailable }),
-      signInWithPassword: () =>
-        Promise.resolve({ data: null, error: { message: "Supabase not configured" } }),
-      signUp: () => Promise.resolve({ data: null, error: { message: "Supabase not configured" } }),
       signOut: () => Promise.resolve({ error: unavailable }),
       onAuthStateChange: () => ({
         data: { subscription: { unsubscribe: () => undefined } },
