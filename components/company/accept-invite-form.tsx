@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { SignInAuthScreen, SignUpAuthScreen } from "@firebase-oss/ui-react"
-import { sendEmailVerification, signOut as firebaseSignOut, type UserCredential } from "firebase/auth"
+import { sendEmailVerification, signOut as firebaseSignOut, type User } from "firebase/auth"
 import { Loader2, MailCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -56,12 +56,12 @@ export function AcceptInviteForm({
     router.refresh()
   }
 
-  async function onFirebaseSignIn(credential: UserCredential) {
+  async function onFirebaseSignIn(user: User) {
     setPending(true)
     setError(null)
     try {
-      if (!credential.user.emailVerified) throw new Error("Verify your Firebase email address before accepting this invitation.")
-      const result = await establishFirebaseSession(credential.user)
+      if (!user.emailVerified) throw new Error("Verify your Firebase email address before accepting this invitation.")
+      const result = await establishFirebaseSession(user)
       if (!result.ok) throw new Error(result.message || "Could not establish your Bower session.")
       await acceptInvitation()
     } catch (cause) {
@@ -71,10 +71,10 @@ export function AcceptInviteForm({
     }
   }
 
-  async function onFirebaseSignUp(credential: UserCredential) {
+  async function onFirebaseSignUp(user: User) {
     setError(null)
     try {
-      await sendEmailVerification(credential.user, { url: window.location.origin + invitePath })
+      await sendEmailVerification(user, { url: window.location.origin + invitePath })
       await firebaseSignOut(getFirebaseAuth())
       setNotice("Your Firebase account is created. Verify your email, return to this invitation, and sign in to accept it.")
       setMode("signin")
