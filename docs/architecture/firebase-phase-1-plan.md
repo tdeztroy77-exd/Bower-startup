@@ -1,8 +1,8 @@
 # Firebase Phase 1 — foundation plan and execution record
 
-> **Implementation status (2026-12-06):** The SDK/dependency blocker recorded below was resolved on `feat/firebase-auth-runtime` (PR #16). Firebase Web/Admin dependencies, lockfile, client/Admin initialization, and the auth contract are now implemented. PR #16 also contains the subsequent Phase 2 runtime. It remains a draft and is not merged. SQL migrations 29–32 and Firebase/Vercel runtime configuration are still activation gates. Treat the old blocker text as historical; source code and CI are the current implementation record.
+> **Implementation status (2026-12-06):** The SDK/dependency blocker recorded below was resolved on `feat/firebase-auth-runtime` (PR #16). Firebase Web/Admin dependencies, lockfile, client/Admin initialization, and the auth contract are implemented and merged through PR #16 (`041448face1f7501a1d2fc092ca600b0abcb1f0c`). Supabase migrations 29, 30, 30c, 31 and 32 are applied. Firebase Web App configuration and the server-only Admin credential remain required before production authentication can be activated. Treat the old blocker text as historical; source code and CI are the current implementation record.
 
-**Implementation branch:** `feat/firebase-auth-runtime` (PR #16; draft and unmerged)  
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16; merged to `main`)  
 **Foundation checkpoint:** PR #14 merged to `main`  
 **Provider:** Firebase Authentication  
 **Data platform:** Supabase  
