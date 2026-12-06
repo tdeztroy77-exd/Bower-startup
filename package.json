@@ -108,7 +108,8 @@
     "firebase": "13.4.0",
     "firebase-admin": "14.5.1",
     "@firebase-oss/ui-react": "7.1.0",
-    "@firebase-oss/ui-styles": "7.1.0"
+    "@firebase-oss/ui-styles": "7.1.0",
+    "@firebase-oss/ui-core": "7.1.0"
   },
   "build": {
     "appId": "africa.bower.desktop",
