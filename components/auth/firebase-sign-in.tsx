@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { SignInAuthScreen } from "@firebase-oss/ui-react"
-import type { UserCredential } from "firebase/auth"
+import type { User } from "firebase/auth"
 import { establishFirebaseSession } from "@/lib/auth/firebase-browser-session"
 
 function safeNextPath(value: string | null) {
@@ -18,15 +18,15 @@ export function FirebaseSignIn() {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  async function onSignIn(credential: UserCredential) {
+  async function onSignIn(user: User) {
     setPending(true)
     setError(null)
     try {
-      if (!credential.user.emailVerified) {
+      if (!user.emailVerified) {
         setError("Verify your email address before signing in.")
         return
       }
-      const result = await establishFirebaseSession(credential.user)
+      const result = await establishFirebaseSession(user)
       if (!result.ok) throw new Error(result.message || "Firebase session could not be established.")
       router.replace(safeNextPath(search.get("next")))
     } catch (cause) {
