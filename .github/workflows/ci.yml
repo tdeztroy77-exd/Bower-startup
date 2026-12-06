@@ -31,9 +31,9 @@ jobs:
       - run: pnpm test:auth-route-policy
       - run: pnpm test:firebase-session
       - run: pnpm test:firebase-ui
-      - name: Assert legacy credential flows are absent
+      - name: Assert Supabase Auth credential and migration paths are absent
         run: |
-          ! grep -RInE 'signInWithPassword|legacyAccessToken|createLegacyClient|@supabase/auth-helpers-nextjs' app components lib
+          ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib
       - name: Report Firebase-backed data compatibility surface
         run: |
           grep -RInE 'auth\.(getUser|getSession|signInWithPassword|signUp|signOut|onAuthStateChange|updateUser|resetPasswordForEmail|exchangeCodeForSession|setSession|refreshSession)' app components lib || true
