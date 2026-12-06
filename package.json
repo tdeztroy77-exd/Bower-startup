@@ -38,7 +38,8 @@
     "test:firebase-contract": "node --experimental-strip-types --test tests/firebase-contract.test.mjs",
     "test:auth-route-policy": "node --experimental-strip-types --test tests/auth-route-policy.test.mjs",
     "test:firebase-session": "node --experimental-strip-types --test tests/firebase-session.test.mjs",
-    "test:firebase-identity": "node --experimental-strip-types --test tests/firebase-identity-provisioning.test.mjs"
+    "test:firebase-identity": "node --experimental-strip-types --test tests/firebase-identity-provisioning.test.mjs",
+    "test:firebase-ui": "node --test tests/firebase-ui-auth.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
@@ -73,7 +74,6 @@
     "@radix-ui/react-toggle": "1.1.1",
     "@radix-ui/react-toggle-group": "1.1.1",
     "@radix-ui/react-tooltip": "1.1.6",
-    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "@types/leaflet": "^1.9.22",
     "@vercel/analytics": "1.3.1",
