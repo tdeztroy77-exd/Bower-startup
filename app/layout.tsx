@@ -9,7 +9,7 @@ import { CookieConsent } from "@/components/cookie-consent"
 import "./globals.css"
 import "@firebase-oss/ui-styles/dist.min.css"
 
-const siteUrl = "https://bower.africa"
+const siteUrl = "https://v0-bower-startup.vercel.app"
 
 const display = Fraunces({
   subsets: ["latin"],
