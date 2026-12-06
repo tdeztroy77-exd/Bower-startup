@@ -104,26 +104,29 @@ $setup$;
 
 set local role authenticated;
 
-do $revocation$
-declare
-  v_uid text := current_setting('bower.test_firebase_uid');
-  v_expected uuid := current_setting('bower.test_user_id')::uuid;
-  v_actual uuid;
+do $revoked$
 begin
   -- A token authenticated before the revocation cutoff must fail closed.
   if private.current_bower_user_id() is not null
      or public.current_bower_user_id() is not null then
     raise exception 'A token older than tokens_valid_after was accepted';
   end if;
+end;
+$revoked$;
 
-  -- A verified token with a current auth_time resolves to the canonical UUID
-  -- once its cutoff is moved into the past.
-  reset role;
-  update private.firebase_identity_links
-  set tokens_valid_after = now() - interval '1 minute'
-  where firebase_uid = v_uid;
-  set local role authenticated;
+reset role;
+update private.firebase_identity_links
+set tokens_valid_after = now() - interval '1 minute'
+where firebase_uid = current_setting('bower.test_firebase_uid');
 
+set local role authenticated;
+
+do $accepted$
+declare
+  v_uid text := current_setting('bower.test_firebase_uid');
+  v_expected uuid := current_setting('bower.test_user_id')::uuid;
+  v_actual uuid;
+begin
   perform set_config(
     'request.jwt.claims',
     jsonb_build_object(
@@ -143,7 +146,6 @@ begin
     raise exception 'A verified, non-revoked Firebase identity did not resolve to its canonical UUID';
   end if;
 
-  -- Email verification is a required trust condition.
   perform set_config(
     'request.jwt.claims',
     jsonb_build_object(
@@ -160,7 +162,6 @@ begin
     raise exception 'An unverified Firebase identity was accepted';
   end if;
 
-  -- The Postgres authenticated role claim is also mandatory.
   perform set_config(
     'request.jwt.claims',
     jsonb_build_object(
@@ -177,7 +178,7 @@ begin
     raise exception 'A Firebase identity without role=authenticated was accepted';
   end if;
 end;
-$revocation$;
+$accepted$;
 
 reset role;
 rollback;
