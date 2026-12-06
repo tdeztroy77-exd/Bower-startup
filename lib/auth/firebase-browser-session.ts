@@ -12,10 +12,9 @@ const inFlightSessions = new Map<string, Promise<FirebaseSessionResult>>()
 
 export async function establishFirebaseSession(
   user: User,
-  legacyAccessToken?: string,
 ): Promise<FirebaseSessionResult> {
   const idToken = await user.getIdToken()
-  const key = `${user.uid}:${legacyAccessToken ?? ""}`
+  const key = user.uid
   const existing = inFlightSessions.get(key)
   if (existing) return existing
 
@@ -29,7 +28,6 @@ export async function establishFirebaseSession(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           idToken: currentToken,
-          ...(legacyAccessToken ? { legacyAccessToken } : {}),
         }),
       })
       const data = await response.json().catch(() => ({}))
