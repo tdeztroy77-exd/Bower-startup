@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/dashboard/", "/auth/callback", "/portal/"],
       },
     ],
-    sitemap: "https://bower.africa/sitemap.xml",
+    sitemap: "https://v0-bower-startup.vercel.app/sitemap.xml",
   }
 }

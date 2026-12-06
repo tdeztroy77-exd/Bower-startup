@@ -1,6 +1,6 @@
 import { blogPosts } from "@/lib/content/blog"
 
-const SITE = "https://bower.africa"
+const SITE = "https://v0-bower-startup.vercel.app"
 const FEED_TITLE = "Bower — Resources"
 const FEED_DESCRIPTION = "Practical property management guides, product updates and operating notes for landlords across Africa."
 

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next"
 import { blogPosts } from "@/lib/content/blog"
 
-const SITE = "https://bower.africa"
+const SITE = "https://v0-bower-startup.vercel.app"
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()
