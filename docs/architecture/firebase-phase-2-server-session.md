@@ -148,7 +148,7 @@ Required before Phase 2 can be called complete:
 
 ## Current activation gates
 
-- SQL migrations 29–32 are still drafts and have not been applied to the live Supabase project.
+- SQL migrations 29–32 are still drafts and have not been applied to the live Supabase project. The catalog/behavior test script for migration 32 is `supabase-setup/32-firebase-auth-provisioning-tests.sql`; run it only in a disposable test database after applying 29–32 there.
 - Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
 - `NEXT_PUBLIC_APP_URL` is set on the linked Vercel project to `https://v0-bower-startup.vercel.app`; verify this remains the intended canonical host before production rollout.
 - Add the deployed host to Firebase Auth authorized domains.
