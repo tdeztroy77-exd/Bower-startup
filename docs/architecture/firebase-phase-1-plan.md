@@ -2,12 +2,12 @@
 
 > **Implementation status (2026-12-05):** The SDK/dependency blocker recorded below was resolved on `feat/firebase-auth-runtime` (PR #16). Firebase Web/Admin dependencies, lockfile, client/Admin initialization, and the auth contract are now implemented. PR #16 also contains the subsequent Phase 2 runtime. It remains a draft and is not merged. SQL migrations 29–32 and Firebase/Vercel runtime configuration are still activation gates. Treat the old blocker text as historical; source code and CI are the current implementation record.
 
-**Target branch:** feat/firebase-auth-application-migration  
-**Base:** main at 93d3e772d98be37ae25785514dda57890bd192bf  
+**Implementation branch:** `feat/firebase-auth-runtime` (PR #16; draft and unmerged)  
+**Foundation checkpoint:** PR #14 merged to `main`  
 **Provider:** Firebase Authentication  
 **Data platform:** Supabase  
-**Firebase project:** bower-87b84  
-**Supabase project ref:** kgxyhvzimgybgpuvbcry
+**Firebase project:** `bower-87b84`  
+**Supabase project ref:** `kgxyhvzimgybgpuvbcry`
 
 ## Objective
 
@@ -99,7 +99,7 @@ Record actual command output. A successful Next build is not a substitute for Ty
 
 ## Phase 1 exit criteria
 
-Phase 1 is complete only when:
+The Phase 1 code exit criteria are implemented on `feat/firebase-auth-runtime` (PR #16), but that implementation is not yet merged to `main`. Phase 1 is not production-activated. Its code exit criteria are:
 - Firebase SDK packages are in the manifest and pnpm lockfile;
 - browser and server initialization modules are implemented and correctly separated;
 - project/claim/config contracts are enforced;
@@ -134,7 +134,7 @@ The original network limitation was tooling-related, not a Firebase/Supabase com
 
 - SQL migrations 29–32 remain drafts and have not been applied to the live Supabase project.
 - Configure the Firebase public web settings and server-only `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel.
-- Confirm the production `NEXT_PUBLIC_APP_URL` and Firebase Auth authorized domains.
+- `NEXT_PUBLIC_APP_URL` is configured on the linked Vercel project as `https://v0-bower-startup.vercel.app`; confirm the canonical production host and add it to Firebase Auth authorized domains.
 - Run end-to-end Firebase/Supabase RLS, Storage, invitation, and revocation tests before production rollout.
 
 ## Continuation note — Phase 2 implementation
