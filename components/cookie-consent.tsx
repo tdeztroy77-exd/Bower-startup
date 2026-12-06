@@ -4,7 +4,6 @@ import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { X } from "lucide-react"
 
 const STORAGE_KEY = "bower_cookie_consent_v2"
 
@@ -40,12 +39,12 @@ export function CookieConsent() {
     try {
       const stored = readConsent()
       if (!stored) {
-        // Small delay so it doesn't slam in instantly on first paint.
+        // Small delay so the bar does not slide in over the first paint.
         const t = setTimeout(() => setOpen(true), 1200)
         return () => clearTimeout(t)
       }
     } catch {
-      // localStorage disabled — just don't show the banner.
+      // localStorage disabled: do not show the banner.
     }
   }, [])
 
@@ -53,7 +52,7 @@ export function CookieConsent() {
     try {
       window.localStorage.setItem(STORAGE_KEY, value)
     } catch {
-      // ignore
+      // Storage unavailable: the choice still applies for this visit.
     }
     setOpen(false)
   }
@@ -63,46 +62,41 @@ export function CookieConsent() {
   return (
     <div
       role="dialog"
-      aria-label="Cookie preferences"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-xl border border-border/80 bg-card/95 p-4 shadow-[0_18px_55px_-24px_hsl(var(--foreground)/0.45)] backdrop-blur sm:inset-x-auto sm:right-5 sm:bottom-5 sm:p-5"
+      aria-label="Cookie consent"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 py-5 shadow-[0_-18px_55px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur sm:px-8"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold tracking-tight">Privacy preferences</p>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            We use essential cookies to keep you signed in and a small set of analytics cookies to
-            understand how the site is used. We never use third-party advertising trackers.{" "}
-            <Link href="/legal/privacy" className="text-primary underline">
-              Read the privacy policy
-            </Link>
-            .
-          </p>
+      <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
+        <p className="max-w-3xl text-sm leading-6 text-foreground">
+          We use essential cookies to keep you signed in and a small set of analytics cookies to understand how the site
+          is used. We never use third-party advertising trackers. View our{" "}
+          <Link href="/legal/privacy" className="font-medium text-primary underline underline-offset-4">
+            Privacy Policy
+          </Link>{" "}
+          for more information.
+        </p>
+        <div className="flex shrink-0 items-center justify-end gap-3">
+          <Link
+            href="/legal/cookies"
+            className="rounded-sm text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
+          >
+            Preferences
+          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => persist("essential")}
+            className="rounded-md bg-muted text-foreground hover:bg-muted/80"
+          >
+            Reject
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => persist("all")}
+            className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            Accept
+          </Button>
         </div>
-        <button
-          type="button"
-          onClick={() => persist("essential")}
-          aria-label="Dismiss"
-          className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => persist("essential")}
-          className="rounded-full text-muted-foreground"
-        >
-          Essential only
-        </Button>
-        <Button
-          size="sm"
-          onClick={() => persist("all")}
-          className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          Accept all
-        </Button>
       </div>
     </div>
   )

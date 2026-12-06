@@ -178,9 +178,9 @@ export default function MarketingHome() {
           stops being about us. */}
       <section className="relative -mt-24 pb-20 lg:-mt-28 lg:pb-24">
         <TrustPanel
-          lead="Trusted by hundreds of"
-          accent="landlords and agencies"
-          tail="across East Africa."
+          lead="Trusted by"
+          accent="teams, landlords and companies"
+          tail="across East Africa and beyond."
           marks={[
             { name: "Nairobi", code: "NR" },
             { name: "Mombasa", code: "MB" },
@@ -278,22 +278,22 @@ export default function MarketingHome() {
           {
             quote:
               "The month used to end with two days of copying figures between a spreadsheet and my bank statement. Now the statement is generated.",
-            name: "Property manager",
-            role: "38 units, Nairobi",
+            name: "@kettle_and_keys",
+            role: "Property manager, Nairobi",
             metric: "Two evenings back, every month",
           },
           {
             quote:
               "I can see which units are empty before the agent tells me. That is most of the job, and it used to be a phone call.",
-            name: "Letting agent",
-            role: "120 units, Mombasa",
+            name: "@lastmile_lettings",
+            role: "Letting agent, Mombasa",
             metric: "Vacancy known the same morning",
           },
           {
             quote:
               "Our owner stopped asking for a rent roll. That is the highest praise I have ever had for a piece of software.",
-            name: "Family landlord",
-            role: "6 units, Nakuru",
+            name: "@sunday_ledger",
+            role: "Family landlord, Nakuru",
             metric: "No chasing, no spreadsheets",
           },
         ]}
