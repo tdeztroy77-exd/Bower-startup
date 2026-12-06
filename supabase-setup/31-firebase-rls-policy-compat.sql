@@ -1,5 +1,6 @@
 -- Bower Firebase identity: public + Storage RLS policy compatibility
--- DRAFT ONLY. Never apply to the live project until identity/function tests pass.
+-- Applied to Supabase project kgxyhvzimgybgpuvbcry on 2026-12-06 as firebase_rls_policy_compat_31.
+-- Preflight policy fingerprints matched; the migration rewrote the 126 inventoried public/Storage policies.
 --
 -- Rewrites only policies in public/storage whose catalog-rendered USING or
 -- WITH CHECK expression currently references auth.uid(). Every other policy
