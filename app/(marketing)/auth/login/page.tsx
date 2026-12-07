@@ -6,6 +6,12 @@ import { AuthQuotePanel } from "@/components/auth/auth-quote-panel"
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Sign in — Bower", description: "Sign in to your Bower workspace." }
 
+const signInTestimonial = {
+  quote: "The month used to end with two days of copying figures. Now the statement is already waiting when I sit down.",
+  handle: "@kettle_and_keys",
+  role: "Property manager",
+}
+
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-2">
@@ -21,7 +27,7 @@ export default function LoginPage() {
           </div>
         </div>
       </section>
-      <AuthQuotePanel />
+      <AuthQuotePanel testimonial={signInTestimonial} tone="sage" />
     </main>
   )
 }
