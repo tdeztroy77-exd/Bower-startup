@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
   const context = await createFirebaseServerContext()
   if (!context) {
-    return errorResponse("Sign in with a verified Firebase account before accepting this invitation", 401)
+    return errorResponse("Sign in with a verified account before accepting this invitation", 401)
   }
 
   const service = createServiceClient()

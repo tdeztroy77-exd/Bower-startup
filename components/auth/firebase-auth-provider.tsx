@@ -97,7 +97,7 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("[auth] Firebase client is unavailable", error)
       setStatus("unavailable")
-      setMessage("Firebase Authentication is not configured for this deployment.")
+      setMessage("Sign-in is not configured for this deployment.")
     }
 
     return () => unsubscribe?.()

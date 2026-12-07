@@ -18,7 +18,7 @@ export function FirebaseSignUp() {
         url: window.location.origin + "/auth/login?verified=true",
       })
       await signOut(getFirebaseAuth())
-      setMessage("Your Firebase account has been created. Check your email to verify your address, then sign in.")
+      setMessage("Account created. Check your email for a verification link, then sign in.")
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send the verification email.")
     }
