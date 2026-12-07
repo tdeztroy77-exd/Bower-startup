@@ -154,8 +154,7 @@ export default function MarketingHome() {
                 <span className="text-[#34F5C5]">Rent Alone</span>
               </h1>
               <p className="mx-auto mt-8 max-w-[54ch] text-[16px] leading-8 text-white/60 sm:text-[18px]">
-                Bower is the property workspace for landlords and agencies across Kenya and
-                Nigeria. Your tenants pay the way they already do — and the month closes itself.
+                Bower is the property workspace for landlords and agencies around the world. Your tenants pay the way they already do — and the month closes itself.
               </p>
               <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <MintButton href="/contact" size="lg">
