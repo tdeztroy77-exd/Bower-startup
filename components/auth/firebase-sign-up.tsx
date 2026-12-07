@@ -24,7 +24,7 @@ export function FirebaseSignUp() {
     }
   }
 
-  return <div>
+  return <div className="auth-firebase">
     {message ? <div role="status" className="mb-4 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm">{message}<button className="ml-2 font-semibold underline" onClick={() => router.replace("/auth/login")}>Sign in</button></div> : null}
     {error ? <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p> : null}
     <SignUpAuthScreen onSignUp={onSignUp} />

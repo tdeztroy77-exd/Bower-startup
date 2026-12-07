@@ -36,7 +36,7 @@ export function FirebaseSignIn() {
     }
   }
 
-  return <div aria-busy={pending}>
+  return <div aria-busy={pending} className="auth-firebase">
     {error ? <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p> : null}
     <SignInAuthScreen onSignIn={onSignIn} />
   </div>
