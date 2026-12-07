@@ -893,6 +893,15 @@
   border-color: var(--m-line-strong);
 }
 
+/* Firebase UI ships a black primary button; carry the Bower forest brand into it. */
+.auth-firebase button[type="submit"] {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+.auth-firebase button[type="submit"]:hover {
+  background-color: color-mix(in oklab, var(--primary) 88%, black) !important;
+}
+
 /* The action: mint, fully rounded, never squared off. */
 .m-cta {
   display: inline-flex;

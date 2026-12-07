@@ -63,7 +63,7 @@ export default function SubProcessorsPage() {
 
         <div className="mt-5 flex flex-col gap-2 text-[12px] text-muted-foreground">
           <p>
-            Last reviewed November 2026. The data processing agreement is available at{" "}
+            Last reviewed December 2026. The data processing agreement is available at{" "}
             <Link href="/legal/dpa" className="font-medium text-foreground underline decoration-border underline-offset-4">
               /legal/dpa
             </Link>

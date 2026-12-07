@@ -28,6 +28,22 @@ export type ChangelogEntry = {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "v3.1.0",
+    date: "2026-12-07",
+    title: "Sign-up and sign-in share one design",
+    type: "improvement",
+    body:
+      "Creating an account and signing in now use the same layout, the Bower wordmark and the same sage panel. Accounts are created and verified through Firebase Authentication.",
+  },
+  {
+    version: "v3.0.1",
+    date: "2026-12-06",
+    title: "Property pins work in every country",
+    type: "fix",
+    body:
+      "Addresses are placed using the country and town they belong to, so properties outside Kenya are pinned correctly. Records that only match a county are left off the map rather than placed in the wrong spot.",
+  },
+  {
     version: "v3.0.0",
     date: "2026-11-10",
     title: "A new workspace, rebuilt around the portfolio",
