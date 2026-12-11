@@ -61,6 +61,16 @@ export async function POST(request: NextRequest) {
     return json({ error: "A Firebase account with an email address is required" }, 403)
   }
 
+  // Never provision or link a Supabase identity until Firebase confirms
+  // ownership of the email address. This must apply to both new and existing
+  // accounts, before any role or identity-bridge side effects occur.
+  if (!decoded.email_verified) {
+    return json({
+      error: "Verify your email address before signing in to Bower.",
+      code: "EMAIL_VERIFICATION_REQUIRED",
+    }, 409)
+  }
+
   if (decoded.role !== "authenticated") {
     try {
       await ensureFirebaseAuthenticatedRole(decoded.uid)
@@ -96,12 +106,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof existingUserId === "string") {
-      if (!decoded.email_verified) {
-        return json({
-          error: "Verify your email address before connecting to an existing Bower account.",
-          code: "EMAIL_VERIFICATION_REQUIRED",
-        }, 409)
-      }
       const { data: existingAuthData, error: adminLookupError } =
         await service.auth.admin.getUserById(existingUserId)
       const existing = existingAuthData.user
