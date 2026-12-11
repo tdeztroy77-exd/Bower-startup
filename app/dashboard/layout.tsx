@@ -23,8 +23,8 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  // Auth + email verification are also enforced in middleware, but we
-  // re-check here so server components never see a stale session.
+  // Auth is also enforced in middleware, but we re-check here so server
+  // components never see a stale session.
   const supabase = await createClient()
   const {
     data: { user },
@@ -45,10 +45,6 @@ export default async function DashboardLayout({
     }
     const params = new URLSearchParams({ next: requested })
     redirect(`/auth/login?${params.toString()}`)
-  }
-
-  if (!user.email_confirmed_at) {
-    redirect("/auth/verify-email?email=" + encodeURIComponent(user.email || ""))
   }
 
   // Start the first-time 14-day trial as soon as a verified user enters the app.

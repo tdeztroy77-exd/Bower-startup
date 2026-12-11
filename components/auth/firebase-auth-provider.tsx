@@ -43,12 +43,6 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null)
 
   const syncUser = useCallback(async (currentUser: User) => {
-    if (!currentUser.emailVerified) {
-      setStatus("email-verification-required")
-      setMessage("Verify your email address to finish signing in.")
-      return { ok: false, code: "EMAIL_VERIFICATION_REQUIRED" } satisfies FirebaseSessionResult
-    }
-
     setStatus("syncing")
     const result = await establishFirebaseSession(currentUser)
 
@@ -82,11 +76,6 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
 
         try {
           await reload(nextUser)
-          if (!nextUser.emailVerified) {
-            setStatus("email-verification-required")
-            setMessage("Check your inbox and verify your email address.")
-            return
-          }
           await syncUser(nextUser)
         } catch (error) {
           console.error("[auth] Firebase session synchronization failed", error)

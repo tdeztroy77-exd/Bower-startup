@@ -57,8 +57,8 @@ export async function POST(request: NextRequest) {
     decoded.iss !== `https://securetoken.google.com/${BOWER_FIREBASE_PROJECT_ID}`
   ) return json({ error: "Firebase token belongs to an unexpected project" }, 401)
 
-  if (!decoded.email || !decoded.email_verified) {
-    return json({ error: "Verify your email address before continuing", code: "EMAIL_VERIFICATION_REQUIRED" }, 403)
+  if (!decoded.email) {
+    return json({ error: "A Firebase account with an email address is required" }, 403)
   }
 
   if (decoded.role !== "authenticated") {
@@ -96,6 +96,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof existingUserId === "string") {
+      if (!decoded.email_verified) {
+        return json({
+          error: "Verify your email address before connecting to an existing Bower account.",
+          code: "EMAIL_VERIFICATION_REQUIRED",
+        }, 409)
+      }
       const { data: existingAuthData, error: adminLookupError } =
         await service.auth.admin.getUserById(existingUserId)
       const existing = existingAuthData.user

@@ -49,8 +49,7 @@ export async function createFirebaseServerContextFromToken(
   if (
     decoded.aud !== BOWER_FIREBASE_PROJECT_ID ||
     decoded.iss !== `https://securetoken.google.com/${BOWER_FIREBASE_PROJECT_ID}` ||
-    decoded.role !== FIREBASE_AUTHENTICATED_ROLE ||
-    !decoded.email_verified
+    decoded.role !== FIREBASE_AUTHENTICATED_ROLE
   ) {
     return null
   }
