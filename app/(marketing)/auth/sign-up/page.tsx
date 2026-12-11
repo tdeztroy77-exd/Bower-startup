@@ -4,7 +4,7 @@ import { AuthQuotePanel } from "@/components/auth/auth-quote-panel"
 import { BrandWordmark } from "@/components/brand-mark"
 
 export const dynamic = "force-dynamic"
-export const metadata: Metadata = { title: "Create account — Bower", description: "Create your Bower account with Firebase Authentication." }
+export const metadata: Metadata = { title: "Create account — Bower", description: "Create your Bower account to manage your properties, tenants and payments." }
 
 const signUpTestimonial = {
   quote:
@@ -20,7 +20,7 @@ export default function SignUpPage() {
         <div className="mx-auto w-full max-w-sm">
           <BrandWordmark href="/" size="lg" />
           <h1 className="mt-10 text-3xl font-semibold tracking-tight text-foreground">Create your account</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">Authentication is securely provided by Firebase.</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">Your account and property data are kept secure.</p>
           <div className="mt-8">
             <FirebaseSignUp />
           </div>

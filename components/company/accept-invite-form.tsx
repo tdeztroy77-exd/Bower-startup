@@ -60,7 +60,7 @@ export function AcceptInviteForm({
     setPending(true)
     setError(null)
     try {
-      if (!user.emailVerified) throw new Error("Verify your Firebase email address before accepting this invitation.")
+      if (!user.emailVerified) throw new Error("Verify your email address before accepting this invitation.")
       const result = await establishFirebaseSession(user)
       if (!result.ok) throw new Error(result.message || "Could not establish your Bower session.")
       await acceptInvitation()
@@ -76,7 +76,7 @@ export function AcceptInviteForm({
     try {
       await sendEmailVerification(user, { url: window.location.origin + invitePath })
       await firebaseSignOut(getFirebaseAuth())
-      setNotice("Your Firebase account is created. Verify your email, return to this invitation, and sign in to accept it.")
+      setNotice("Account created. Verify your email, return to this invitation, and sign in to accept it.")
       setMode("signin")
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send the verification email.")
@@ -88,7 +88,7 @@ export function AcceptInviteForm({
     setPending(true)
     setError(null)
     try {
-      if (!user || status !== "authenticated") throw new Error("Sign in with Firebase before accepting this invitation.")
+      if (!user || status !== "authenticated") throw new Error("Sign in before accepting this invitation.")
       await acceptInvitation()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not accept this invitation.")
@@ -100,14 +100,14 @@ export function AcceptInviteForm({
   if (!user || status !== "authenticated") {
     return (
       <section className="mt-7 space-y-4">
-        <p className="text-sm text-muted-foreground">This invitation is for <strong className="text-foreground">{email}</strong>. Authenticate with Firebase to continue.</p>
+        <p className="text-sm text-muted-foreground">This invitation is for <strong className="text-foreground">{email}</strong>. Sign in or create an account to continue.</p>
         {error ? <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/[0.06] px-3.5 py-2.5 text-sm text-destructive">{error}</p> : null}
         {notice ? <div role="status" className="flex items-start gap-2 rounded-xl border border-success/20 bg-success/[0.07] px-3.5 py-2.5 text-sm text-success"><MailCheck className="mt-0.5 size-4 shrink-0" /><span>{notice}</span></div> : null}
         <div className="flex gap-2 border-b border-border pb-2">
           <button type="button" onClick={() => setMode("signin")} className={mode === "signin" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold" : "px-3 py-2 text-sm text-muted-foreground"}>Sign in</button>
           <button type="button" onClick={() => setMode("signup")} className={mode === "signup" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold" : "px-3 py-2 text-sm text-muted-foreground"}>Create account</button>
         </div>
-        {pending ? <p className="text-sm text-muted-foreground"><Loader2 className="mr-2 inline size-4 animate-spin" />Completing Firebase authentication…</p> : null}
+        {pending ? <p className="text-sm text-muted-foreground"><Loader2 className="mr-2 inline size-4 animate-spin" />Completing sign-in…</p> : null}
         {mode === "signin" ? <SignInAuthScreen onSignIn={onFirebaseSignIn} /> : <SignUpAuthScreen onSignUp={onFirebaseSignUp} />}
       </section>
     )

@@ -22,10 +22,6 @@ export function FirebaseSignIn() {
     setPending(true)
     setError(null)
     try {
-      if (!user.emailVerified) {
-        setError("Verify your email address before signing in.")
-        return
-      }
       const result = await establishFirebaseSession(user)
       if (!result.ok) throw new Error(result.message || "Firebase session could not be established.")
       router.replace(safeNextPath(search.get("next")))

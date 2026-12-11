@@ -53,12 +53,6 @@ export async function updateFirebaseSession(request: NextRequest) {
     return NextResponse.redirect(new URL(next, request.url))
   }
 
-  if (policy.isDashboard && !user.email_confirmed_at) {
-    const url = new URL("/auth/verify-email", request.url)
-    url.searchParams.set("email", user.email || "")
-    return NextResponse.redirect(url)
-  }
-
   if (
     policy.isDashboard &&
     pathname !== "/dashboard/billing" &&
