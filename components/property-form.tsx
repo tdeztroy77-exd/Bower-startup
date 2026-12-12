@@ -114,7 +114,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
     setError(null)
 
     try {
-      const relationships = relationshipRows.filter((row) => row.name.trim()).map((row) => ({
+      if (!isEditing && formData.company_id && !canManageRelationships) throw new Error("Only company administrators and managers can add properties to this company workspace.")\n      const relationships = relationshipRows.filter((row) => row.name.trim()).map((row) => ({
         ...(row.contact_id ? { contact_id: row.contact_id } : {}),
         role: row.role,
         name: row.name.trim(),
@@ -379,7 +379,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
             </div>
             <div className="border-t pt-4">
               <h4 className="font-semibold">Management company and team assignment</h4>
-              <p className="mb-3 text-sm text-muted-foreground">Connect this property to an agency workspace, a managed landlord record and accountable team members. These are management relationships, not legal ownership.</p>
+              <p className="mb-3 text-sm text-muted-foreground">Connect this property to an agency workspace and accountable team members. Each legal owner will receive a managed-landlord portfolio record in that agency automatically.</p>
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Management company / agency</Label>
@@ -388,16 +388,6 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
                     <SelectContent>
                       <SelectItem value="none">No company workspace</SelectItem>
                       {workspaces.map((workspace) => <SelectItem key={workspace.id} value={workspace.id}>{workspace.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Managed landlord record</Label>
-                  <Select value={formData.landlord_id || "none"} onValueChange={(value) => handleChange("landlord_id", value === "none" ? "" : value)} disabled={!selectedWorkspace}>
-                    <SelectTrigger><SelectValue placeholder="Select landlord portfolio record" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Not linked to a managed landlord record</SelectItem>
-                      {(selectedWorkspace?.landlords ?? []).map((landlord: any) => <SelectItem key={landlord.id} value={landlord.id}>{landlord.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
