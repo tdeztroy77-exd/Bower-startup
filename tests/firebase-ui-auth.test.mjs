@@ -46,7 +46,7 @@ test("auth presentation uses the requested Bower white split layout and page tit
   assert.match(quote, /auth-quote-panel/)
   assert.match(quote, /bg-white/)
   assert.doesNotMatch(brand, /text-clay.*[.]|bower<span/)
-  assert.match(brand, />Bower</)
+  assert.match(brand, /Bower\\s*\\n\\s*<\\/span>/)
   assert.match(root, /Bower \| The property management platform/)
   assert.match(styles, /auth-quote-panel::before/)
   assert.match(styles, /-webkit-text-fill-color: #151b17/)
