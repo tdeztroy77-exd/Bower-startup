@@ -9,6 +9,9 @@ create unique index if not exists managed_landlords_company_contact_uidx
   on public.managed_landlords(company_id, contact_id)
   where contact_id is not null;
 
+create unique index if not exists managed_landlords_id_company_uidx
+  on public.managed_landlords(id, company_id);
+
 create table if not exists public.managed_landlord_properties (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies(id) on delete cascade,
@@ -23,9 +26,6 @@ create table if not exists public.managed_landlord_properties (
     references public.managed_landlords(id, company_id) on delete cascade,
   unique (landlord_id, property_id)
 );
-
-create unique index if not exists managed_landlords_id_company_uidx
-  on public.managed_landlords(id, company_id);
 
 create index if not exists managed_landlord_properties_property_idx
   on public.managed_landlord_properties(property_id);
