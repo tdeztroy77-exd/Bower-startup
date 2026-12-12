@@ -2,7 +2,7 @@
 
 Generated from the SQL files in `supabase-setup/` and `db/migrations/`. Update this file whenever a table, column or index changes.
 
-Total tables: **58**.
+Total tables: **60** (including platform identity tables from migration 31).
 
 | Table | File | Columns | Indexes | RLS |
 | --- | --- | --- | --- | --- |
@@ -39,6 +39,8 @@ Total tables: **58**.
 | `paybills` | `supabase-setup/10-operations-module.sql` | id, user_id, company_id, label, number, type, c2b_validation_url, c2b_confirmation_url, active, matched_count, unmatched_count, last_payment_at, created_at, updated_at | 3 | yes |
 | `payment_test_attempts` | `supabase-setup/16-payment-reconciliation-hardening.sql` | id, user_id, paybill_id, amount, phone, provider_reference, status, error_code, created_at, updated_at | 1 | yes |
 | `plans` | `supabase-setup/14-subscriptions.sql` | code, name, description, price_kes, max_properties, max_tenants, max_team_members, features, active, sort_order, created_at | 0 | yes |
+| `platform_parties` | `supabase-setup/31-platform-identity.sql` | id, user_id, party_type, display_name, email, phone, company_id, linked_user_id, created_at, updated_at | 2 | yes |
+| `property_party_roles` | `supabase-setup/31-platform-identity.sql` | id, user_id, property_id, party_id, role, ownership_percentage, management_scope, is_primary, created_at | 3 | yes |
 | `properties` | `db/migrations/001-core.sql` | id, user_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, square_feet, status, description, amenities, created_at, updated_at | 6 | yes |
 | `properties` | `supabase-setup/01-create-tables.sql` | id, user_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, status, description, amenities, created_at, updated_at | 6 | yes |
 | `property_photos` | `db/migrations/002-support.sql` | id, user_id, property_id, file_url, caption, display_order, is_cover, uploaded_at | 5 | yes |
