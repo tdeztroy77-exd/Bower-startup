@@ -41,8 +41,8 @@ Total tables: **60** (including property-party relationships from migration 33).
 | `plans` | `supabase-setup/14-subscriptions.sql` | code, name, description, price_kes, max_properties, max_tenants, max_team_members, features, active, sort_order, created_at | 0 | yes |
 | `platform_parties` | `supabase-setup/31-platform-identity.sql` | id, user_id, party_type, display_name, email, phone, company_id, linked_user_id, created_at, updated_at | 2 | yes |
 | `property_party_roles` | `supabase-setup/33-platform-ownership-and-emergency-contact.sql` + migrations 34–45 | id, user_id, property_id, contact_id, role, ownership_percentage, management_scope, is_primary, created_at | 3 | yes |\n| `managed_landlord_properties` | `supabase-setup/38-managed-landlord-identity-and-property-portfolio.sql` | id, company_id, landlord_id, property_id, property_party_role_id, ownership_percentage, created_by, created_at | 3 | yes |
-| `properties` | `db/migrations/001-core.sql` | id, user_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, square_feet, status, description, amenities, created_at, updated_at | 6 | yes |
-| `properties` | `supabase-setup/01-create-tables.sql` | id, user_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, status, description, amenities, created_at, updated_at | 6 | yes |
+| `properties` | `db/migrations/001-core.sql` + company platform migrations | id, user_id, company_id, landlord_id, managing_agent_id, assigned_member_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, square_feet, status, description, amenities, created_at, updated_at | 8 | yes |
+| `properties` | `supabase-setup/01-create-tables.sql` + company platform migrations | id, user_id, company_id, landlord_id, managing_agent_id, assigned_member_id, name, address, city, county, type, bedrooms, bathrooms, rent_amount, monthly_rent, deposit_amount, size_sqft, status, description, amenities, created_at, updated_at | 8 | yes |
 | `property_photos` | `db/migrations/002-support.sql` | id, user_id, property_id, file_url, caption, display_order, is_cover, uploaded_at | 5 | yes |
 | `property_photos` | `supabase-setup/04-property-photos.sql` | id, user_id, property_id, file_url, caption, display_order, is_cover, uploaded_at | 5 | yes |
 | `quotations` | `supabase-setup/10-operations-module.sql` | id, user_id, property_id, maintenance_id, contact_id, title, description, status, amount, notes, requested_at, responded_at, approved_at, expires_at, created_at, updated_at | 3 | yes |
@@ -66,3 +66,10 @@ Total tables: **60** (including property-party relationships from migration 33).
 | `tenants` | `supabase-setup/01-create-tables.sql` + migration 33 | id, user_id, property_id, full_name, first_name, last_name, email, phone, national_id, emergency_contact_name, emergency_contact_phone, emergency_contact_email, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, created_at, updated_at | 7 | yes |
 | `user_profiles` | `db/migrations/001-core.sql` | user_id, full_name, first_name, last_name, company_name, phone, address, city, county, timezone, currency, date_format, avatar_url, notification_preferences, created_at, updated_at | 3 | yes |
 | `user_profiles` | `supabase-setup/00-signup-bootstrap.sql` | id, user_id, full_name, first_name, last_name, company_name, phone, address, city, county, timezone, currency, date_format, notification_preferences, created_at, updated_at | 3 | yes |
+
+
+## Verified relationship-model boundaries
+
+The live Bower database now supports multiple legal-owner contacts per property, exact 100% ownership allocation, company-linked landlord portfolios, and property-level managing-agent / operational-member assignment.
+
+The live schema inspected for this work does **not** yet contain a property-unit table or a multi-company management-agreement table. `properties.company_id` is one primary company/workspace association; it is not a substitute for multiple concurrent agencies with unit-level or service-level scopes. Those capabilities remain unimplemented until their agreement, unit, fee, overlap and access-control model is added and tested.
