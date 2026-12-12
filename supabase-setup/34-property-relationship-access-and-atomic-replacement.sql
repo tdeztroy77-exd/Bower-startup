@@ -89,7 +89,7 @@ create policy contacts_select_scoped
 on public.contacts for select to authenticated
 using (
   user_id = private.current_bower_user_id()
-  or (company_id is not null and public.is_company_member(company_id))
+  or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
   or exists (
     select 1 from public.property_party_roles r
     where r.contact_id = contacts.id
@@ -104,7 +104,7 @@ with check (
   and (
     company_id is null
     or (
-      public.is_company_member(company_id)
+      public.is_company_member(company_id, private.current_bower_user_id())
       and public.company_role(company_id) in ('admin','manager','agent')
     )
   )
