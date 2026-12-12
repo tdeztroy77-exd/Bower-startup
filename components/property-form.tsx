@@ -241,7 +241,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
             <section className="space-y-4 rounded-xl border p-4">
               <div>
                 <h3 className="font-semibold">Ownership and management contact</h3>
-                <p className="text-sm text-muted-foreground">Identify the person or organisation connected to this property. You can add more owners and managers later.</p>
+                <p className="text-sm text-muted-foreground">Add the primary person or organisation connected to this property. This relationship will also appear in your Contacts and Landlords directories.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="primary_party_role">Relationship</Label>
