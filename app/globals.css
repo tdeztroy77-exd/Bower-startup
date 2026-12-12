@@ -1130,3 +1130,35 @@
   min-height: 44px;
   justify-content: center;
 }
+
+
+/* Auth-page contrast and full-width Firebase form: keep the wordmark ink-dark
+   even when the application is in dark mode, and remove Firebase's inner
+   content-width constraints so fields span the complete form measure. */
+.auth-page .font-display,
+.auth-page a .font-display,
+.auth-page .auth-firebase,
+.auth-page .auth-firebase label,
+.auth-page .auth-firebase p,
+.auth-page .auth-firebase span {
+  color: #151b17 !important;
+}
+
+.auth-page .auth-firebase,
+.auth-page .auth-firebase > *,
+.auth-page .auth-firebase form,
+.auth-page .auth-firebase form > *,
+.auth-page .auth-firebase form > * > *,
+.auth-page .auth-firebase [class*="max-w"],
+.auth-page .auth-firebase [class*="w-"] {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+}
+
+.auth-page .auth-firebase input,
+.auth-page .auth-firebase button[type="submit"] {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+}
