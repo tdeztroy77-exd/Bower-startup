@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Handshake, Loader2, Search, Users } from "lucide-react"
+import { Handshake, Loader2, Users } from "lucide-react"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
@@ -72,7 +72,7 @@ export default function LandlordsPage() {
             source: "company",
           })
         }
-      } else if (!error && managed.error.code !== "42P01" && managed.error.code !== "PGRST205") {
+      } else if (managed.error.code !== "42P01" && managed.error.code !== "PGRST205") {
         setError(managed.error.message)
       }
 
