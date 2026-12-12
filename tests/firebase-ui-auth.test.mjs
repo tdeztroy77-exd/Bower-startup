@@ -33,3 +33,21 @@ test("Firebase session endpoint accepts only Firebase ID token payloads", () => 
   assert.match(session, /decoded\.email_verified/)
   assert.doesNotMatch(session, /legacyAccessToken/)
 })
+
+
+test("auth presentation uses the requested Bower white split layout and page titles", () => {
+  const login = read("../app/(marketing)/auth/login/page.tsx")
+  const quote = read("../components/auth/auth-quote-panel.tsx")
+  const brand = read("../components/brand-mark.tsx")
+  const root = read("../app/layout.tsx")
+  const styles = read("../app/globals.css")
+  assert.match(login, /Sign in \\| Bower Dashboard/)
+  assert.match(login, /auth-page/)
+  assert.match(quote, /auth-quote-panel/)
+  assert.match(quote, /bg-white/)
+  assert.doesNotMatch(brand, /text-clay.*[.]|bower<span/)
+  assert.match(brand, />Bower</)
+  assert.match(root, /Bower \\| The property management platform/)
+  assert.match(styles, /auth-quote-panel::before/)
+  assert.match(styles, /-webkit-text-fill-color: #151b17/)
+})
