@@ -50,14 +50,14 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
 
   useEffect(() => {
     let active = true
-    fetch("/api/company/contexts")
+    fetch("/api/company/contexts", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load company workspaces")))
       .then((payload) => { if (active) setWorkspaces(payload.workspaces ?? []) })
-      .catch(() => { if (active) setWorkspaces([]) })
+      .catch((loadError) => { if (active) { setWorkspaces([]); setError(loadError instanceof Error ? loadError.message : "Could not load company workspaces") } })
       .finally(() => { if (active) setWorkspaceLoading(false) })
 
     if (isEditing && property?.id) {
-      fetch(`/api/properties/${property.id}`)
+      fetch(`/api/properties/${property.id}`, { cache: "no-store" })
         .then((response) => response.ok ? response.json() : Promise.reject(new Error("Could not load property relationships")))
         .then((record) => {
           if (!active) return
