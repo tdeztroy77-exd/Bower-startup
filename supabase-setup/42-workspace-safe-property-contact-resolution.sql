@@ -136,6 +136,7 @@ begin
 
     update public.contacts
        set company_id = v_property.company_id,
+           name = coalesce(v_name, name),
            role = v_contact_role,
            party_type = v_party_type,
            email = coalesce(v_email, email),
