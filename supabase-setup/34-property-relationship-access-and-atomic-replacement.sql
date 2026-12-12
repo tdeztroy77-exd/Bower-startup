@@ -37,7 +37,7 @@ with check (
     where c.id = contact_id
       and (
         c.user_id = private.current_bower_user_id()
-        or (c.company_id is not null and public.is_company_member(c.company_id))
+        or (c.company_id is not null and public.is_company_member(c.company_id, private.current_bower_user_id()))
       )
   )
 );
