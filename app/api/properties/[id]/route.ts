@@ -19,7 +19,7 @@ const PROPERTY_FIELDS = [
   "amenities",
 ] as const
 
-export const GET = withAuth(async (_req, { supabase, userId }, params) => {
+export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
     .from("properties")
     .select("*")
@@ -36,7 +36,7 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
   return successResponse({ ...data, ownership_relationships: relationships ?? [] })
 })
 
-export const PUT = withAuth(async (req, { supabase, userId }, params) => {
+export const PUT = withAuth(async (req, { supabase }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, PROPERTY_FIELDS)
   const managementKeys = ["ownership_relationships", "company_id", "landlord_id", "managing_agent_id", "assigned_member_id"]
@@ -120,7 +120,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   return successResponse(data)
 })
 
-export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
+export const DELETE = withAuth(async (_req, { supabase }, params) => {
   const { error, count } = await supabase
     .from("properties")
     .delete({ count: "exact" })
