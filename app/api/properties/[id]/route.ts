@@ -60,7 +60,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   if (fields.type !== undefined) update.type = blankToNull(fields.type)
   if (fields.property_type !== undefined && fields.type === undefined) update.type = blankToNull(fields.property_type)
   if (fields.rent_amount !== undefined) update.rent_amount = toNumberOrNull(fields.rent_amount)
-  if (fields.monthly_rent !== undefined) update.monthly_rent = toNumberOrNull(fields.monthly_rent)
+  if (fields.monthly_rent !== undefined && fields.rent_amount === undefined) update.rent_amount = toNumberOrNull(fields.monthly_rent)
   if (fields.deposit_amount !== undefined) update.deposit_amount = toNumberOrNull(fields.deposit_amount)
   if (fields.bedrooms !== undefined) update.bedrooms = toNumberOrNull(fields.bedrooms)
   if (fields.bathrooms !== undefined) update.bathrooms = toNumberOrNull(fields.bathrooms)
