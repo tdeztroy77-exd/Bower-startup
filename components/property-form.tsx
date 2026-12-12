@@ -127,10 +127,10 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
       }))
       const owners = relationships.filter((row) => row.role === "owner")
       if (owners.length === 0) throw new Error("Add at least one legal owner before saving this property.")
-      if (owners.some((owner) => !owner.name || !Number.isFinite(owner.ownership_percentage) || owner.ownership_percentage <= 0)) {
+      if (owners.some((owner) => { const share = owner.ownership_percentage; return !owner.name || typeof share !== "number" || !Number.isFinite(share) || share <= 0 })) {
         throw new Error("Each legal owner needs a name and a positive ownership percentage.")
       }
-      const shareTotal = owners.reduce((sum, owner) => sum + owner.ownership_percentage, 0)
+      const shareTotal = owners.reduce((sum, owner) => sum + Number(owner.ownership_percentage), 0)
       if (Math.round(shareTotal * 100) !== 10000) throw new Error("Legal ownership percentages must total exactly 100%.")
       if (relationshipRows.some((row) => row.name.trim() && row.role !== "owner" && row.ownership_percentage)) {
         throw new Error("Only legal owners can have an ownership percentage.")
