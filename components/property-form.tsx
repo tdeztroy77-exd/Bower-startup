@@ -340,16 +340,41 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
                     <Button type="button" variant="ghost" size="sm" onClick={() => setRelationshipRows((rows) => rows.filter((_, rowIndex) => rowIndex !== index))}>Remove</Button>
                   )}
                 </div>
-                {!canManageRelationships ? <p className="mb-3 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">Only company administrators and managers can change legal ownership or company assignments. You can still update the property details allowed by your role.</p> : null}\n              <fieldset disabled={!canManageRelationships} className="grid gap-3 md:grid-cols-2">
-                  <div className="space-y-1.5"><Label htmlFor={`owner-name-${index}`}>Full legal name *</Label><Input id={`owner-name-${index}`} value={row.name} onChange={(event) => updateRelationship(index, "name", event.target.value)} required={row.role === "owner"} placeholder="Legal owner name" /></div>
-                  {row.role === "owner" ? <div className="space-y-1.5"><Label htmlFor={`owner-share-${index}`}>Ownership share (%) *</Label><Input id={`owner-share-${index}`} type="number" min="0.01" max="100" step="0.01" value={row.ownership_percentage} onChange={(event) => updateRelationship(index, "ownership_percentage", event.target.value)} required placeholder="e.g. 50" /></div> : <div className="space-y-1.5"><Label htmlFor={`owner-scope-${index}`}>Management scope</Label><Input id={`owner-scope-${index}`} value={row.management_scope} onChange={(event) => updateRelationship(index, "management_scope", event.target.value)} placeholder="e.g. Leasing, inspections" /></div>}
-                  <div className="space-y-1.5"><Label htmlFor={`owner-email-${index}`}>Email</Label><Input id={`owner-email-${index}`} type="email" value={row.email} onChange={(event) => updateRelationship(index, "email", event.target.value)} placeholder="owner@example.com" /></div>
+                <fieldset disabled={!canManageRelationships} className="grid gap-3 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`relationship-role-${index}`}>Relationship type</Label>
+                    <Select value={row.role} onValueChange={(value) => updateRelationship(index, "role", value)}>
+                      <SelectTrigger id={`relationship-role-${index}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="owner">Legal owner</SelectItem>
+                        <SelectItem value="manager">External property manager</SelectItem>
+                        <SelectItem value="agent">External agent</SelectItem>
+                        <SelectItem value="agency">External agency</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`owner-name-${index}`}>{row.role === "owner" ? "Full legal name *" : "Contact / organisation name *"}</Label>
+                    <Input id={`owner-name-${index}`} value={row.name} onChange={(event) => updateRelationship(index, "name", event.target.value)} required={row.role === "owner"} placeholder={row.role === "owner" ? "Legal owner name" : "Contact name"} />
+                  </div>
+                  {row.role === "owner" ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`owner-share-${index}`}>Ownership share (%) *</Label>
+                      <Input id={`owner-share-${index}`} type="number" min="0.01" max="100" step="0.01" value={row.ownership_percentage} onChange={(event) => updateRelationship(index, "ownership_percentage", event.target.value)} required placeholder="e.g. 50" />
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`owner-scope-${index}`}>Management scope</Label>
+                      <Input id={`owner-scope-${index}`} value={row.management_scope} onChange={(event) => updateRelationship(index, "management_scope", event.target.value)} placeholder="e.g. Leasing, inspections" />
+                    </div>
+                  )}
+                  <div className="space-y-1.5"><Label htmlFor={`owner-email-${index}`}>Email</Label><Input id={`owner-email-${index}`} type="email" value={row.email} onChange={(event) => updateRelationship(index, "email", event.target.value)} placeholder="contact@example.com" /></div>
                   <div className="space-y-1.5"><Label htmlFor={`owner-phone-${index}`}>Phone</Label><Input id={`owner-phone-${index}`} value={row.phone} onChange={(event) => updateRelationship(index, "phone", event.target.value)} placeholder="+254..." /></div>
-                </div>
+                </fieldset>
               </div>
             ))}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button type="button" variant="outline" size="sm" onClick={() => addRelationship("owner")}>Add another legal owner</Button>
+              <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("owner")}>Add legal owner</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("manager")}>Add external manager</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agent")}>Add external agent</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agency")}>Add external agency</Button></div>
               <p className={ownerShareTotal === 100 ? "text-sm font-medium text-emerald-600" : "text-sm text-muted-foreground"}>Legal ownership: {ownerShareTotal.toFixed(2)}% / 100%</p>
             </div>
             <div className="border-t pt-4">
@@ -423,7 +448,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
           </div>
 
           <div className="flex gap-4">
-            <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90">
+            <Button type="submit" disabled={loading || (workspaceLoading && Boolean(formData.company_id))} className="bg-primary hover:bg-primary/90">
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
