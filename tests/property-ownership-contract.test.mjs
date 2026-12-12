@@ -11,6 +11,8 @@ test("property relationship persistence is Firebase-identity aware and transacti
   const ownerMigration = read("../supabase-setup/45-require-legal-owner-on-property-save.sql")
   const accessMigration = read("../supabase-setup/46-private-property-access-predicate.sql")
   const permissionsMigration = read("../supabase-setup/47-restrict-anonymous-company-membership-rpcs.sql")
+  const recursionMigration = read("../supabase-setup/48-break-contact-property-rls-recursion.sql")
+  const generatedRentMigration = read("../supabase-setup/49-respect-generated-monthly-rent-column.sql")
   assert.match(migration, /security invoker/i)
   assert.match(migration, /private\.current_bower_user_id\(\)/)
   assert.match(migration, /ownership_shares_must_total_exactly_100/)
