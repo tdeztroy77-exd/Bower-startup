@@ -6,14 +6,16 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8")
 
 test("property relationship persistence is Firebase-identity aware and transaction-scoped", () => {
   const migration = read("../supabase-setup/34-property-relationship-access-and-atomic-replacement.sql")
+  const managementMigration = read("../supabase-setup/36-save-property-management-transaction.sql")
+  const contactMigration = read("../supabase-setup/42-workspace-safe-property-contact-resolution.sql")
   assert.match(migration, /security invoker/i)
   assert.match(migration, /private\.current_bower_user_id\(\)/)
   assert.match(migration, /ownership_shares_must_total_exactly_100/)
-  assert.match(migration, /company_admin_or_manager_required/)
-  assert.match(migration, /managing_agent_must_be_an_active_company_member/)
-  assert.match(migration, /assigned_member_must_be_an_active_company_member/)
-  assert.match(migration, /when 'owner' then 'owner' when 'agent' then 'agent' else 'other' end/)
-  assert.doesNotMatch(migration, /insert into public\.contacts\s*\([\s\S]{0,180}?\brole\b[\s\S]{0,80}?values\s*\([\s\S]{0,120}?v_role/i)
+  assert.match(managementMigration, /company_admin_or_manager_required/)
+  assert.match(managementMigration, /managing_agent_must_be_an_active_company_member/)
+  assert.match(managementMigration, /assigned_member_must_be_an_active_company_member/)
+  assert.match(contactMigration, /when 'owner' then 'owner' when 'agent' then 'agent' else 'other' end/)
+  assert.doesNotMatch(contactMigration, /insert into public\.contacts\s*\([\s\S]{0,180}?\brole\b[\s\S]{0,80}?values\s*\([\s\S]{0,120}?v_role/i)
 })
 
 test("managed landlords remain the company CRM identity and every owner is linked to the property", () => {
@@ -28,11 +30,11 @@ test("managed landlords remain the company CRM identity and every owner is linke
   assert.match(migration, /company_role\(company_id, private\.current_bower_user_id\(\)\) in \('admin','manager'\)/)
 })
 
-test("property API uses the validated database transaction rather than direct role inserts", () => {
+test("property API uses validated database transactions rather than direct role inserts", () => {
   const createRoute = read("../app/api/properties/route.ts")
   const updateRoute = read("../app/api/properties/[id]/route.ts")
   assert.match(createRoute, /save_property_management/)
-  assert.match(updateRoute, /save_property_management/)
+  assert.match(updateRoute, /update_property_with_management/)
   assert.doesNotMatch(createRoute, /from\(["']property_party_roles["']\)\.insert/)
   assert.match(updateRoute, /ownership_relationships/)
 })
