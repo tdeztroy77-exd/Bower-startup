@@ -24,20 +24,34 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
     .from("properties")
     .select("*")
     .eq("id", params.id)
-    .eq("user_id", userId)
     .single()
 
   if (error) return errorResponse("Property not found", 404)
-  return successResponse(data)
+  const { data: relationships, error: relationshipError } = await supabase
+    .from("property_party_roles")
+    .select("id, contact_id, role, ownership_percentage, management_scope, is_primary, contact:contacts(id, name, email, phone, party_type, company)")
+    .eq("property_id", params.id)
+    .order("created_at", { ascending: true })
+  if (relationshipError) return dbError("app/api/properties/[id]/route.ts:relationships", relationshipError, 500)
+  return successResponse({ ...data, ownership_relationships: relationships ?? [] })
 })
 
 export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, PROPERTY_FIELDS)
+  const managementKeys = ["ownership_relationships", "company_id", "landlord_id", "managing_agent_id", "assigned_member_id"]
+  const managementRequested = managementKeys.some((key) => Object.prototype.hasOwnProperty.call(body, key))
 
-  if (Object.keys(fields).length === 0) {
+  if (Object.keys(fields).length === 0 && !managementRequested) {
     throw new HttpError("No fields to update", 400)
   }
+
+  const { data: current, error: currentError } = await supabase
+    .from("properties")
+    .select("id, company_id, landlord_id, managing_agent_id, assigned_member_id")
+    .eq("id", params.id)
+    .single()
+  if (currentError || !current) return errorResponse("Property not found", 404)
 
   const update: Record<string, any> = { ...fields, updated_at: new Date().toISOString() }
   if (["address", "city", "county"].some((field) => fields[field] !== undefined)) {
@@ -73,12 +87,36 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
     .from("properties")
     .update(update)
     .eq("id", params.id)
-    .eq("user_id", userId)
     .select()
     .single()
 
   if (error) return dbError("app/api/properties/[id]/route.ts", error, 500)
   if (!data) return errorResponse("Property not found", 404)
+
+  if (managementRequested) {
+    let relationships = body.ownership_relationships
+    if (!Array.isArray(relationships)) {
+      const { data: existing, error: existingError } = await supabase
+        .from("property_party_roles")
+        .select("contact_id, role, ownership_percentage, management_scope, is_primary")
+        .eq("property_id", params.id)
+        .order("created_at", { ascending: true })
+      if (existingError) return dbError("app/api/properties/[id]/route.ts:load_relationships", existingError, 500)
+      relationships = (existing ?? []).map((item: any) => ({ ...item }))
+    }
+
+    const { data: management, error: managementError } = await supabase.rpc("save_property_management", {
+      p_property_id: params.id,
+      p_company_id: Object.prototype.hasOwnProperty.call(body, "company_id") ? blankToNull(body.company_id) : current.company_id,
+      p_landlord_id: Object.prototype.hasOwnProperty.call(body, "landlord_id") ? blankToNull(body.landlord_id) : current.landlord_id,
+      p_managing_agent_id: Object.prototype.hasOwnProperty.call(body, "managing_agent_id") ? blankToNull(body.managing_agent_id) : current.managing_agent_id,
+      p_assigned_member_id: Object.prototype.hasOwnProperty.call(body, "assigned_member_id") ? blankToNull(body.assigned_member_id) : current.assigned_member_id,
+      p_relationships: relationships,
+    })
+    if (managementError) return dbError("app/api/properties/[id]/route.ts:save_property_management", managementError, 400)
+    return successResponse({ ...data, management })
+  }
+
   return successResponse(data)
 })
 
@@ -87,7 +125,6 @@ export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
     .from("properties")
     .delete({ count: "exact" })
     .eq("id", params.id)
-    .eq("user_id", userId)
 
   if (error) return dbError("app/api/properties/[id]/route.ts", error, 500)
   if (!count) return errorResponse("Property not found", 404)
