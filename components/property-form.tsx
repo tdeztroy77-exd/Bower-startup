@@ -114,7 +114,8 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
     setError(null)
 
     try {
-      if (!isEditing && formData.company_id && !canManageRelationships) throw new Error("Only company administrators and managers can add properties to this company workspace.")\n      const relationships = relationshipRows.filter((row) => row.name.trim()).map((row) => ({
+      if (!isEditing && formData.company_id && !canManageRelationships) throw new Error("Only company administrators and managers can add properties to this company workspace.")
+      const relationships = relationshipRows.filter((row) => row.name.trim()).map((row) => ({
         ...(row.contact_id ? { contact_id: row.contact_id } : {}),
         role: row.role,
         name: row.name.trim(),
