@@ -53,45 +53,21 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     .single()
   if (currentError || !current) return errorResponse("Property not found", 404)
 
-  const update: Record<string, any> = { ...fields, updated_at: new Date().toISOString() }
-  if (["address", "city", "county"].some((field) => fields[field] !== undefined)) {
-    update.latitude = null
-    update.longitude = null
-    update.geocoded_at = null
+  const update: Record<string, any> = {}
+  for (const key of ["name", "address", "city", "county", "bedrooms", "bathrooms", "status", "description", "amenities"]) {
+    if (fields[key] !== undefined) update[key] = fields[key]
   }
   if (fields.type !== undefined) update.type = blankToNull(fields.type)
-  if (fields.property_type !== undefined && fields.type === undefined) {
-    update.type = blankToNull(fields.property_type)
-  }
-  if (fields.rent_amount !== undefined) {
-    const n = toNumberOrNull(fields.rent_amount)
-    update.rent_amount = n
-  }
-  if (fields.monthly_rent !== undefined && fields.rent_amount === undefined) {
-    const n = toNumberOrNull(fields.monthly_rent)
-    update.rent_amount = n
-  }
+  if (fields.property_type !== undefined && fields.type === undefined) update.type = blankToNull(fields.property_type)
+  if (fields.rent_amount !== undefined) update.rent_amount = toNumberOrNull(fields.rent_amount)
+  if (fields.monthly_rent !== undefined) update.monthly_rent = toNumberOrNull(fields.monthly_rent)
   if (fields.deposit_amount !== undefined) update.deposit_amount = toNumberOrNull(fields.deposit_amount)
   if (fields.bedrooms !== undefined) update.bedrooms = toNumberOrNull(fields.bedrooms)
   if (fields.bathrooms !== undefined) update.bathrooms = toNumberOrNull(fields.bathrooms)
   if (fields.size_sqft !== undefined) update.size_sqft = toNumberOrNull(fields.size_sqft)
-  if (fields.square_feet !== undefined && fields.size_sqft === undefined) {
-    update.size_sqft = toNumberOrNull(fields.square_feet)
-  }
+  if (fields.square_feet !== undefined && fields.size_sqft === undefined) update.size_sqft = toNumberOrNull(fields.square_feet)
   if (fields.description !== undefined) update.description = blankToNull(fields.description)
-  if (fields.amenities !== undefined && !Array.isArray(fields.amenities)) {
-    update.amenities = []
-  }
-
-  const { data, error } = await supabase
-    .from("properties")
-    .update(update)
-    .eq("id", params.id)
-    .select()
-    .single()
-
-  if (error) return dbError("app/api/properties/[id]/route.ts", error, 500)
-  if (!data) return errorResponse("Property not found", 404)
+  if (fields.amenities !== undefined && !Array.isArray(fields.amenities)) update.amenities = []
 
   if (managementRequested) {
     let relationships = body.ownership_relationships
@@ -105,18 +81,36 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
       relationships = (existing ?? []).map((item: any) => ({ ...item }))
     }
 
-    const { data: management, error: managementError } = await supabase.rpc("save_property_management", {
+    const { data: result, error: managementError } = await supabase.rpc("update_property_with_management", {
       p_property_id: params.id,
+      p_property_patch: update,
       p_company_id: Object.prototype.hasOwnProperty.call(body, "company_id") ? blankToNull(body.company_id) : current.company_id,
       p_landlord_id: Object.prototype.hasOwnProperty.call(body, "landlord_id") ? blankToNull(body.landlord_id) : current.landlord_id,
       p_managing_agent_id: Object.prototype.hasOwnProperty.call(body, "managing_agent_id") ? blankToNull(body.managing_agent_id) : current.managing_agent_id,
       p_assigned_member_id: Object.prototype.hasOwnProperty.call(body, "assigned_member_id") ? blankToNull(body.assigned_member_id) : current.assigned_member_id,
       p_relationships: relationships,
     })
-    if (managementError) return dbError("app/api/properties/[id]/route.ts:save_property_management", managementError, 400)
-    return successResponse({ ...data, management })
+    if (managementError) return dbError("app/api/properties/[id]/route.ts:update_property_with_management", managementError, 400)
+    return successResponse(result)
   }
 
+  if (Object.keys(update).length === 0) throw new HttpError("No editable property fields were supplied", 400)
+  update.updated_at = new Date().toISOString()
+  if (["address", "city", "county"].some((field) => fields[field] !== undefined)) {
+    update.latitude = null
+    update.longitude = null
+    update.geocoded_at = null
+  }
+
+  const { data, error } = await supabase
+    .from("properties")
+    .update(update)
+    .eq("id", params.id)
+    .select()
+    .single()
+
+  if (error) return dbError("app/api/properties/[id]/route.ts", error, 500)
+  if (!data) return errorResponse("Property not found", 404)
   return successResponse(data)
 })
 
