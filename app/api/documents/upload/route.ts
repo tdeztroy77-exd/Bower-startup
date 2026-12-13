@@ -155,7 +155,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   let storedExtension = allowed.ext
 
   if (declaredType.startsWith("image/")) {
-    let safeImage
+    let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
     try {
       safeImage = await sanitizeUploadedImage(buffer)
     } catch {
