@@ -173,6 +173,31 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
     try {
       const text = await file.text()
       const payload = JSON.parse(text)
+      const preflight = await fetch("/api/backup/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload, options: { on_conflict: importMode, dry_run: true } }),
+      })
+      const preview = await preflight.json()
+      if (!preflight.ok || preview.result?.status !== "success") {
+        setImportError(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
+        return
+      }
+
+      const tableCount = preview.result.tables_restored?.length ?? 0
+      const rowCount = Object.values(preview.result.after_counts ?? {}).reduce(
+        (total: number, count: unknown) => total + Number(count || 0), 0,
+      )
+      const policyLabel = importMode === "skip"
+        ? "Skip existing records"
+        : importMode === "merge"
+          ? "Merge with current records"
+          : "Replace matching records"
+      const confirmed = window.confirm(
+        `Restore ${file.name}?\n${tableCount} data groups · approximately ${rowCount.toLocaleString()} records\n${policyLabel}. Bower will save a safety copy first.`,
+      )
+      if (!confirmed) return
+
       const res = await fetch("/api/backup/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -180,12 +205,12 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
       })
       const data = await res.json()
       if (!res.ok) {
-        setImportError(data.error ?? "The restore could not be completed.")
+        setImportError(data.error ?? data.result?.errors?.[0]?.error ?? "The restore could not be completed.")
         return
       }
       const r = data.result
       const restored = r.tables_restored?.length ?? 0
-      setImportSuccess(`Restored ${restored} table${restored === 1 ? "" : "s"}. Status: ${r.status}.`)
+      setImportSuccess(`Restored ${restored} data groups. Safety copy saved.`)
       // Refresh
       const list = await fetch("/api/backup/list").then((r) => r.json())
       setBackups(list.backups ?? [])
@@ -272,13 +297,10 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="skip">Skip — keep what&apos;s there</SelectItem>
-                <SelectItem value="merge">Merge — update non-conflicting columns</SelectItem>
-                <SelectItem value="replace">Replace — overwrite</SelectItem>
+                <SelectItem value="merge">Merge — keep fields missing from the backup</SelectItem>
+                <SelectItem value="replace">Replace matching records</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-[11px] leading-4 text-muted-foreground">
-              Skip keeps current data. Merge updates matching rows. Replace overwrites them.
-            </p>
           </div>
 
           <div className="flex flex-col items-start gap-1.5 rounded-xl border border-dashed border-border/80 bg-background/60 px-4 py-3">
@@ -376,7 +398,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
               {autoSaveStatus ? (
                 <span
                   className={
-                    autoSaveStatus.startsWith("Could not")
+                    autoSaveStatus.startsWith("Not")
                       ? "text-xs text-destructive"
                       : "text-xs text-muted-foreground"
                   }
@@ -395,7 +417,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
 
       <Panel
         title="Recent backups"
-        description="Up to 50 most recent backup records for your account."
+        description="Latest backup records for this workspace."
         bodyClassName="p-0"
       >
         {backups.length === 0 ? (
