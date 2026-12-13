@@ -602,6 +602,57 @@ export async function restoreBackup(
   // rather than partially applied, so the database can never end up half
   // restored.
   const supabase = await createClient()
+  const scopeClient = createServiceClient() ?? supabase
+  let currentScope: BackupScope
+  try {
+    currentScope = await loadBackupScope(scopeClient, userId)
+  } catch (error) {
+    return {
+      status: "failed",
+      before_counts: {},
+      after_counts: {},
+      tables_restored: [],
+      errors: [{ table: "(scope)", error: error instanceof Error ? error.message : "Could not verify workspace ownership" }],
+    }
+  }
+
+  const allowedCompanyIds = new Set(currentScope.companyIds)
+  for (const row of parse.data.data.companies ?? []) {
+    if (row.owner_id === userId || allowedCompanyIds.has(String(row.id))) {
+      if (typeof row.id === "string") allowedCompanyIds.add(row.id)
+    }
+  }
+  const allowedPropertyIds = new Set(currentScope.propertyIds)
+  for (const row of parse.data.data.properties ?? []) {
+    if (row.user_id === userId || (typeof row.company_id === "string" && allowedCompanyIds.has(row.company_id))) {
+      if (typeof row.id === "string") allowedPropertyIds.add(row.id)
+    }
+  }
+  const allowedEsignRequestIds = new Set(currentScope.esignRequestIds)
+  for (const row of parse.data.data.esign_requests ?? []) {
+    if (row.user_id === userId && typeof row.id === "string") allowedEsignRequestIds.add(row.id)
+  }
+
+  const rowIsInWorkspace = (table: string, row: SanitisedRow): boolean => {
+    const companyId = typeof row.company_id === "string" ? row.company_id : null
+    const propertyId = typeof row.property_id === "string" ? row.property_id : null
+
+    if (table === "companies") {
+      return row.owner_id === userId || (typeof row.id === "string" && allowedCompanyIds.has(row.id))
+    }
+    if (table === "esign_requests") return row.user_id === userId
+    if (table === "esign_events") return typeof row.request_id === "string" && allowedEsignRequestIds.has(row.request_id)
+    if (companyId && COMPANY_ID_TABLES.has(table) && !allowedCompanyIds.has(companyId)) return false
+    if (propertyId && PROPERTY_ID_TABLES.has(table) && !allowedPropertyIds.has(propertyId)) return false
+    if (USER_ID_TABLES.has(table) && row.user_id !== userId) {
+      return Boolean(
+        (companyId && allowedCompanyIds.has(companyId)) ||
+        (propertyId && allowedPropertyIds.has(propertyId)),
+      )
+    }
+    return true
+  }
+
   for (const [table, rows] of Object.entries(parse.data.data)) {
     if (!BACKUP_TABLES.includes(table as any)) {
       errors.push({ table, error: "Unknown table — skipped" })
@@ -633,6 +684,15 @@ export async function restoreBackup(
       }
     }
     for (const row of rows) {
+      if (!rowIsInWorkspace(table, row)) {
+        return {
+          status: "failed",
+          before_counts: {},
+          after_counts: {},
+          tables_restored: [],
+          errors: [{ table, error: "Backup row is outside this account's personal or company workspace." }],
+        }
+      }
       for (const column of Object.keys(row)) {
         if (!isSafeIdentifier(column)) {
           return {
@@ -671,7 +731,7 @@ export async function restoreBackup(
       tablesRestored.push(table)
       continue
     }
-    const result = await db.insert(table, userId, sanitized, options.on_conflict)
+    const result = await db.insert(table, userId, sanitized, options.on_conflict, allowedEsignRequestIds)
     if (result.error) {
       errors.push({ table, error: result.error })
       if (result.inserted + result.updated > 0) tablesRestored.push(table)
