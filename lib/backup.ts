@@ -488,6 +488,7 @@ async function restoreStorageAssets(
 export interface ExportOptions {
   tables?: string[] // empty = all
   include_user?: boolean
+  include_assets?: boolean
 }
 
 export async function exportBackup(
@@ -509,7 +510,7 @@ export async function exportBackup(
     counts[table] = rows.length
     data[table] = rows
   }
-  const assets = await exportStorageAssets(supa, userId)
+  const assets = opts.include_assets === false ? [] : await exportStorageAssets(supa, userId)
   return {
     schema_version: CURRENT_SCHEMA_VERSION,
     app_version: APP_VERSION,
