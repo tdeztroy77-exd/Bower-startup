@@ -34,7 +34,7 @@ test("scheduled backups use service access, per-user cadence and real storage pa
   assert.doesNotMatch(route, /select\([^\n]*email/)
   assert.match(route, /exportBackup\(candidate\.userId, undefined, \{\}, supabase\)/)
   assert.match(route, /uploadBackup\(candidate\.userId/)
-  assert.match(route, /storagePath = uploaded\.path/)
+  assert.match(route, /storedPath = uploaded\.path/)
   assert.match(route, /recordBackup\([\s\S]*?\}, supabase\)/)
   assert.match(route, /status: ok \? 200 : 207/)
 })
