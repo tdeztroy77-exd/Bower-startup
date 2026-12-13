@@ -6,6 +6,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { createServiceClient } from "@/lib/supabase/service"
+import { deleteBackupObject } from "@/lib/storage"
 import { APP_VERSION, BACKUP_TABLES, CURRENT_SCHEMA_VERSION, type BackupPayload, type RestoreOptions, type RestoreResult, type SanitisedRow, sanitiseRow, BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
 
 /* ------------------------------------------------------------------ *
@@ -198,7 +199,7 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
     return (data ?? []).map(sanitiseRow)
   },
   async count(table, userId) {
-    const supa = await createClient()
+    const supa = supabaseOverride ?? await createClient()
     const keyColumn = "user_id"
     const { count, error } = await supa.from(table).select("*", { count: "exact", head: true }).eq(keyColumn, userId)
     if (error) {
@@ -216,9 +217,23 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
       const safe = { ...row, [keyColumn]: userId }
       const conflictColumn = table === "user_profiles" ? "user_id" : "id"
       try {
+        let writeRow = safe
+        if (onConflict === "merge") {
+          const { data: existing, error: lookupError } = await supa
+            .from(table)
+            .select("*")
+            .eq(keyColumn, userId)
+            .eq(conflictColumn, safe[conflictColumn])
+            .maybeSingle()
+          if (lookupError) {
+            failures.push(`row ${index + 1}: ${lookupError.message}`)
+            continue
+          }
+          if (existing) writeRow = { ...existing, ...safe }
+        }
         const result = onConflict === "skip"
           ? await supa.from(table).insert(safe)
-          : await supa.from(table).upsert(safe, { onConflict: conflictColumn, ignoreDuplicates: false })
+          : await supa.from(table).upsert(writeRow, { onConflict: conflictColumn, ignoreDuplicates: false })
         if (result.error?.code === "23505" && onConflict === "skip") {
           skipped++
         } else if (result.error) {
@@ -529,6 +544,13 @@ export async function getBackup(userId: string, id: string): Promise<BackupRecor
 
 export async function deleteBackup(userId: string, id: string): Promise<boolean> {
   const supa = await createClient()
+  const backup = await getBackup(userId, id)
+  if (!backup) return false
+
+  if (backup.storage_kind === "storage" && backup.storage_path) {
+    await deleteBackupObject(userId, backup.storage_path)
+  }
+
   const { error } = await supa.from("backups").delete().eq("user_id", userId).eq("id", id)
   if (error) throw new Error(`[backup] Could not delete backup: ${error.message}`)
   return true
