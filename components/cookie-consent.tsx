@@ -79,22 +79,14 @@ export function CookieConsent() {
             href="/legal/cookies"
             className="rounded-sm text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
           >
-            Preferences
+            Cookie policy
           </Link>
           <Button
-            variant="outline"
             size="sm"
             onClick={() => persist("essential")}
-            className="rounded-md bg-muted text-foreground hover:bg-muted/80"
-          >
-            Reject
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => persist("all")}
             className="rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            Accept
+            Got it
           </Button>
         </div>
       </div>
