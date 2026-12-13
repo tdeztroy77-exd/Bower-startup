@@ -14,6 +14,13 @@ function filesUnder(directory) {
   })
 }
 
+test("global title template does not append a duplicate brand suffix", () => {
+  const rootLayout = read("app/layout.tsx")
+  assert.match(rootLayout, /default:\\s*["']Bower \\| The property management platform["']/)
+  assert.match(rootLayout, /template:\\s*["']%s["']/)
+  assert.doesNotMatch(rootLayout, /template:\\s*["']%s \\| Bower["']/)
+})
+
 test("every authenticated dashboard route uses the Bower browser title", () => {
   const files = filesUnder("app/dashboard")
   const pagesWithMetadata = files.filter((path) => {
