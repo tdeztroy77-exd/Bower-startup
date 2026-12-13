@@ -49,6 +49,8 @@ export const POST = withAuth(async (request: NextRequest, { userId, supabase }) 
       safetyBackupId = await createSafetyBackup(userId)
     } catch (error) {
       console.error("[backup/import-stored] safety copy could not be created", error)
+      try { await deleteBackupObject(userId, body.path) }
+      catch (cleanupError) { console.error("[backup/import-stored] temporary upload cleanup failed", cleanupError) }
       return NextResponse.json(
         { error: "A safety copy could not be created. Restore was not started." },
         { status: 503 },
