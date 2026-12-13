@@ -545,6 +545,7 @@ async function restoreStorageAssets(
   userId: string,
   assets: BackupAsset[],
   allowedReferencedPaths: Set<string>,
+  onConflict: "skip" | "merge" | "replace",
 ): Promise<string[]> {
   const failures: string[] = []
   const legacyAdmin = createServiceClient()
@@ -568,9 +569,12 @@ async function restoreStorageAssets(
       const client = ownPath ? supabase : (legacyAdmin ?? supabase)
       const { error } = await client.storage.from(asset.bucket).upload(asset.path, bytes, {
         contentType: asset.content_type,
-        upsert: true,
+        upsert: onConflict === "replace",
       })
-      if (error) failures.push(`${asset.path}: ${error.message}`)
+      if (error) {
+        const alreadyExists = error.statusCode === "409" || /already exists|duplicate/i.test(error.message)
+        if (!(alreadyExists && onConflict !== "replace")) failures.push(`${asset.path}: ${error.message}`)
+      }
     } catch (error) {
       failures.push(`${asset.path}: ${error instanceof Error ? error.message : "restore failed"}`)
     }
@@ -843,7 +847,7 @@ export async function restoreBackup(
         if (path) allowedReferencedPaths.add(`documents:${path}`)
       }
     }
-    const assetFailures = await restoreStorageAssets(supabase, userId, parse.data.assets, allowedReferencedPaths)
+    const assetFailures = await restoreStorageAssets(supabase, userId, parse.data.assets, allowedReferencedPaths, options.on_conflict)
     if (assetFailures.length) {
       errors.push({ table: "(files)", error: assetFailures.slice(0, 5).join("; ") })
     } else {
