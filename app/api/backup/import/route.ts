@@ -89,6 +89,8 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
           app_version: current.app_version,
           schema_version: current.schema_version,
           counts: current.counts,
+          asset_count: current.assets?.length ?? 0,
+          asset_bytes: current.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
           purpose: "pre-restore-safety-copy",
         },
         source: "manual",
