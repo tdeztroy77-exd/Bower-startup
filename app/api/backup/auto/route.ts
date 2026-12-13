@@ -122,6 +122,8 @@ export async function POST(request: NextRequest) {
           app_version: payload.app_version,
           schema_version: payload.schema_version,
           counts: payload.counts,
+          asset_count: payload.assets?.length ?? 0,
+          asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
           frequency: candidate.frequency,
           storage_error: storageError,
         },
