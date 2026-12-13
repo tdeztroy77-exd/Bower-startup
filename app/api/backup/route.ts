@@ -96,6 +96,8 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       app_version: payload.app_version,
       schema_version: payload.schema_version,
       counts: payload.counts,
+      asset_count: payload.assets?.length ?? 0,
+      asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
     },
     source: body?.source ?? "manual",
   })
@@ -109,6 +111,8 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
     size_human: formatSize(sizeBytes),
     row_count: rowCount,
     counts: payload.counts,
+    asset_count: payload.assets?.length ?? 0,
+    asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
     storage_kind: storageKind,
     storage_path: storagePath,
     payload: inlinePayload,
