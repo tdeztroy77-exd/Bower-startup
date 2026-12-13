@@ -6,7 +6,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { createServiceClient } from "@/lib/supabase/service"
-import { deleteBackupObject } from "@/lib/storage"
+import { BACKUP_SIZE_LIMIT, deleteBackupObject, uploadBackup } from "@/lib/storage"
 import { APP_VERSION, BACKUP_TABLES, CURRENT_SCHEMA_VERSION, type BackupPayload, type RestoreOptions, type RestoreResult, type SanitisedRow, sanitiseRow, BackupPayloadSchema, RestoreOptionsSchema } from "@/lib/system"
 
 /* ------------------------------------------------------------------ *
@@ -722,6 +722,54 @@ export async function recordBackup(
   }
   if (!data?.id) throw new Error("[backup] Backup metadata insert returned no id")
   return data.id
+}
+
+export async function createSafetyBackup(userId: string): Promise<string> {
+  const current = await exportBackup(userId, undefined)
+  const json = JSON.stringify(current, null, 2)
+  const sizeBytes = new TextEncoder().encode(json).length
+  let storageKind: "inline" | "storage" = "inline"
+  let storagePath: string | null = null
+  let inlinePayload: BackupPayload | null = current
+
+  if (sizeBytes > BACKUP_SIZE_LIMIT) {
+    const uploaded = await uploadBackup(userId, `before-restore-${Date.now()}`, json)
+    if (!uploaded.ok) {
+      throw new Error(`Safety copy could not be stored: ${uploaded.error ?? "storage unavailable"}`)
+    }
+    storageKind = "storage"
+    storagePath = uploaded.path
+    inlinePayload = null
+  }
+
+  try {
+    return await recordBackup(userId, {
+      label: `Before restore · ${new Date().toLocaleString("en-KE")}`,
+      kind: "full",
+      format: "json",
+      size_bytes: sizeBytes,
+      row_count: Object.values(current.counts).reduce((total, count) => total + count, 0),
+      storage_kind: storageKind,
+      storage_path: storagePath,
+      payload: inlinePayload,
+      metadata: {
+        app_version: current.app_version,
+        schema_version: current.schema_version,
+        counts: current.counts,
+        asset_count: current.assets?.length ?? 0,
+        asset_bytes: current.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
+        purpose: "pre-restore-safety-copy",
+      },
+      source: "manual",
+    })
+  } catch (error) {
+    if (storagePath) {
+      try { await deleteBackupObject(userId, storagePath) } catch (cleanupError) {
+        console.error("[backup] orphaned safety-copy object could not be removed", cleanupError)
+      }
+    }
+    throw error
+  }
 }
 
 export async function listBackups(userId: string): Promise<BackupRecord[]> {
