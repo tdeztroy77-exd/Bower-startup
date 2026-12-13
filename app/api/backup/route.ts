@@ -4,6 +4,7 @@ import {
   exportBackup,
   recordBackup,
   listBackups,
+  pruneBackupHistory,
   assertAllowedBackupTable,
   BackupValidationError,
 } from "@/lib/backup"
@@ -100,7 +101,10 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
     },
     source: body?.source ?? "manual",
-  })
+  })  try { await pruneBackupHistory(userId) }
+  catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
+
+
 
   return NextResponse.json({
     ok: true,
