@@ -817,6 +817,28 @@ export async function recordBackup(
   return data.id
 }
 
+export async function recordBackupRun(
+  userId: string,
+  status: "success" | "failed",
+  sizeBytes?: number,
+  rowCount?: number,
+  errorMessage?: string,
+  supabaseOverride?: SupabaseClientInstance,
+): Promise<void> {
+  const supa = supabaseOverride ?? createServiceClient() ?? await createClient()
+  const { error } = await supa.from("backup_runs").insert({
+    user_id: userId,
+    kind: "full",
+    format: "json",
+    status,
+    size_bytes: sizeBytes ?? null,
+    row_count: rowCount ?? null,
+    error_message: errorMessage?.slice(0, 1000) ?? null,
+    finished_at: new Date().toISOString(),
+  })
+  if (error) console.error("[backup] run audit could not be recorded", error)
+}
+
 export async function pruneBackupHistory(
   userId: string,
   supabaseOverride?: SupabaseClientInstance,
