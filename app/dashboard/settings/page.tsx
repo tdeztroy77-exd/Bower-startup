@@ -127,12 +127,6 @@ export default async function SettingsPage() {
             <Database className="size-4" />
             <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Data & exports</span><span className="text-[11px] font-normal text-muted-foreground">Records and accounting</span></span>
           </TabsTrigger>
-          <TabsTrigger value="backup" asChild className={tabTriggerClass}>
-            <a href="/dashboard/settings/backup">
-              <Archive className="size-4" />
-              <span>Backup</span>
-            </a>
-          </TabsTrigger>
 </TabsList>
         <div className="mt-3 space-y-1 border-t border-border/70 pt-3">
           <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Workspace</p>
