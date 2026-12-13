@@ -39,6 +39,15 @@ test("authentication routes keep their own browser titles", () => {
   assert.match(read("app/(marketing)/auth/sign-up/page.tsx"), /title:\s*\{\s*absolute:\s*["']Create account \| Bower Dashboard["']\s*\}/)
 })
 
+test("dashboard page headers do not repeat the active page name or introduction", () => {
+  const header = read("components/dashboard/page-header.tsx")
+  assert.match(header, /if\s*\(!actions\)\s*return\s+null/)
+  assert.match(header, /\{actions\}/)
+  assert.equal(header.includes("<h1"), false)
+  assert.equal(header.includes("eyebrow"), true) // accepted for compatibility, never rendered
+  assert.equal(header.includes("description ?"), false)
+})
+
 test("dashboard pages do not render long instructional explainer panels", () => {
   const sources = filesUnder("app/dashboard").map(read)
   const joined = sources.join("\n")
