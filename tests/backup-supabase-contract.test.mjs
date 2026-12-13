@@ -20,8 +20,9 @@ test("backup exports and restores fail visibly instead of returning empty succes
 
 test("user profile backups are scoped by auth user_id, not the profile row id", () => {
   const backup = read("lib/backup.ts")
-  assert.match(backup, /export function ownerColumnFor\(_table: string\): string \{\s*return "user_id"/)
-  assert.match(backup, /const keyColumn = "user_id"/)
+  assert.match(backup, /export function ownerColumnFor\(table: string\): string/)
+  assert.match(backup, /if \(USER_ID_TABLES\.has\(table\)\) return "user_id"/)
+  assert.match(backup, /if \(table === "companies"\) return "owner_id"/)
   assert.match(backup, /\["user_profiles", "late_fee_policies", "sms_settings"\]\.includes\(table\) \? "user_id" : "id"/)
   assert.match(backup, /candidateColumns\.push\(ownerColumnFor\(table\)\)/)
 })
@@ -77,8 +78,8 @@ test("automatic backup preferences use an authenticated settings route, not the 
 test("restores preserve a safety copy and write an audit record", () => {
   const route = read("app/api/backup/import/route.ts")
   const backup = read("lib/backup.ts")
-  assert.match(route, /Before restore/)
-  assert.match(route, /purpose: "pre-restore-safety-copy"/)
+  assert.match(backup, /Before restore/)
+  assert.match(backup, /purpose: "pre-restore-safety-copy"/)
   assert.match(route, /from\("restore_runs"\)/)
   assert.match(backup, /different Bower account/)
 })
