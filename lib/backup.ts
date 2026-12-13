@@ -544,13 +544,16 @@ async function restoreStorageAssets(
   supabase: any,
   userId: string,
   assets: BackupAsset[],
+  allowedReferencedPaths: Set<string>,
 ): Promise<string[]> {
   const failures: string[] = []
   const legacyAdmin = createServiceClient()
 
   for (const asset of assets) {
-    const validPath = asset.path.startsWith(`${userId}/`) ||
-      (asset.bucket === "documents" && asset.path.startsWith(`property-photos/${userId}/`))
+    const ownPath = asset.path.startsWith(`${userId}/`)
+    const legacyPath = asset.bucket === "documents" && asset.path.startsWith(`property-photos/${userId}/`)
+    const referencedPath = allowedReferencedPaths.has(`${asset.bucket}:${asset.path}`)
+    const validPath = ownPath || legacyPath || referencedPath
     if (!validPath || asset.path.includes("..") || asset.path.includes("\\")) {
       failures.push(`Rejected unsafe storage path: ${asset.path}`)
       continue
@@ -562,7 +565,7 @@ async function restoreStorageAssets(
         failures.push(`File size check failed: ${asset.path}`)
         continue
       }
-      const client = asset.path.startsWith(`${userId}/`) ? supabase : (legacyAdmin ?? supabase)
+      const client = ownPath ? supabase : (legacyAdmin ?? supabase)
       const { error } = await client.storage.from(asset.bucket).upload(asset.path, bytes, {
         contentType: asset.content_type,
         upsert: true,
@@ -833,7 +836,14 @@ export async function restoreBackup(
   }
 
   if (!options.dry_run && (!options.tables?.length) && parse.data.assets?.length) {
-    const assetFailures = await restoreStorageAssets(supabase, userId, parse.data.assets)
+    const allowedReferencedPaths = new Set<string>()
+    for (const row of [...(parse.data.data.documents ?? []), ...(parse.data.data.property_photos ?? [])]) {
+      for (const field of ["storage_path", "file_path", "file_url", "url"]) {
+        const path = extractStoragePath(row[field], "documents")
+        if (path) allowedReferencedPaths.add(`documents:${path}`)
+      }
+    }
+    const assetFailures = await restoreStorageAssets(supabase, userId, parse.data.assets, allowedReferencedPaths)
     if (assetFailures.length) {
       errors.push({ table: "(files)", error: assetFailures.slice(0, 5).join("; ") })
     } else {
