@@ -18,3 +18,18 @@ test("all public metadata uses the canonical Bower origin", () => {
     assert.ok(!source.includes("bower.africa"), `${name} must not advertise a retired public hostname`)
   }
 })
+
+test("package metadata points to the canonical Bower project", () => {
+  const packageJson = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  )
+  assert.equal(packageJson.homepage, `${canonicalOrigin}/`)
+  assert.equal(
+    packageJson.repository.url,
+    "https://github.com/tdeztroy77-exd/Bower-startup.git",
+  )
+  assert.equal(
+    packageJson.bugs.url,
+    "https://github.com/tdeztroy77-exd/Bower-startup/issues",
+  )
+})
