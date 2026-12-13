@@ -159,7 +159,7 @@ A public subprocessor register will identify each active provider, service, data
 
 ## 2.6 Location and international transfers
 
-The Bower Supabase project is hosted in AWS US East (us-east-1). Other providers may process data in different regions or through global infrastructure. Before publication, Bower must document the applicable transfer safeguards and any additional requirements for sensitive personal data under Kenyan law and the laws of affected users.
+The Bower Supabase project is hosted in AWS US East (us-east-1). Other providers may process data in different regions or through global infrastructure. Before publication, Bower must document the applicable transfer mechanism and safeguards. Kenya Data Protection Act sections 48–49 and the ODPC's 2026 cross-border guidance require particular care for sensitive personal data: the guidance states that an overseas transfer of sensitive personal data requires explicit data-subject consent and confirmation of appropriate safeguards. Kenyan counsel must verify the precise application to each data flow and ensure that the legal basis, notices, consent and contractual transfer instrument are in place; a generic DPA clause alone is not enough.
 
 OpenStreetMap tile requests are made by the user's browser and may disclose the user's IP address, referrer information and requested map tiles to the tile service. Address searches currently route through Bower's server to the public Nominatim service; this architecture must be reviewed and preferably replaced before production use with identifiable property addresses.
 
@@ -227,7 +227,7 @@ The operator will make available information reasonably necessary to demonstrate
 
 ## 3.10 International transfers
 
-The parties will use a lawful transfer mechanism and appropriate safeguards for transfers outside Kenya or another applicable jurisdiction. Sensitive personal data transfers require additional legal analysis. The current Supabase project region is US East (us-east-1); other provider locations are set out in the subprocessor register.
+The parties will use a lawful transfer mechanism and appropriate safeguards for transfers outside Kenya or another applicable jurisdiction. Under Kenya Data Protection Act sections 48–49 and the ODPC's 2026 cross-border guidance, transfers of sensitive personal data require explicit data-subject consent and confirmation of appropriate safeguards. The parties must identify the actual transfer destinations and put the required legal instrument and evidence in place before transfer. The current Supabase project region is US East (us-east-1); other provider locations are set out in the subprocessor register.
 
 ## 3.11 Liability and precedence
 
