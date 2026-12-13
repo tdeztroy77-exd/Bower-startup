@@ -172,6 +172,14 @@ const NEVER_BACKUP = new Set([
   "api_key",
   "private_key",
   "access_token",
+  "token_hash",
+  "raw",
+  "raw_response",
+  "raw_callback",
+  "signer_ip",
+  "signer_agent",
+  "ip",
+  "user_agent",
 ])
 
 export function sanitiseRow(row: Record<string, unknown>): SanitisedRow {
