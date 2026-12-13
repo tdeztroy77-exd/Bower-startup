@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { withAuth, errorResponse, dbError } from "@/lib/api"
+import { withAuth, errorResponse } from "@/lib/api"
 import {
   exportBackup,
   recordBackup,
@@ -69,7 +69,7 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
   let storageKind: "inline" | "storage" = "inline"
   let storagePath: string | null = null
   let inlinePayload: typeof payload | null = payload
-  let storageError: string | undefined
+
 
   if (sizeBytes > BACKUP_SIZE_LIMIT) {
     const filename = backupFilename().replace(/\.json$/, "")
@@ -101,7 +101,9 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
     },
     source: body?.source ?? "manual",
-  })  try { await pruneBackupHistory(userId) }
+  })
+
+  try { await pruneBackupHistory(userId) }
   catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
 
 
