@@ -72,16 +72,21 @@ const SOURCE_TONE: Record<Backup["source"], "neutral" | "info" | "warning"> = {
   "pre-migration": "warning",
 }
 
-export function BackupManager({ initialBackups, appVersion }: { initialBackups: Backup[]; appVersion: string }) {
+export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
+  initialBackups: Backup[]
+  initialSchedule: { enabled: boolean; frequency: "daily" | "weekly" | "monthly" }
+  appVersion: string
+}) {
   const [backups, setBackups] = useState<Backup[]>(initialBackups)
   const [isCreating, startCreating] = useTransition()
   const [isImporting, setIsImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [importSuccess, setImportSuccess] = useState<string | null>(null)
   const [importMode, setImportMode] = useState<"skip" | "replace" | "merge">("skip")
-  const [autoBackup, setAutoBackup] = useState(false)
-  const [autoFrequency, setAutoFrequency] = useState<"daily" | "weekly" | "monthly">("weekly")
+  const [autoBackup, setAutoBackup] = useState(initialSchedule.enabled)
+  const [autoFrequency, setAutoFrequency] = useState<"daily" | "weekly" | "monthly">(initialSchedule.frequency)
   const [autoSaveStatus, setAutoSaveStatus] = useState<string | null>(null)
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function createBackup() {
@@ -98,14 +103,19 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
         return
       }
       const data = await res.json()
-      // Save the payload to disk immediately so the user has a copy
-      const blob = new Blob([JSON.stringify(data.payload, null, 2)], { type: "application/json" })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = data.filename ?? "bower-backup.json"
-      a.click()
-      URL.revokeObjectURL(url)
+      if (data.payload) {
+        const blob = new Blob([JSON.stringify(data.payload, null, 2)], { type: "application/json" })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = data.filename ?? "bower-backup.json"
+        a.click()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      } else if (data.id) {
+        await downloadBackup({ id: data.id, label: data.label ?? "Bower backup" } as Backup)
+      } else {
+        throw new Error("Backup was saved without a downloadable payload or record id.")
+      }
       // Refresh list
       const list = await fetch("/api/backup/list").then((r) => r.json())
       setBackups(list.backups ?? [])
@@ -141,7 +151,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
     a.href = url
     a.download = `${b.label.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.json`
     a.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   async function deleteBackup(id: string) {
@@ -187,22 +197,27 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
     }
   }
 
-  async function saveAutoSchedule() {
+  async function saveAutoSchedule(enabled = autoBackup) {
+    setIsSavingSchedule(true)
     setAutoSaveStatus(null)
-    const res = await fetch("/api/backup/auto", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ frequency: autoFrequency }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      console.error("[backup] schedule save failed", data)
-      setAutoSaveStatus("Could not save the schedule. Please try again.")
-      return
+    try {
+      const res = await fetch("/api/backup/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled, frequency: autoFrequency }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? "Could not save schedule")
+      setAutoBackup(data.enabled)
+      setAutoFrequency(data.frequency)
+      setAutoSaveStatus("Saved")
+    } catch (error) {
+      console.error("[backup] schedule save failed", error)
+      setAutoBackup(!enabled)
+      setAutoSaveStatus("Not saved")
+    } finally {
+      setIsSavingSchedule(false)
     }
-    setAutoSaveStatus(`Schedule saved. Next run within ${autoFrequency === "daily" ? "24h" : autoFrequency === "weekly" ? "7d" : "30d"}.`)
-    const list = await fetch("/api/backup/list").then((r) => r.json())
-    setBackups(list.backups ?? [])
   }
 
   const totalSize = backups.reduce((acc, b) => acc + b.size_bytes, 0)
@@ -226,11 +241,10 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
         <StatCard label="App version" value={`v${appVersion}`} icon={HardDrive} hint="Private workspace copy" />
       </div>
 
-      <Panel title="Create backup" description="Every row you own, in one portable JSON file.">
+      <Panel title="Create backup" description="A dated copy of your workspace.">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-lg text-xs leading-5 text-muted-foreground">
-            Keep the file on your laptop, an external drive or a private cloud folder. Restoring is
-            non-destructive by default — rows that already exist are skipped.
+            Includes your saved workspace records. A copy is downloaded to your device.
           </p>
           <Button onClick={createBackup} disabled={isCreating} size="sm" className="rounded-lg">
             {isCreating ? (
@@ -320,17 +334,20 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
         ) : null}
       </Panel>
 
-      <Panel title="Automatic backups" description="Optional — keep a rolling copy without remembering.">
+      <Panel title="Automatic backups" description="A scheduled copy, kept alongside your manual backups.">
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-background/60 px-4 py-3">
           <div className="min-w-0">
             <Label htmlFor="auto-backup" className="text-[13px] font-medium">
               Schedule automatic backups
             </Label>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              Creates a fresh full backup on the cadence you choose.
+              {autoBackup ? `Running ${autoFrequency}.` : "Off"}
             </p>
           </div>
-          <Switch id="auto-backup" checked={autoBackup} onCheckedChange={setAutoBackup} />
+          <Switch id="auto-backup" checked={autoBackup} disabled={isSavingSchedule} onCheckedChange={(enabled) => {
+            setAutoBackup(enabled)
+            void saveAutoSchedule(enabled)
+          }} />
         </div>
 
         {autoBackup ? (
@@ -352,7 +369,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
                   </SelectContent>
                 </Select>
               </div>
-              <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={saveAutoSchedule}>
+              <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => void saveAutoSchedule()} disabled={isSavingSchedule}>
                 <Save className="size-3.5" />
                 Save schedule
               </Button>
@@ -370,7 +387,7 @@ export function BackupManager({ initialBackups, appVersion }: { initialBackups: 
             </div>
             <p className="flex items-start gap-1.5 text-[11px] leading-4 text-muted-foreground">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              Automatic copies are created privately on the schedule you select.
+              Automatic copies are stored privately.
             </p>
           </div>
         ) : null}
