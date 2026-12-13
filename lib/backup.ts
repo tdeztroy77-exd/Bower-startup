@@ -906,6 +906,7 @@ export async function createSafetyBackup(userId: string): Promise<string> {
       },
       source: "manual",
     })
+    await recordBackupRun(userId, "success", sizeBytes, Object.values(current.counts).reduce((total, count) => total + count, 0))
     try { await pruneBackupHistory(userId) }
     catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
     return id
