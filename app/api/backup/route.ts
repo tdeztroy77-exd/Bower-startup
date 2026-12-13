@@ -59,7 +59,7 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
     }
   }
 
-  let payload
+  let payload: Awaited<ReturnType<typeof exportBackup>>
   try {
     payload = await exportBackup(userId, email, { tables: requestedTables })
   } catch (error) {
