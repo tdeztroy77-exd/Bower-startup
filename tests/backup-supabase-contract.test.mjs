@@ -22,7 +22,7 @@ test("user profile backups are scoped by auth user_id, not the profile row id", 
   const backup = read("lib/backup.ts")
   assert.match(backup, /export function ownerColumnFor\(_table: string\): string \{\s*return "user_id"/)
   assert.match(backup, /const keyColumn = "user_id"/)
-  assert.match(backup, /table === "user_profiles" \? "user_id" : "id"/)
+  assert.match(backup, /\["user_profiles", "late_fee_policies", "sms_settings"\]\.includes\(table\) \? "user_id" : "id"/)
   assert.match(backup, /candidateColumns\.push\(ownerColumnFor\(table\)\)/)
 })
 
@@ -47,4 +47,45 @@ test("restore endpoint reports partial and failed restores as non-success", () =
 test("migration rollback resolves the companion .rollback.sql file", () => {
   const route = read("app/api/migrations/rollback/route.ts")
   assert.match(route, /patch\.sql\.replace\(\/\\\.sql\$\//)
+})
+
+test("full backups include property relationships and company workspace records", () => {
+  const system = read("lib/system.ts")
+  const backup = read("lib/backup.ts")
+  for (const table of [
+    "companies", "team_members", "managed_landlords", "property_units",
+    "property_management_arrangements", "property_party_roles",
+    "managed_landlord_properties", "company_events", "company_tasks",
+    "company_channels", "company_messages", "esign_requests", "sms_messages",
+  ]) assert.match(system, new RegExp(`"${table}"`))
+  assert.match(backup, /loadBackupScope/)
+  assert.match(backup, /selectScopedRows/)
+  assert.match(backup, /COMPANY_ID_TABLES/)
+  assert.match(backup, /PROPERTY_ID_TABLES/)
+})
+
+test("automatic backup preferences use an authenticated settings route, not the cron endpoint", () => {
+  const component = read("components/backup-manager.tsx")
+  const schedule = read("app/api/backup/schedule/route.ts")
+  const cron = read("app/api/backup/auto/route.ts")
+  assert.match(component, /fetch\("\/api\/backup\/schedule"/)
+  assert.match(schedule, /withAuth/)
+  assert.match(schedule, /auto_backup_frequency/)
+  assert.match(cron, /checkSecret/)
+})
+
+test("restores preserve a safety copy and write an audit record", () => {
+  const route = read("app/api/backup/import/route.ts")
+  const backup = read("lib/backup.ts")
+  assert.match(route, /Before restore/)
+  assert.match(route, /purpose: "pre-restore-safety-copy"/)
+  assert.match(route, /from\("restore_runs"\)/)
+  assert.match(backup, /different Bower account/)
+})
+
+test("deleting a backup removes its private storage object before metadata", () => {
+  const backup = read("lib/backup.ts")
+  const storage = read("lib/storage.ts")
+  assert.match(backup, /deleteBackupObject\(userId, backup\.storage_path\)/)
+  assert.match(storage, /storage\.from\(BUCKET\)\.remove\(\[path\]\)/)
 })
