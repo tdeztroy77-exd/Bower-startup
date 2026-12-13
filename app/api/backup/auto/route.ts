@@ -95,7 +95,6 @@ export async function POST(request: NextRequest) {
       let storageKind: "inline" | "storage" = "inline"
       let storagePath: string | null = null
       let inlinePayload: typeof payload | null = payload
-      let storageError: string | undefined
 
       if (sizeBytes > BACKUP_SIZE_LIMIT) {
         const filename = backupFilename().replace(/\.json$/, "")
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest) {
           storagePath = uploaded.path
           inlinePayload = null
         } else {
-          storageError = uploaded.error || "Storage upload failed; retained the backup inline."
+          throw new Error(`Private storage upload failed: ${uploaded.error ?? "unknown storage error"}`)
         }
       }
 
@@ -125,7 +124,7 @@ export async function POST(request: NextRequest) {
           asset_count: payload.assets?.length ?? 0,
           asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
           frequency: candidate.frequency,
-          storage_error: storageError,
+
         },
         source: "scheduled",
       }, supabase)
