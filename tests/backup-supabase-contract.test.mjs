@@ -150,6 +150,6 @@ test("company workspace backups include referenced files uploaded by other membe
 test("co-owned properties are included through property-party relationships", () => {
   const backup = read("lib/backup.ts")
   assert.match(backup, /table === "properties" && scope\.propertyIds\.length/)
-  assert.match(backup, /row\.id === allowedPropertyIds/)
+  assert.match(backup, /allowedPropertyIds\.has\(row\.id\)/)
   assert.match(backup, /partyRoles/)
 })
