@@ -67,10 +67,10 @@ export function CookieConsent() {
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
         <p className="max-w-3xl text-sm leading-6 text-foreground">
-          We use essential cookies to keep you signed in and a small set of analytics cookies to understand how the site
-          is used. We never use third-party advertising trackers. View our{" "}
-          <Link href="/legal/privacy" className="font-medium text-primary underline underline-offset-4">
-            Privacy Policy
+          We use essential browser storage to keep your session secure, remember your appearance and store your cookie
+          notice choice. View our{" "}
+          <Link href="/legal/cookies" className="font-medium text-primary underline underline-offset-4">
+            Cookie Policy
           </Link>{" "}
           for more information.
         </p>
