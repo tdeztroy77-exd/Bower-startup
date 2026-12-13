@@ -78,9 +78,8 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       storagePath = up.path
       inlinePayload = null
     } else {
-      storageError = up.error
-      // Fall back to inline storage so the user doesn't lose their backup
-      storageKind = "inline"
+      console.error("[backup] object storage upload failed", up.error)
+      return errorResponse("The backup is too large for inline storage and could not be saved to private object storage.", 503)
     }
   }
 
@@ -97,7 +96,6 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       app_version: payload.app_version,
       schema_version: payload.schema_version,
       counts: payload.counts,
-      storage_error: storageError,
     },
     source: body?.source ?? "manual",
   })
@@ -105,6 +103,7 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
   return NextResponse.json({
     ok: true,
     id,
+    label,
     filename: backupFilename(),
     size_bytes: sizeBytes,
     size_human: formatSize(sizeBytes),
