@@ -496,7 +496,8 @@ export async function exportBackup(
   opts: ExportOptions = {},
   supabaseOverride?: SupabaseClientInstance,
 ): Promise<BackupPayload> {
-  const db = getDbLayer(supabaseOverride)
+  const supa = supabaseOverride ?? await createClient()
+  const db = getDbLayer(supa)
   const requested = opts.tables && opts.tables.length > 0 ? opts.tables : [...BACKUP_TABLES]
   // Defence in depth: even if a caller forgets to validate, the library
   // refuses any table that is not allowlisted.
@@ -508,6 +509,7 @@ export async function exportBackup(
     counts[table] = rows.length
     data[table] = rows
   }
+  const assets = await exportStorageAssets(supa, userId)
   return {
     schema_version: CURRENT_SCHEMA_VERSION,
     app_version: APP_VERSION,
@@ -515,6 +517,7 @@ export async function exportBackup(
     user: { id: userId, email: userEmail },
     counts,
     data,
+    assets,
   }
 }
 
