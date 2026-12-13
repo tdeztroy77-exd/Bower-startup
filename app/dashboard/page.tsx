@@ -27,14 +27,7 @@ import { cn } from "@/lib/utils"
 interface Insights {
   periodLabel: string
   comparatives: { previousMonth: string; changePct: number }
-  cashflow: {
-    due: number
-    collected: number
-    outstanding: number
-    expenses: number
-    net: number
-    collectRate: number
-  }
+  cashflow: { due: number; collected: number; outstanding: number; expenses: number; net: number; collectRate: number }
   trend: Array<{ month: string; label: string; due: number; income: number; expense: number; rate: number }>
   attention: {
     overdue: { amount: number; tenants: number; oldestDueDays: number }
@@ -60,7 +53,7 @@ interface Insights {
  *
  *   1. the pulse  — one ruled strip of five numbers, read across;
  *   2. the queue  — the work that is waiting, ordered by what it costs;
- *   3. the rail  — portfolio, service and activity, the context around it.
+ *   3. the rail   — portfolio, service and activity, the context around it.
  *
  * The full six-month chart lives in Reports. A dashboard is a decision
  * surface; if it is also an exploration surface, neither job gets done.
@@ -82,181 +75,51 @@ export default function DashboardPage() {
         }
         return res.json()
       })
-      .then((payload) => {
-        if (!cancelled && payload) setData(payload)
-      })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e.message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
+      .then((payload) => { if (!cancelled && payload) setData(payload) })
+      .catch((e: Error) => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [])
 
-  // The lease feed is a second request because it is a second question —
-  // "whose lease ends next?" — and answering it lets the queue name a person
-  // instead of counting them.
   useEffect(() => {
     let cancelled = false
     fetch("/api/dashboard/leases")
-      .then(async (res) => {
-        if (!res.ok) return []
-        return res.json()
-      })
-      .then((rows: LeaseAlert[]) => {
-        if (!cancelled) setLeases(Array.isArray(rows) ? rows : [])
-      })
-      .catch(() => {
-        if (!cancelled) setLeases([])
-      })
-    return () => {
-      cancelled = true
-    }
+      .then(async (res) => { if (!res.ok) return []; return res.json() })
+      .then((rows: LeaseAlert[]) => { if (!cancelled) setLeases(Array.isArray(rows) ? rows : []) })
+      .catch(() => { if (!cancelled) setLeases([]) })
+    return () => { cancelled = true }
   }, [])
 
   const emptyPortfolio = !loading && data && data.portfolio.properties === 0
 
   const pulse: PulseMetric[] = data
     ? [
-        {
-          label: "Collected",
-          value: formatKenyaCurrency(data.cashflow.collected),
-          href: "/dashboard/finances",
-          delta: {
-            value: `${data.comparatives.changePct >= 0 ? "+" : ""}${data.comparatives.changePct}%`,
-            tone: data.comparatives.changePct >= 0 ? "good" : "bad",
-          },
-          hint: `vs ${data.comparatives.previousMonth}`,
-        },
-        {
-          label: "Outstanding",
-          value: formatKenyaCurrency(data.cashflow.outstanding),
-          href: "/dashboard/finances",
-          delta: {
-            value: `${data.cashflow.collectRate}%`,
-            tone: data.cashflow.collectRate >= 90 ? "good" : "flat",
-          },
-          hint: "of rent due collected",
-        },
-        {
-          label: "Net position",
-          value: formatKenyaCurrency(data.cashflow.net),
-          href: "/dashboard/finances",
-          delta: {
-            value: data.cashflow.net >= 0 ? "In profit" : "At a loss",
-            tone: data.cashflow.net >= 0 ? "good" : "bad",
-          },
-          hint: "after costs",
-        },
-        {
-          label: "Occupancy",
-          value: `${data.occupancy.rate}%`,
-          href: "/dashboard/properties",
-          hint: `${data.occupancy.occupied} of ${data.occupancy.total} occupied`,
-        },
-        {
-          label: "Work orders",
-          value: data.maintenance.active,
-          href: "/dashboard/maintenance",
-          delta:
-            data.maintenance.urgent > 0
-              ? { value: `${data.maintenance.urgent} urgent`, tone: "bad" }
-              : undefined,
-          hint: data.maintenance.urgent > 0 ? "same-day" : "nothing urgent",
-        },
-        {
-          label: "Properties",
-          value: data.portfolio.properties,
-          href: "/dashboard/properties",
-          hint: `${data.portfolio.activeTenants} active tenants`,
-        },
+        { label: "Collected", value: formatKenyaCurrency(data.cashflow.collected), href: "/dashboard/finances", delta: { value: `${data.comparatives.changePct >= 0 ? "+" : ""}${data.comparatives.changePct}%`, tone: data.comparatives.changePct >= 0 ? "good" : "bad" }, hint: `vs ${data.comparatives.previousMonth}` },
+        { label: "Outstanding", value: formatKenyaCurrency(data.cashflow.outstanding), href: "/dashboard/finances", delta: { value: `${data.cashflow.collectRate}%`, tone: data.cashflow.collectRate >= 90 ? "good" : "flat" }, hint: "of rent due collected" },
+        { label: "Net position", value: formatKenyaCurrency(data.cashflow.net), href: "/dashboard/finances", delta: { value: data.cashflow.net >= 0 ? "In profit" : "At a loss", tone: data.cashflow.net >= 0 ? "good" : "bad" }, hint: "after costs" },
+        { label: "Occupancy", value: `${data.occupancy.rate}%`, href: "/dashboard/properties", hint: `${data.occupancy.occupied} of ${data.occupancy.total} occupied` },
+        { label: "Work orders", value: data.maintenance.active, href: "/dashboard/maintenance", delta: data.maintenance.urgent > 0 ? { value: `${data.maintenance.urgent} urgent`, tone: "bad" } : undefined, hint: data.maintenance.urgent > 0 ? "same-day" : "nothing urgent" },
+        { label: "Properties", value: data.portfolio.properties, href: "/dashboard/properties", hint: `${data.portfolio.activeTenants} active tenants` },
       ]
     : []
 
   const queue: QueueItem[] = []
   if (data) {
     const { overdue, urgentWorkOrders, documentsExpiring, leasesExpiring } = data.attention
-
-    if (overdue.amount > 0) {
-      queue.push({
-        id: "overdue-rent",
-        title: "Overdue rent",
-        meta: `${overdue.tenants} tenant${overdue.tenants === 1 ? "" : "s"} · oldest ${overdue.oldestDueDays} days`,
-        value: formatKenyaCurrency(overdue.amount),
-        valueLabel: "at stake",
-        icon: CircleDollarSign,
-        href: "/dashboard/finances",
-        severity: "urgent",
-      })
-    }
-
-    if (urgentWorkOrders > 0) {
-      queue.push({
-        id: "urgent-work",
-        title: "Urgent work orders",
-        meta: "Same-day response required",
-        value: String(urgentWorkOrders),
-        valueLabel: "open",
-        icon: Wrench,
-        href: "/dashboard/maintenance",
-        severity: "urgent",
-      })
-    }
-
-    const expiring = (leases ?? []).filter(
-      (lease) => lease.severity === "expired" || lease.severity === "critical" || lease.severity === "warning",
-    )
-    expiring.slice(0, 2).forEach((lease) => {
-      queue.push({
-        id: `lease-${lease.tenant_id}`,
-        title: lease.tenant_name,
-        meta: `${lease.property_name} · lease ends in ${Math.abs(lease.days_until_expiry)} days`,
-        value: lease.severity === "expired" ? "Ended" : `${lease.days_until_expiry}d`,
-        valueLabel: lease.severity === "expired" ? "renew?" : "left",
-        icon: CalendarClock,
-        href: lease.property_id ? `/dashboard/properties/${lease.property_id}` : "/dashboard/tenants",
-        severity: lease.severity === "expired" || lease.severity === "critical" ? "urgent" : "soon",
-      })
-    })
-
-    if (!expiring.length && leasesExpiring > 0) {
-      queue.push({
-        id: "leases-expiring",
-        title: "Leases ending",
-        meta: "Within 60 days",
-        value: String(leasesExpiring),
-        valueLabel: "tenancies",
-        icon: CalendarClock,
-        href: "/dashboard/tenants",
-        severity: "soon",
-      })
-    }
-
-    if (documentsExpiring > 0) {
-      queue.push({
-        id: "documents-expiring",
-        title: "Documents expiring",
-        meta: "Within 45 days",
-        value: String(documentsExpiring),
-        valueLabel: "documents",
-        icon: FileText,
-        href: "/dashboard/documents",
-        severity: "soon",
-      })
-    }
+    if (overdue.amount > 0) queue.push({ id: "overdue-rent", title: "Overdue rent", meta: `${overdue.tenants} tenant${overdue.tenants === 1 ? "" : "s"} · oldest ${overdue.oldestDueDays} days`, value: formatKenyaCurrency(overdue.amount), valueLabel: "at stake", icon: CircleDollarSign, href: "/dashboard/finances", severity: "urgent" })
+    if (urgentWorkOrders > 0) queue.push({ id: "urgent-work", title: "Urgent work orders", meta: "Same-day response required", value: String(urgentWorkOrders), valueLabel: "open", icon: Wrench, href: "/dashboard/maintenance", severity: "urgent" })
+    const expiring = (leases ?? []).filter((lease) => lease.severity === "expired" || lease.severity === "critical" || lease.severity === "warning")
+    expiring.slice(0, 2).forEach((lease) => queue.push({ id: `lease-${lease.tenant_id}`, title: lease.tenant_name, meta: `${lease.property_name} · lease ends in ${Math.abs(lease.days_until_expiry)} days`, value: lease.severity === "expired" ? "Ended" : `${lease.days_until_expiry}d`, valueLabel: lease.severity === "expired" ? "renew?" : "left", icon: CalendarClock, href: lease.property_id ? `/dashboard/properties/${lease.property_id}` : "/dashboard/tenants", severity: lease.severity === "expired" || lease.severity === "critical" ? "urgent" : "soon" }))
+    if (!expiring.length && leasesExpiring > 0) queue.push({ id: "leases-expiring", title: "Leases ending", meta: "Within 60 days", value: String(leasesExpiring), valueLabel: "tenancies", icon: CalendarClock, href: "/dashboard/tenants", severity: "soon" })
+    if (documentsExpiring > 0) queue.push({ id: "documents-expiring", title: "Documents expiring", meta: "Within 45 days", value: String(documentsExpiring), valueLabel: "documents", icon: FileText, href: "/dashboard/documents", severity: "soon" })
   }
 
-  const serviceRows = data
-    ? [
-        { label: "Urgent", value: data.maintenance.urgent, note: "same-day response", tone: "bg-destructive" },
-        { label: "High", value: data.maintenance.high, note: "within 48 hours", tone: "bg-warning" },
-        { label: "Medium", value: data.maintenance.medium, note: "this week", tone: "bg-chart-3" },
-        { label: "Low", value: data.maintenance.low, note: "scheduled", tone: "bg-muted-foreground/35" },
-      ]
-    : []
+  const serviceRows = data ? [
+    { label: "Urgent", value: data.maintenance.urgent, note: "same-day response", tone: "bg-destructive" },
+    { label: "High", value: data.maintenance.high, note: "within 48 hours", tone: "bg-warning" },
+    { label: "Medium", value: data.maintenance.medium, note: "this week", tone: "bg-chart-3" },
+    { label: "Low", value: data.maintenance.low, note: "scheduled", tone: "bg-muted-foreground/35" },
+  ] : []
   const servicePeak = Math.max(...serviceRows.map((row) => row.value), 1)
 
   return (
@@ -264,177 +127,48 @@ export default function DashboardPage() {
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
-        description="Rent, occupancy and service delivery across your portfolio — one operating view."
+        description="Rent, occupancy and service delivery — one clear view of your portfolio."
         actions={
           <>
             <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
-              <Link href="/dashboard/properties/new">
-                <Building2 /> Add property
-              </Link>
+              <Link href="/dashboard/properties/new"><Building2 /> Add property</Link>
             </Button>
             <Button asChild size="sm" className="rounded-lg">
-              <Link href="/dashboard/finances/payments/new">
-                <Plus /> Record payment
-              </Link>
+              <Link href="/dashboard/finances/payments/new"><Plus /> Record payment</Link>
             </Button>
           </>
         }
       />
 
-      {error ? (
-        <div className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">
-          {error}
-        </div>
-      ) : null}
+      {error ? <div className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">{error}</div> : null}
 
       {emptyPortfolio ? (
         <Panel title="Set up your portfolio" description="Two minutes to a live operating view.">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild className="rounded-lg">
-              <Link href="/dashboard/properties/new">
-                <Building2 /> Add your first property
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="rounded-lg bg-card">
-              <Link href="/dashboard/tenants/new">
-                <Users /> Add a tenant
-              </Link>
-            </Button>
-            <p className="self-center text-xs text-muted-foreground">
-              Or import a CSV from the properties page.
-            </p>
+            <Button asChild className="rounded-lg"><Link href="/dashboard/properties/new"><Building2 /> Add your first property</Link></Button>
+            <Button asChild variant="outline" className="rounded-lg bg-card"><Link href="/dashboard/tenants/new"><Users /> Add a tenant</Link></Button>
+            <p className="self-center text-xs text-muted-foreground">Or import a CSV from the properties page.</p>
           </div>
         </Panel>
       ) : (
         <>
-          {/* 1 — the pulse */}
           <PulseStrip metrics={pulse} loading={loading || !data} />
-
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-            {/* 2 — the work queue and the ledger */}
             <div className="min-w-0 space-y-4">
-              <Panel
-                title="Waiting on you"
-                description={
-                  queue.length
-                    ? "Ordered by what it costs to leave it"
-                    : "Nothing outstanding"
-                }
-                action={
-                  <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
-                    <Link href="/dashboard/reports">
-                      Full analytics <ArrowUpRight className="size-3.5" />
-                    </Link>
-                  </Button>
-                }
-                bodyClassName="p-0"
-              >
-                {loading || !data ? (
-                  <div className="space-y-px p-3">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                      <div key={index} className="h-14 animate-pulse rounded-lg bg-muted/50" />
-                    ))}
-                  </div>
-                ) : (
-                  <WorkQueue
-                    items={queue}
-                    empty={
-                      <div className="px-4 py-10 text-center">
-                        <p className="text-[13.5px] font-medium text-foreground">Nothing is waiting</p>
-                        <p className="mt-1 text-[12.5px] text-muted-foreground">
-                          Every tenant is current, no lease is due and the queue is clear.
-                        </p>
-                      </div>
-                    }
-                  />
-                )}
+              <Panel title="Waiting on you" description={queue.length ? "Ordered by what it costs to leave it" : "Nothing outstanding"} action={<Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary"><Link href="/dashboard/reports">Full analytics <ArrowUpRight className="size-3.5" /></Link></Button>} bodyClassName="p-0">
+                {loading || !data ? <div className="space-y-px p-3">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-14 animate-pulse rounded-lg bg-muted/50" />)}</div> : <WorkQueue items={queue} empty={<div className="px-4 py-10 text-center"><p className="text-[13.5px] font-medium text-foreground">Nothing is waiting</p><p className="mt-1 text-[12.5px] text-muted-foreground">Every tenant is current, no lease is due and the queue is clear.</p></div>} />}
               </Panel>
-
-              <Panel
-                title="Cashflow"
-                description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
-                action={
-                  <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
-                    <Link href="/dashboard/reports">
-                      Full report <ArrowUpRight className="size-3.5" />
-                    </Link>
-                  </Button>
-                }
-              >
-                {loading || !data ? (
-                  <div className="h-[180px] animate-pulse rounded-xl bg-muted/50" />
-                ) : (
-                  <CashflowLedger
-                    cashflow={data.cashflow}
-                    trend={data.trend}
-                    expensesByCategory={data.expensesByCategory}
-                    periodLabel={data.periodLabel}
-                  />
-                )}
+              <Panel title="Cashflow" description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"} action={<Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary"><Link href="/dashboard/reports">Full report <ArrowUpRight className="size-3.5" /></Link></Button>}>
+                {loading || !data ? <div className="h-[180px] animate-pulse rounded-xl bg-muted/50" /> : <CashflowLedger cashflow={data.cashflow} trend={data.trend} expensesByCategory={data.expensesByCategory} periodLabel={data.periodLabel} />}
               </Panel>
             </div>
-
-            {/* 3 — the context rail */}
             <div className="min-w-0 space-y-4">
-              <Panel
-                title="Portfolio"
-                description={
-                  data
-                    ? `${data.portfolio.properties} propert${data.portfolio.properties === 1 ? "y" : "ies"}`
-                    : "Loading"
-                }
-              >
-                {loading || !data ? (
-                  <div className="h-[168px] animate-pulse rounded-xl bg-muted/50" />
-                ) : (
-                  <PortfolioRail
-                    occupancy={data.occupancy}
-                    portfolio={data.portfolio}
-                    completedWorkOrders={data.maintenance.completed}
-                  />
-                )}
+              <Panel title="Portfolio" description={data ? `${data.portfolio.properties} propert${data.portfolio.properties === 1 ? "y" : "ies"}` : "Loading"}>
+                {loading || !data ? <div className="h-[168px] animate-pulse rounded-xl bg-muted/50" /> : <PortfolioRail occupancy={data.occupancy} portfolio={data.portfolio} completedWorkOrders={data.maintenance.completed} />}
               </Panel>
-
-              <Panel
-                title="Service"
-                description="Open work orders by priority"
-                action={
-                  <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary">
-                    <Link href="/dashboard/maintenance">
-                      Open <ArrowUpRight className="size-3.5" />
-                    </Link>
-                  </Button>
-                }
-              >
-                {loading || !data ? (
-                  <div className="h-[132px] animate-pulse rounded-xl bg-muted/50" />
-                ) : data.maintenance.active === 0 ? (
-                  <EmptyBlock
-                    icon={Wrench}
-                    title="The queue is clear"
-                    description="Nothing open right now — new requests land here automatically."
-                    className="py-6"
-                  />
-                ) : (
-                  <div className="space-y-2.5">
-                    {serviceRows.map((row) => (
-                      <div key={row.label} className="flex items-center gap-3">
-                        <span className="w-14 shrink-0 text-[12.5px] text-muted-foreground">{row.label}</span>
-                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <span
-                            className={cn("block h-full rounded-full", row.tone)}
-                            style={{ width: `${row.value ? Math.max(6, (row.value / servicePeak) * 100) : 0}%` }}
-                          />
-                        </span>
-                        <span className="w-5 shrink-0 text-right text-[12.5px] font-semibold tabular text-foreground">
-                          {row.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <Panel title="Service" description="Open work orders by priority" action={<Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary"><Link href="/dashboard/maintenance">Open <ArrowUpRight className="size-3.5" /></Link></Button>}>
+                {loading || !data ? <div className="h-[132px] animate-pulse rounded-xl bg-muted/50" /> : data.maintenance.active === 0 ? <EmptyBlock icon={Wrench} title="The queue is clear" description="Nothing open right now — new requests land here automatically." className="py-6" /> : <div className="space-y-2.5">{serviceRows.map((row) => <div key={row.label} className="flex items-center gap-3"><span className="w-14 shrink-0 text-[12.5px] text-muted-foreground">{row.label}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", row.tone)} style={{ width: `${row.value ? Math.max(6, (row.value / servicePeak) * 100) : 0}%` }} /></span><span className="w-5 shrink-0 text-right text-[12.5px] font-semibold tabular text-foreground">{row.value}</span></div>)}</div>}
               </Panel>
-
               <ActivityFeed />
             </div>
           </div>
