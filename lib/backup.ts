@@ -207,7 +207,12 @@ const COMPANY_ID_TABLES = new Set([
 
 const PROPERTY_ID_TABLES = new Set([
   "property_units", "property_management_arrangements", "managed_landlord_properties",
+  "properties", "tenants", "rent_payments", "expenses", "maintenance_requests",
+  "notes", "documents", "property_photos", "quotations", "damages", "property_party_roles",
+  "paybill_properties",
 ])
+
+const SERVICE_ONLY_TABLES = new Set(["esign_requests", "esign_events"])
 
 async function loadBackupScope(supa: any, userId: string): Promise<BackupScope> {
   const [ownedCompanies, memberships, ownedProperties, partyRoles, esignRequests] = await Promise.all([
@@ -298,25 +303,38 @@ const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => {
       return selectScopedRows(supa, table, userId, scope)
     },
     async count(table, userId) {
-      const supa = await getClient()
+      const supa = createServiceClient() ?? await getClient()
       const scope = await loadBackupScope(supa, userId)
       return (await selectScopedRows(supa, table, userId, scope)).length
     },
-    async insert(table, userId, rows, onConflict) {
+    async insert(table, userId, rows, onConflict, allowedEsignRequestIds) {
       if (rows.length === 0) return { inserted: 0, updated: 0, skipped: 0 }
-      const supa = await createClient()
+      const supa = SERVICE_ONLY_TABLES.has(table)
+        ? createServiceClient() ?? await createClient()
+        : await createClient()
       let inserted = 0, updated = 0, skipped = 0
       const failures: string[] = []
       const conflictColumn = ["user_profiles", "late_fee_policies", "sms_settings"].includes(table) ? "user_id" : "id"
 
       for (const [index, row] of rows.entries()) {
-        const safe = USER_ID_TABLES.has(table) ? { ...row, user_id: userId } : row
+        const safe = row
+        if (table === "esign_requests" && safe.user_id !== userId) {
+          failures.push(`row ${index + 1}: request owner does not match this account`)
+          continue
+        }
+        if (table === "esign_events" && !allowedEsignRequestIds.has(String(safe.request_id ?? ""))) {
+          failures.push(`row ${index + 1}: signature event is outside this account`)
+          continue
+        }
         try {
           let writeRow = safe
           if (onConflict === "merge") {
             let lookup = supa.from(table).select("*").eq(conflictColumn, safe[conflictColumn])
-            if (USER_ID_TABLES.has(table)) lookup = lookup.eq("user_id", userId)
-            if (table === "companies") lookup = lookup.eq("owner_id", userId)
+            if (COMPANY_ID_TABLES.has(table) && typeof safe.company_id === "string") {
+              lookup = lookup.eq("company_id", safe.company_id)
+            } else if (USER_ID_TABLES.has(table) && !COMPANY_ID_TABLES.has(table)) {
+              lookup = lookup.eq("user_id", userId)
+            }
             const { data: existing, error: lookupError } = await lookup.maybeSingle()
             if (lookupError) {
               failures.push(`row ${index + 1}: ${lookupError.message}`)
@@ -500,7 +518,7 @@ export async function exportBackup(
   opts: ExportOptions = {},
   supabaseOverride?: SupabaseClientInstance,
 ): Promise<BackupPayload> {
-  const supa = supabaseOverride ?? await createClient()
+  const supa = supabaseOverride ?? createServiceClient() ?? await createClient()
   const db = getDbLayer(supa)
   const requested = opts.tables && opts.tables.length > 0 ? opts.tables : [...BACKUP_TABLES]
   // Defence in depth: even if a caller forgets to validate, the library
