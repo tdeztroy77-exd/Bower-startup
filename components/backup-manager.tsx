@@ -65,6 +65,15 @@ const KIND_TABLES: Record<Backup["kind"], string[]> = {
   quotations: ["quotations"],
 }
 
+const CSV_GROUPS = [
+  { label: "Portfolio", tables: ["properties", "property_units", "property_party_roles", "property_management_arrangements", "managed_landlord_properties"] },
+  { label: "People", tables: ["tenants", "contacts", "managed_landlords", "team_members", "tenant_users"] },
+  { label: "Operations", tables: ["rent_payments", "expenses", "maintenance_requests", "notes", "documents", "damages"] },
+  { label: "Finance", tables: ["paybills", "paybill_properties", "mpesa_transactions", "c2b_transactions", "reconciliation_rules", "reconciliation_audit", "late_fee_policies", "late_fee_charges"] },
+  { label: "Company", tables: ["companies", "company_events", "landlord_assignments", "company_tasks", "company_channels", "company_messages"] },
+  { label: "Communication", tables: ["notifications", "sms_settings", "sms_messages", "esign_requests", "esign_events", "support_tickets", "user_profiles"] },
+] as const
+
 const SOURCE_TONE: Record<Backup["source"], "neutral" | "info" | "warning"> = {
   manual: "neutral",
   scheduled: "info",
@@ -493,27 +502,29 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
       </Panel>
 
       <Panel
-        title="What gets backed up"
-        description="The tables included in a full backup. Download any single table as CSV."
+        title="Included data"
+        description="Full workspace records, documents and property images."
       >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {(["properties", "tenants", "rent_payments", "expenses", "maintenance_requests", "documents", "contacts", "damages", "quotations"] as const).map((t) => (
-            <a
-              key={t}
-              href={`/api/backup/csv/${t}`}
-              className="flex items-center gap-2 rounded-lg border border-border/70 bg-background/60 px-2.5 py-2 text-[12px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
-              download
-            >
-              <FileText className="size-3.5 shrink-0" />
-              <span className="truncate capitalize">{t.replace(/_/g, " ")}</span>
-              <Download className="ml-auto size-3 shrink-0" />
-            </a>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {CSV_GROUPS.map((group) => (
+            <div key={group.label} className="min-w-0 space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{group.label}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {group.tables.map((table) => (
+                  <a
+                    key={table}
+                    href={`/api/backup/csv/${table}`}
+                    download
+                    className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/60 px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
+                  >
+                    {table.replace(/_/g, " ")}
+                    <Download className="size-3 opacity-60" />
+                  </a>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
-        <p className="mt-4 border-t border-border/70 pt-3 text-[11px] leading-5 text-muted-foreground">
-          Sensitive fields like passwords, tokens and API keys are stripped from every backup. The JSON is
-          self-describing — open it in any text editor to inspect.
-        </p>
       </Panel>
     </div>
   )
