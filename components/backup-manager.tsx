@@ -54,7 +54,7 @@ function formatDateOnly(iso: string): string {
 }
 
 const KIND_TABLES: Record<Backup["kind"], string[]> = {
-  full: ["All tables"],
+  full: ["Workspace records + files"],
   properties: ["properties", "property_photos"],
   tenants: ["tenants"],
   payments: ["rent_payments", "c2b_transactions"],
@@ -349,7 +349,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
           label="Latest backup"
           value={latest ? formatDateOnly(latest.created_at) : "—"}
           icon={Clock}
-          hint={latest ? `${formatSize(latest.size_bytes)} · ${latest.row_count.toLocaleString()} rows` : "Nothing yet"}
+          hint={latest ? `${formatSize(latest.size_bytes)} · ${latest.row_count.toLocaleString()} rows · ${Number(latest.metadata.asset_count ?? 0)} files` : "Nothing yet"}
         />
         <StatCard label="App version" value={`v${appVersion}`} icon={HardDrive} hint="Private workspace copy" />
       </div>
