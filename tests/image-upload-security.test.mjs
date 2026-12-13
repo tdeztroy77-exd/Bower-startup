@@ -32,7 +32,7 @@ test("property photo uploads store sanitized WebP bytes", () => {
   const route = read("app/api/properties/[id]/photos/route.ts")
   assert.match(route, /sanitizeUploadedImage/)
   assert.match(route, /safeImage\.inputMimeType !== declaredType/)
-  assert.match(route, /randomUUID\(\)\.webp/)
+  assert.match(route, /randomUUID\(\)\}\.webp/)
   assert.match(route, /safeImage\.buffer/)
   assert.match(route, /contentType: "image\/webp"/)
   assert.match(route, /captionValue\.length > 500/)
