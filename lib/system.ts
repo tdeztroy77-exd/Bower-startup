@@ -138,6 +138,14 @@ export function describePatches(): Array<{ id: string; description: string; kind
 // Backup schemas
 // ====================================================================
 
+export const BackupAssetSchema = z.object({
+  bucket: z.enum(["documents", "avatars"]),
+  path: z.string().min(1),
+  content_type: z.string(),
+  size_bytes: z.number().int().nonnegative(),
+  content_base64: z.string(),
+})
+
 export const BackupPayloadSchema = z.object({
   schema_version: z.number().int().nonnegative(),
   app_version: z.string(),
@@ -148,6 +156,7 @@ export const BackupPayloadSchema = z.object({
   }),
   counts: z.record(z.string(), z.number()),
   data: z.record(z.string(), z.array(z.record(z.string(), z.any()))),
+  assets: z.array(BackupAssetSchema).optional(),
 })
 
 export type BackupPayload = z.infer<typeof BackupPayloadSchema>
