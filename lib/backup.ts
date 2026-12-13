@@ -423,7 +423,7 @@ async function collectStorageFolder(
 
       const reportedSize = Number(entry.metadata?.size ?? 0)
       if (reportedSize > 0 && total.bytes + reportedSize > MAX_BACKUP_ASSET_BYTES) {
-        throw new Error("Workspace files exceed the 100 MB portable-backup limit.")
+        throw new Error("Workspace files exceed the 80 MB portable-backup limit.")
       }
 
       const { data: file, error: downloadError } = await supa.storage.from(bucket).download(path)
@@ -432,7 +432,7 @@ async function collectStorageFolder(
       }
       const bytes = Buffer.from(await file.arrayBuffer())
       if (total.bytes + bytes.byteLength > MAX_BACKUP_ASSET_BYTES) {
-        throw new Error("Workspace files exceed the 100 MB portable-backup limit.")
+        throw new Error("Workspace files exceed the 80 MB portable-backup limit.")
       }
 
       assets.push({
