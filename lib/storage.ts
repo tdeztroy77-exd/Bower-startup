@@ -15,6 +15,7 @@ const BUCKET = "backups"
 const SIZE_LIMIT = 5 * 1024 * 1024 // 5 MB
 
 export const BACKUP_SIZE_LIMIT = SIZE_LIMIT
+export const BACKUP_MAX_BYTES = 120 * 1024 * 1024
 export interface StorageResult {
   ok: boolean
   path: string
@@ -28,6 +29,10 @@ export async function uploadBackup(
   filename: string,
   payloadJson: string,
 ): Promise<StorageResult> {
+  const sizeBytes = new TextEncoder().encode(payloadJson).byteLength
+  if (sizeBytes > BACKUP_MAX_BYTES) {
+    return { ok: false, path: "", error: "Backup exceeds the 120 MB portable-file limit.", storage: "supabase" }
+  }
   if (isServiceRoleConfigured()) {
     try {
       const supa = createServiceClient()!
