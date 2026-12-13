@@ -817,6 +817,35 @@ export async function recordBackup(
   return data.id
 }
 
+export async function pruneBackupHistory(
+  userId: string,
+  supabaseOverride?: SupabaseClientInstance,
+): Promise<number> {
+  const supa = supabaseOverride ?? await createClient()
+  const { data: stale, error } = await supa
+    .from("backups")
+    .select("id, storage_kind, storage_path")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .range(50, 1049)
+  if (error) throw new Error(`[backup] Could not load backup retention list: ${error.message}`)
+
+  let removed = 0
+  for (const backup of stale ?? []) {
+    if (backup.storage_kind === "storage" && backup.storage_path) {
+      await deleteBackupObject(userId, backup.storage_path)
+    }
+    const { error: deleteError } = await supa
+      .from("backups")
+      .delete()
+      .eq("user_id", userId)
+      .eq("id", backup.id)
+    if (deleteError) throw new Error(`[backup] Could not prune backup ${backup.id}: ${deleteError.message}`)
+    removed++
+  }
+  return removed
+}
+
 export async function createSafetyBackup(userId: string): Promise<string> {
   const current = await exportBackup(userId, undefined)
   const json = JSON.stringify(current, null, 2)
@@ -836,7 +865,7 @@ export async function createSafetyBackup(userId: string): Promise<string> {
   }
 
   try {
-    return await recordBackup(userId, {
+    const id = await recordBackup(userId, {
       label: `Before restore · ${new Date().toLocaleString("en-KE")}`,
       kind: "full",
       format: "json",
@@ -855,6 +884,9 @@ export async function createSafetyBackup(userId: string): Promise<string> {
       },
       source: "manual",
     })
+    try { await pruneBackupHistory(userId) }
+    catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
+    return id
   } catch (error) {
     if (storagePath) {
       try { await deleteBackupObject(userId, storagePath) } catch (cleanupError) {
