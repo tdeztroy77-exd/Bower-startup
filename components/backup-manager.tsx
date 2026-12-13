@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Panel } from "@/components/dashboard/panel"
+import { createClient } from "@/lib/supabase/client"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
@@ -179,18 +180,51 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
     setIsImporting(true)
     setImportError(null)
     setImportSuccess(null)
+    let temporaryPath: string | null = null
+
+    async function cleanTemporaryUpload() {
+      if (!temporaryPath) return
+      await fetch("/api/backup/import/stored", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: temporaryPath }),
+      }).catch(() => undefined)
+      temporaryPath = null
+    }
+
     try {
-      const text = await file.text()
-      const payload = JSON.parse(text)
-      const preflight = await fetch("/api/backup/import", {
+      if (file.size <= 0 || file.size > 120 * 1024 * 1024) {
+        throw new Error("Choose a Bower backup between 1 byte and 120 MB.")
+      }
+
+      const prepare = await fetch("/api/backup/import/upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload, options: { on_conflict: importMode, dry_run: true } }),
+        body: JSON.stringify({ size_bytes: file.size }),
+      })
+      const uploadTarget = await prepare.json()
+      if (!prepare.ok) throw new Error(uploadTarget.error ?? "Secure upload could not be prepared.")
+      temporaryPath = uploadTarget.path
+
+      const browserSupabase = createClient()
+      const { error: uploadError } = await browserSupabase.storage
+        .from("backups")
+        .uploadToSignedUrl(uploadTarget.path, uploadTarget.token, file, {
+          contentType: "application/json",
+          upsert: false,
+        })
+      if (uploadError) throw new Error("The backup file could not be uploaded securely.")
+
+      const endpoint = "/api/backup/import/stored"
+      const preflight = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: temporaryPath, on_conflict: importMode, dry_run: true }),
       })
       const preview = await preflight.json()
       if (!preflight.ok || preview.result?.status !== "success") {
-        setImportError(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
-        return
+        await cleanTemporaryUpload()
+        throw new Error(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
       }
 
       const tableCount = preview.result.tables_restored?.length ?? 0
@@ -205,27 +239,29 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
       const confirmed = window.confirm(
         `Restore ${file.name}?\n${tableCount} data groups · approximately ${rowCount.toLocaleString()} records\n${policyLabel}. Bower will save a safety copy first.`,
       )
-      if (!confirmed) return
+      if (!confirmed) {
+        await cleanTemporaryUpload()
+        return
+      }
 
-      const res = await fetch("/api/backup/import", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload, options: { on_conflict: importMode, dry_run: false } }),
+        body: JSON.stringify({ path: temporaryPath, on_conflict: importMode, dry_run: false }),
       })
       const data = await res.json()
+      temporaryPath = null // the server removes the temporary object after an actual restore
       if (!res.ok) {
         setImportError(data.error ?? data.result?.errors?.[0]?.error ?? "The restore could not be completed.")
         return
       }
-      const r = data.result
-      const restored = r.tables_restored?.length ?? 0
-      setImportSuccess(`Restored ${restored} data groups. Safety copy saved.`)
-      // Refresh
-      const list = await fetch("/api/backup/list").then((r) => r.json())
+      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
+      const list = await fetch("/api/backup/list").then((response) => response.json())
       setBackups(list.backups ?? [])
     } catch (err) {
       console.error("[backup] import failed", err)
-      setImportError("That file is not a valid Bower backup. Check the file and try again.")
+      setImportError(err instanceof Error ? err.message : "That file is not a valid Bower backup.")
+      await cleanTemporaryUpload()
     } finally {
       setIsImporting(false)
     }
@@ -358,7 +394,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
           <div className="flex flex-col items-start gap-1.5 rounded-xl border border-dashed border-border/80 bg-background/60 px-4 py-3">
             <p className="text-[13px] font-medium text-foreground">Backup file</p>
             <p className="text-[11px] leading-4 text-muted-foreground">
-              A .json export from this workspace, up to 50 MB.
+              Bower JSON backup · up to 120 MB.
             </p>
             <input
               ref={fileInputRef}
