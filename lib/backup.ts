@@ -359,6 +359,129 @@ function getDbLayer(supabaseOverride?: SupabaseClientInstance): Db {
 }
 
 // ====================================================================
+// Storage assets
+// ====================================================================
+
+const MAX_BACKUP_ASSET_BYTES = 100 * 1024 * 1024
+
+type BackupAsset = NonNullable<BackupPayload["assets"]>[number]
+
+async function collectStorageFolder(
+  supa: any,
+  bucket: "documents" | "avatars",
+  folder: string,
+  userId: string,
+  assets: BackupAsset[],
+  seen: Set<string>,
+  total: { bytes: number },
+  depth = 0,
+): Promise<void> {
+  if (depth > 8) throw new Error("[backup] Storage folder nesting exceeded the safety limit")
+  let offset = 0
+  const limit = 1000
+
+  while (true) {
+    const { data, error } = await supa.storage.from(bucket).list(folder, {
+      limit,
+      offset,
+      sortBy: { column: "name", order: "asc" },
+    })
+    if (error) throw new Error(`[backup] Could not list ${bucket} storage: ${error.message}`)
+    if (!data?.length) break
+
+    for (const entry of data as any[]) {
+      const path = `${folder}/${entry.name}`
+      if (path.includes("..") || path.includes("\\")) {
+        throw new Error("[backup] Unsafe storage path returned by Supabase")
+      }
+      if (entry.id == null) {
+        await collectStorageFolder(supa, bucket, path, userId, assets, seen, total, depth + 1)
+        continue
+      }
+      if (seen.has(`${bucket}:${path}`)) continue
+      const allowedPath = path.startsWith(`${userId}/`) ||
+        (bucket === "documents" && path.startsWith(`property-photos/${userId}/`))
+      if (!allowedPath) throw new Error("[backup] Storage returned an object outside the account folder")
+
+      const reportedSize = Number(entry.metadata?.size ?? 0)
+      if (reportedSize > 0 && total.bytes + reportedSize > MAX_BACKUP_ASSET_BYTES) {
+        throw new Error("Workspace files exceed the 100 MB portable-backup limit.")
+      }
+
+      const { data: file, error: downloadError } = await supa.storage.from(bucket).download(path)
+      if (downloadError || !file) {
+        throw new Error(`[backup] Could not read ${bucket}/${path}: ${downloadError?.message ?? "file unavailable"}`)
+      }
+      const bytes = Buffer.from(await file.arrayBuffer())
+      if (total.bytes + bytes.byteLength > MAX_BACKUP_ASSET_BYTES) {
+        throw new Error("Workspace files exceed the 100 MB portable-backup limit.")
+      }
+
+      assets.push({
+        bucket,
+        path,
+        content_type: entry.metadata?.mimetype || "application/octet-stream",
+        size_bytes: bytes.byteLength,
+        content_base64: bytes.toString("base64"),
+      })
+      total.bytes += bytes.byteLength
+      seen.add(`${bucket}:${path}`)
+    }
+
+    if (data.length < limit) break
+    offset += data.length
+  }
+}
+
+async function exportStorageAssets(supa: any, userId: string): Promise<BackupAsset[]> {
+  const assets: BackupAsset[] = []
+  const seen = new Set<string>()
+  const total = { bytes: 0 }
+
+  await collectStorageFolder(supa, "documents", userId, userId, assets, seen, total)
+  await collectStorageFolder(supa, "documents", `property-photos/${userId}`, userId, assets, seen, total)
+  await collectStorageFolder(supa, "avatars", userId, userId, assets, seen, total)
+
+  return assets
+}
+
+async function restoreStorageAssets(
+  supabase: any,
+  userId: string,
+  assets: BackupAsset[],
+): Promise<string[]> {
+  const failures: string[] = []
+  const legacyAdmin = createServiceClient()
+
+  for (const asset of assets) {
+    const validPath = asset.path.startsWith(`${userId}/`) ||
+      (asset.bucket === "documents" && asset.path.startsWith(`property-photos/${userId}/`))
+    if (!validPath || asset.path.includes("..") || asset.path.includes("\\")) {
+      failures.push(`Rejected unsafe storage path: ${asset.path}`)
+      continue
+    }
+
+    try {
+      const bytes = Buffer.from(asset.content_base64, "base64")
+      if (bytes.byteLength !== asset.size_bytes) {
+        failures.push(`File size check failed: ${asset.path}`)
+        continue
+      }
+      const client = asset.path.startsWith(`${userId}/`) ? supabase : (legacyAdmin ?? supabase)
+      const { error } = await client.storage.from(asset.bucket).upload(asset.path, bytes, {
+        contentType: asset.content_type,
+        upsert: true,
+      })
+      if (error) failures.push(`${asset.path}: ${error.message}`)
+    } catch (error) {
+      failures.push(`${asset.path}: ${error instanceof Error ? error.message : "restore failed"}`)
+    }
+  }
+
+  return failures
+}
+
+// ====================================================================
 // Export
 // ====================================================================
 
