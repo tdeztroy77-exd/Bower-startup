@@ -137,3 +137,19 @@ test("backup attempts are audited and surfaced in Settings", () => {
   assert.match(page, /from\("backup_runs"\)/)
   assert.match(component, /label="Last run"/)
 })
+
+test("company workspace backups include referenced files uploaded by other members", () => {
+  const backup = read("lib/backup.ts")
+  assert.match(backup, /data\.documents/)
+  assert.match(backup, /data\.property_photos/)
+  assert.match(backup, /collectReferencedStorageObject/)
+  assert.match(backup, /allowedReferencedPaths/)
+  assert.match(backup, /referencedPath/)
+})
+
+test("co-owned properties are included through property-party relationships", () => {
+  const backup = read("lib/backup.ts")
+  assert.match(backup, /table === "properties" && scope\.propertyIds\.length/)
+  assert.match(backup, /row\.id === allowedPropertyIds/)
+  assert.match(backup, /partyRoles/)
+})
