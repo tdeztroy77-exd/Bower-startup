@@ -177,94 +177,177 @@ export function buildRestoreInsert(
 
 type SupabaseClientInstance = NonNullable<ReturnType<typeof createServiceClient>>
 
+type BackupScope = {
+  companyIds: string[]
+  propertyIds: string[]
+  esignRequestIds: string[]
+}
+
+const USER_ID_TABLES = new Set([
+  "properties", "tenants", "rent_payments", "expenses", "maintenance_requests",
+  "notes", "documents", "notifications", "property_photos", "tenant_users",
+  "mpesa_transactions", "paybills", "c2b_transactions", "contacts", "quotations",
+  "damages", "reconciliation_rules", "reconciliation_audit", "managed_landlords",
+  "team_members", "property_party_roles", "esign_requests", "sms_settings",
+  "sms_messages", "late_fee_policies", "late_fee_charges", "paybill_properties",
+  "support_tickets", "user_profiles",
+])
+
+const COMPANY_ID_TABLES = new Set([
+  "properties", "tenants", "maintenance_requests", "notifications", "paybills",
+  "contacts", "managed_landlords", "team_members", "property_management_arrangements",
+  "managed_landlord_properties", "company_events", "landlord_assignments",
+  "company_tasks", "company_channels", "company_messages",
+])
+
+const PROPERTY_ID_TABLES = new Set([
+  "property_units", "property_management_arrangements", "managed_landlord_properties",
+])
+
+async function loadBackupScope(supa: any, userId: string): Promise<BackupScope> {
+  const [ownedCompanies, memberships, ownedProperties, partyRoles, esignRequests] = await Promise.all([
+    supa.from("companies").select("id").eq("owner_id", userId),
+    supa.from("team_members").select("company_id").eq("user_id", userId),
+    supa.from("properties").select("id").eq("user_id", userId),
+    supa.from("property_party_roles").select("property_id").eq("user_id", userId),
+    supa.from("esign_requests").select("id").eq("user_id", userId),
+  ])
+
+  for (const result of [ownedCompanies, memberships, ownedProperties, partyRoles, esignRequests]) {
+    if (result.error) throw new Error(`[backup] Could not determine workspace scope: ${result.error.message}`)
+  }
+
+  const companyIds = Array.from(new Set([
+    ...(ownedCompanies.data ?? []).map((row: any) => row.id),
+    ...(memberships.data ?? []).map((row: any) => row.company_id),
+  ].filter(Boolean)))
+
+  const companyProperties = companyIds.length
+    ? await supa.from("properties").select("id").in("company_id", companyIds)
+    : { data: [], error: null }
+  if (companyProperties.error) throw new Error(`[backup] Could not load company properties: ${companyProperties.error.message}`)
+
+  const propertyIds = Array.from(new Set([
+    ...(ownedProperties.data ?? []).map((row: any) => row.id),
+    ...(partyRoles.data ?? []).map((row: any) => row.property_id),
+    ...(companyProperties.data ?? []).map((row: any) => row.id),
+  ].filter(Boolean)))
+
+  return {
+    companyIds,
+    propertyIds,
+    esignRequestIds: (esignRequests.data ?? []).map((row: any) => row.id),
+  }
+}
+
+async function selectScopedRows(supa: any, table: string, userId: string, scope: BackupScope): Promise<SanitisedRow[]> {
+  const queries: Promise<any>[] = []
+  const add = (query: any) => queries.push(query)
+
+  if (USER_ID_TABLES.has(table)) add(supa.from(table).select("*").eq("user_id", userId))
+  if (table === "companies") {
+    add(supa.from(table).select("*").eq("owner_id", userId))
+    if (scope.companyIds.length) add(supa.from(table).select("*").in("id", scope.companyIds))
+  }
+  if (COMPANY_ID_TABLES.has(table) && scope.companyIds.length) {
+    add(supa.from(table).select("*").in("company_id", scope.companyIds))
+  }
+  if (PROPERTY_ID_TABLES.has(table) && scope.propertyIds.length) {
+    add(supa.from(table).select("*").in("property_id", scope.propertyIds))
+  }
+  if (table === "esign_events" && scope.esignRequestIds.length) {
+    add(supa.from(table).select("*").in("request_id", scope.esignRequestIds))
+  }
+
+  if (!queries.length) return []
+  const results = await Promise.all(queries)
+  const rows: any[] = []
+  for (const result of results) {
+    if (result.error) throw new Error(`[backup] Supabase export failed for ${table}: ${result.error.message}`)
+    rows.push(...(result.data ?? []))
+  }
+  const unique = new Map<string, any>()
+  for (const row of rows) unique.set(row.id ?? JSON.stringify(row), row)
+  return Array.from(unique.values()).map(sanitiseRow)
+}
+
 type Db = {
-  // Returns a flat array of objects for a table
   select: (table: string, userId: string) => Promise<SanitisedRow[]>
-  // Returns number of rows in a table for a user
   count: (table: string, userId: string) => Promise<number>
-  // Inserts rows. `onConflict` controls the strategy.
   insert: (table: string, userId: string, rows: SanitisedRow[], onConflict: "skip" | "replace" | "merge") => Promise<{ inserted: number; updated: number; skipped: number; error?: string }>
-  // Wipes a table for a user (used by `restore --wipe-first`)
   deleteForUser: (table: string, userId: string) => Promise<void>
 }
 
-const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => ({
-  async select(table, userId) {
-    const supa = supabaseOverride ?? await createClient()
-    const keyColumn = "user_id"
-    const { data, error } = await supa.from(table).select("*").eq(keyColumn, userId)
-    if (error) {
-      throw new Error(`[backup] Supabase export failed for ${table}: ${error.message}`)
-    }
-    return (data ?? []).map(sanitiseRow)
-  },
-  async count(table, userId) {
-    const supa = supabaseOverride ?? await createClient()
-    const keyColumn = "user_id"
-    const { count, error } = await supa.from(table).select("*", { count: "exact", head: true }).eq(keyColumn, userId)
-    if (error) {
-      throw new Error(`[backup] Supabase count failed for ${table}: ${error.message}`)
-    }
-    return count ?? 0
-  },
-  async insert(table, userId, rows, onConflict) {
-    if (rows.length === 0) return { inserted: 0, updated: 0, skipped: 0 }
-    const supa = await createClient()
-    let inserted = 0, updated = 0, skipped = 0
-    const failures: string[] = []
-    for (const [index, row] of rows.entries()) {
-      const keyColumn = "user_id"
-      const safe = { ...row, [keyColumn]: userId }
-      const conflictColumn = table === "user_profiles" ? "user_id" : "id"
-      try {
-        let writeRow = safe
-        if (onConflict === "merge") {
-          const { data: existing, error: lookupError } = await supa
-            .from(table)
-            .select("*")
-            .eq(keyColumn, userId)
-            .eq(conflictColumn, safe[conflictColumn])
-            .maybeSingle()
-          if (lookupError) {
-            failures.push(`row ${index + 1}: ${lookupError.message}`)
-            continue
+const supabaseDb = (supabaseOverride?: SupabaseClientInstance): Db => {
+  let scopePromise: Promise<BackupScope> | null = null
+  const getClient = async () => supabaseOverride ?? await createClient()
+  const getScope = async (supa: any, userId: string) => {
+    scopePromise ??= loadBackupScope(supa, userId)
+    return scopePromise
+  }
+
+  return {
+    async select(table, userId) {
+      const supa = await getClient()
+      const scope = await getScope(supa, userId)
+      return selectScopedRows(supa, table, userId, scope)
+    },
+    async count(table, userId) {
+      const supa = await getClient()
+      const scope = await loadBackupScope(supa, userId)
+      return (await selectScopedRows(supa, table, userId, scope)).length
+    },
+    async insert(table, userId, rows, onConflict) {
+      if (rows.length === 0) return { inserted: 0, updated: 0, skipped: 0 }
+      const supa = await createClient()
+      let inserted = 0, updated = 0, skipped = 0
+      const failures: string[] = []
+      const conflictColumn = ["user_profiles", "late_fee_policies", "sms_settings"].includes(table) ? "user_id" : "id"
+
+      for (const [index, row] of rows.entries()) {
+        const safe = USER_ID_TABLES.has(table) ? { ...row, user_id: userId } : row
+        try {
+          let writeRow = safe
+          if (onConflict === "merge") {
+            let lookup = supa.from(table).select("*").eq(conflictColumn, safe[conflictColumn])
+            if (USER_ID_TABLES.has(table)) lookup = lookup.eq("user_id", userId)
+            if (table === "companies") lookup = lookup.eq("owner_id", userId)
+            const { data: existing, error: lookupError } = await lookup.maybeSingle()
+            if (lookupError) {
+              failures.push(`row ${index + 1}: ${lookupError.message}`)
+              continue
+            }
+            if (existing) writeRow = { ...existing, ...safe }
           }
-          if (existing) writeRow = { ...existing, ...safe }
+
+          const result = onConflict === "skip"
+            ? await supa.from(table).insert(safe)
+            : await supa.from(table).upsert(writeRow, { onConflict: conflictColumn, ignoreDuplicates: false })
+
+          if (result.error?.code === "23505" && onConflict === "skip") skipped++
+          else if (result.error) failures.push(`row ${index + 1}: ${result.error.message}`)
+          else if (onConflict === "skip") inserted++
+          else updated++
+        } catch (error) {
+          failures.push(`row ${index + 1}: ${error instanceof Error ? error.message : "unknown database error"}`)
         }
-        const result = onConflict === "skip"
-          ? await supa.from(table).insert(safe)
-          : await supa.from(table).upsert(writeRow, { onConflict: conflictColumn, ignoreDuplicates: false })
-        if (result.error?.code === "23505" && onConflict === "skip") {
-          skipped++
-        } else if (result.error) {
-          failures.push(`row ${index + 1}: ${result.error.message}`)
-        } else if (onConflict === "skip") {
-          inserted++
-        } else {
-          updated++
-        }
-      } catch (error) {
-        failures.push(`row ${index + 1}: ${error instanceof Error ? error.message : "unknown database error"}`)
       }
-    }
-    return {
-      inserted,
-      updated,
-      skipped,
-      ...(failures.length ? { error: failures.slice(0, 5).join("; ") } : {}),
-    }
-  },
-  async deleteForUser(table, userId) {
-    const supa = await createClient()
-    const keyColumn = "user_id"
-    try {
-      const { error } = await supa.from(table).delete().eq(keyColumn, userId)
+
+      return {
+        inserted,
+        updated,
+        skipped,
+        ...(failures.length ? { error: failures.slice(0, 5).join("; ") } : {}),
+      }
+    },
+    async deleteForUser(table, userId) {
+      if (!USER_ID_TABLES.has(table)) throw new Error(`[backup] Wipe is not supported for workspace table ${table}`)
+      const supa = await createClient()
+      const { error } = await supa.from(table).delete().eq("user_id", userId)
       if (error) throw new Error(`[backup] Supabase delete failed for ${table}: ${error.message}`)
-    } catch (err) {
-      throw new Error(`[backup] Supabase delete failed for ${table}: ${err instanceof Error ? err.message : "unknown error"}`)
-    }
-  },
-})
+    },
+  }
+}
 
 function getDbLayer(supabaseOverride?: SupabaseClientInstance): Db {
   return supabaseDb(supabaseOverride)
