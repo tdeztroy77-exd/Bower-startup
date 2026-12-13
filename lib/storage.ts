@@ -56,6 +56,24 @@ export async function uploadBackup(
   return { ok: false, path: "", error: "Service role not configured", storage: "supabase" }
 }
 
+export async function downloadBackupObject(userId: string, path: string): Promise<unknown> {
+  if (!isServiceRoleConfigured()) throw new Error("Backup storage is not configured.")
+  if (!path.startsWith(`${userId}/`) || path.includes("..") || path.includes("\\")) {
+    throw new Error("Backup storage path is outside the authenticated user's folder.")
+  }
+  const supa = createServiceClient()
+  if (!supa) throw new Error("Backup storage is not configured.")
+  const { data, error } = await supa.storage.from(BUCKET).download(path)
+  if (error || !data) throw new Error(`Could not read stored backup: ${error?.message ?? "file unavailable"}`)
+  if (data.size > 120 * 1024 * 1024) throw new Error("Stored backup exceeds the restore size limit.")
+  const content = await data.text()
+  try {
+    return JSON.parse(content)
+  } catch {
+    throw new Error("Stored backup file is not valid JSON.")
+  }
+}
+
 export async function deleteBackupObject(userId: string, path: string): Promise<void> {
   if (!isServiceRoleConfigured()) {
     throw new Error("Backup storage is not configured; the stored file was not deleted.")
