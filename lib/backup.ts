@@ -632,6 +632,15 @@ export async function restoreBackup(
   for (const row of parse.data.data.esign_requests ?? []) {
     if (row.user_id === userId && typeof row.id === "string") allowedEsignRequestIds.add(row.id)
   }
+  const allowedTenantIds = new Set(
+    (parse.data.data.tenants ?? [])
+      .filter((row) =>
+        row.user_id === userId ||
+        (typeof row.company_id === "string" && allowedCompanyIds.has(row.company_id)) ||
+        (typeof row.property_id === "string" && allowedPropertyIds.has(row.property_id)),
+      )
+      .map((row) => String(row.id)),
+  )
 
   const rowIsInWorkspace = (table: string, row: SanitisedRow): boolean => {
     const companyId = typeof row.company_id === "string" ? row.company_id : null
@@ -640,7 +649,10 @@ export async function restoreBackup(
     if (table === "companies") {
       return row.owner_id === userId || (typeof row.id === "string" && allowedCompanyIds.has(row.id))
     }
-    if (table === "esign_requests") return row.user_id === userId
+    if (table === "esign_requests") {
+      const tenantId = typeof row.tenant_id === "string" ? row.tenant_id : null
+      return row.user_id === userId && (!tenantId || allowedTenantIds.has(tenantId))
+    }
     if (table === "esign_events") return typeof row.request_id === "string" && allowedEsignRequestIds.has(row.request_id)
     if (companyId && COMPANY_ID_TABLES.has(table) && !allowedCompanyIds.has(companyId)) return false
     if (propertyId && PROPERTY_ID_TABLES.has(table) && !allowedPropertyIds.has(propertyId)) return false
