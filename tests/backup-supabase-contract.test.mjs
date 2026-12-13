@@ -159,3 +159,10 @@ test("file restore follows the selected skip, merge or replace policy", () => {
   assert.match(backup, /upsert: onConflict === "replace"/)
   assert.match(backup, /alreadyExists && onConflict !== "replace"/)
 })
+
+test("backup export refuses payloads that the restore path cannot read", () => {
+  const storage = read("lib/storage.ts")
+  assert.match(storage, /BACKUP_MAX_BYTES = 120 \* 1024 \* 1024/)
+  assert.match(storage, /sizeBytes > BACKUP_MAX_BYTES/)
+  assert.match(storage, /Backup exceeds the 120 MB portable-file limit/)
+})
