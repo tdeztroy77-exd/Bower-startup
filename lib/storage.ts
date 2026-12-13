@@ -78,7 +78,7 @@ export async function deleteBackupObject(userId: string, path: string): Promise<
   if (!isServiceRoleConfigured()) {
     throw new Error("Backup storage is not configured; the stored file was not deleted.")
   }
-  if (!path.startsWith(`${userId}/`) || path.includes("..")) {
+  if (!path.startsWith(`${userId}/`) || path.includes("..") || path.includes("\\")) {
     throw new Error("Backup storage path is outside the authenticated user's folder.")
   }
   const supa = createServiceClient()
@@ -92,7 +92,7 @@ export async function getBackupSignedUrl(userId: string, path: string): Promise<
   try {
     const supa = createServiceClient()!
     const storagePath = path.startsWith(`${userId}/`) ? path : `${userId}/${path}`
-    const { data } = await supa.storage.from(BUCKET).createSignedUrl(storagePath, 600)
+    const { data } = await supa.storage.from(BUCKET).createSignedUrl(storagePath, 600, { download: "bower-backup.json" })
     return data?.signedUrl ?? null
   } catch {
     return null
