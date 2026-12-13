@@ -660,6 +660,15 @@ export async function restoreBackup(
     afterCounts[table] = await db.count(table, userId)
   }
 
+  if (!options.dry_run && (!options.tables?.length) && parse.data.assets?.length) {
+    const assetFailures = await restoreStorageAssets(supabase, userId, parse.data.assets)
+    if (assetFailures.length) {
+      errors.push({ table: "(files)", error: assetFailures.slice(0, 5).join("; ") })
+    } else {
+      tablesRestored.push("(files)")
+    }
+  }
+
   const status: RestoreResult["status"] =
     errors.length === 0 ? "success" : tablesRestored.length === 0 ? "failed" : "partial"
 
