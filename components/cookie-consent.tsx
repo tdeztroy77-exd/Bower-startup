@@ -8,10 +8,9 @@ import { Button } from "@/components/ui/button"
 const STORAGE_KEY = "bower_cookie_consent_v2"
 
 /**
- * Pre-rebrand key. Consent is a legal record, so we never drop it on the
- * floor during a rename: read the old key once, copy it across, then remove
- * it. Without this, every existing visitor gets re-prompted for consent they
- * already gave.
+ * Pre-rebrand key. Preserve the existing banner dismissal during the rename:
+ * read the old key once, copy it across, then remove it so visitors are not
+ * unnecessarily shown the notice again.
  */
 const LEGACY_STORAGE_KEY = "imanage_cookie_consent_v1"
 
@@ -62,7 +61,7 @@ export function CookieConsent() {
   return (
     <div
       role="dialog"
-      aria-label="Cookie consent"
+      aria-label="Cookie notice"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 px-5 py-5 shadow-[0_-18px_55px_-24px_hsl(var(--foreground)/0.35)] backdrop-blur sm:px-8"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-5 md:flex-row md:items-center md:justify-between md:gap-10">
