@@ -75,12 +75,6 @@ export function CookieConsent() {
           for more information.
         </p>
         <div className="flex shrink-0 items-center justify-end gap-3">
-          <Link
-            href="/legal/cookies"
-            className="rounded-sm text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            Cookie policy
-          </Link>
           <Button
             size="sm"
             onClick={() => persist("essential")}
