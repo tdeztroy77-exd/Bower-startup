@@ -55,12 +55,12 @@ function formatDateOnly(iso: string): string {
 
 const KIND_TABLES: Record<Backup["kind"], string[]> = {
   full: ["Workspace records + files"],
-  properties: ["properties", "property_photos"],
-  tenants: ["tenants"],
-  payments: ["rent_payments", "c2b_transactions"],
-  expenses: ["expenses", "recurring_expenses"],
-  maintenance: ["maintenance_requests"],
-  documents: ["documents", "document_expiry_reminders"],
+  properties: ["properties", "property_units", "property_party_roles", "property_management_arrangements"],
+  tenants: ["tenants", "tenant_users"],
+  payments: ["rent_payments", "mpesa_transactions", "paybills", "c2b_transactions"],
+  expenses: ["expenses", "late_fee_policies", "late_fee_charges"],
+  maintenance: ["maintenance_requests", "damages", "quotations"],
+  documents: ["documents", "property_photos"],
   contacts: ["contacts"],
   damages: ["damages"],
   quotations: ["quotations"],
