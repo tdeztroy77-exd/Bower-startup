@@ -182,7 +182,7 @@ export const POST = withAuth<{ id: string }>(async (req: NextRequest, { supabase
 
   // --- magic bytes --------------------------------------------------------
   const rawBuffer = Buffer.from(await file.arrayBuffer())
-  let safeImage
+  let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
   try {
     safeImage = await sanitizeUploadedImage(rawBuffer)
   } catch {
