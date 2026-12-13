@@ -9,7 +9,7 @@ import {
   BackupValidationError,
 } from "@/lib/backup"
 import { backupFilename, formatSize, BACKUP_TABLES } from "@/lib/system"
-import { uploadBackup, BACKUP_SIZE_LIMIT } from "@/lib/storage"
+import { deleteBackupObject, uploadBackup, BACKUP_SIZE_LIMIT } from "@/lib/storage"
 
 /**
  * /api/backup
@@ -84,7 +84,9 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
     }
   }
 
-  const id = await recordBackup(userId, {
+  let id: string
+  try {
+    id = await recordBackup(userId, {
     label,
     kind: "full",
     format: "json",
@@ -101,7 +103,14 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       asset_bytes: payload.assets?.reduce((total, asset) => total + asset.size_bytes, 0) ?? 0,
     },
     source: body?.source ?? "manual",
-  })
+    })
+  } catch (error) {
+    if (storagePath) {
+      try { await deleteBackupObject(userId, storagePath) }
+      catch (cleanupError) { console.error("[backup] orphaned object cleanup failed", cleanupError) }
+    }
+    throw error
+  }
 
   try { await pruneBackupHistory(userId) }
   catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
