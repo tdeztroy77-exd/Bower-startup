@@ -8,7 +8,7 @@ import { BACKUP_SIZE_LIMIT, uploadBackup } from "@/lib/storage"
 export const runtime = "nodejs"
 
 function checkSecret(request: NextRequest): NextResponse | null {
-  const expected = process.env.BACKUP_CRON_SECRET
+  const expected = process.env.BACKUP_CRON_SECRET || process.env.CRON_SECRET
   if (!expected) {
     if (process.env.NODE_ENV === "production") {
       return NextResponse.json(
