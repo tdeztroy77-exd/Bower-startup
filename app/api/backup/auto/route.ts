@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { exportBackup, recordBackup, pruneBackupHistory, recordBackupRun } from "@/lib/backup"
 import { createServiceClient } from "@/lib/supabase/service"
 import { backupFilename } from "@/lib/system"
-import { BACKUP_SIZE_LIMIT, uploadBackup } from "@/lib/storage"
+import { BACKUP_SIZE_LIMIT, deleteBackupObject, uploadBackup } from "@/lib/storage"
 
 export const runtime = "nodejs"
 
