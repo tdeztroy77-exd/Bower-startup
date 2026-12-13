@@ -454,17 +454,88 @@ async function collectStorageFolder(
   }
 }
 
-async function exportStorageAssets(supa: any, userId: string): Promise<BackupAsset[]> {
+function extractStoragePath(value: unknown, bucket: "documents" | "avatars"): string | null {
+  if (typeof value !== "string" || !value.trim()) return null
+  let path = value.trim()
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const pathname = new URL(path).pathname
+      const markers = [
+        `/storage/v1/object/public/${bucket}/`,
+        `/storage/v1/object/sign/${bucket}/`,
+        `/storage/v1/object/authenticated/${bucket}/`,
+      ]
+      const marker = markers.find((candidate) => pathname.includes(candidate))
+      if (!marker) return null
+      path = pathname.slice(pathname.indexOf(marker) + marker.length)
+    } catch {
+      return null
+    }
+  } else if (path.startsWith(`${bucket}/`)) {
+    path = path.slice(bucket.length + 1)
+  }
+
+  try { path = decodeURIComponent(path) } catch { return null }
+  if (!path || path.startsWith("/") || path.includes("..") || path.includes("\\")) return null
+  return path
+}
+
+async function collectReferencedStorageObject(
+  supa: any,
+  bucket: "documents" | "avatars",
+  path: string,
+  assets: BackupAsset[],
+  seen: Set<string>,
+  total: { bytes: number },
+): Promise<void> {
+  const key = `${bucket}:${path}`
+  if (seen.has(key)) return
+  const { data: file, error } = await supa.storage.from(bucket).download(path)
+  if (error || !file) {
+    throw new Error(`[backup] Could not read referenced file ${bucket}/${path}: ${error?.message ?? "file unavailable"}`)
+  }
+  const bytes = Buffer.from(await file.arrayBuffer())
+  if (total.bytes + bytes.byteLength > MAX_BACKUP_ASSET_BYTES) {
+    throw new Error("Workspace files exceed the 80 MB portable-backup limit.")
+  }
+  assets.push({
+    bucket,
+    path,
+    content_type: file.type || "application/octet-stream",
+    size_bytes: bytes.byteLength,
+    content_base64: bytes.toString("base64"),
+  })
+  total.bytes += bytes.byteLength
+  seen.add(key)
+}
+
+async function exportStorageAssets(
+  supa: any,
+  userId: string,
+  data: Record<string, SanitisedRow[]>,
+): Promise<BackupAsset[]> {
   const assets: BackupAsset[] = []
   const seen = new Set<string>()
   const total = { bytes: 0 }
+  const service = createServiceClient()
+  const storageReader = service ?? supa
 
   await collectStorageFolder(supa, "documents", userId, userId, assets, seen, total)
-  const service = createServiceClient()
   if (service) {
     await collectStorageFolder(service, "documents", `property-photos/${userId}`, userId, assets, seen, total)
   }
   await collectStorageFolder(supa, "avatars", userId, userId, assets, seen, total)
+
+  // Company-scoped records can point to files uploaded by another team member.
+  // Only include cross-user objects referenced by rows already inside this backup.
+  for (const row of [...(data.documents ?? []), ...(data.property_photos ?? [])]) {
+    for (const field of ["storage_path", "file_path", "file_url", "url"]) {
+      const path = extractStoragePath(row[field], "documents")
+      if (!path) continue
+      if (path.startsWith(`${userId}/`) || path.startsWith(`property-photos/${userId}/`)) continue
+      await collectReferencedStorageObject(storageReader, "documents", path, assets, seen, total)
+    }
+  }
 
   return assets
 }
@@ -534,7 +605,7 @@ export async function exportBackup(
     counts[table] = rows.length
     data[table] = rows
   }
-  const assets = opts.include_assets === false ? [] : await exportStorageAssets(supa, userId)
+  const assets = opts.include_assets === false ? [] : await exportStorageAssets(supa, userId, data)
   return {
     schema_version: CURRENT_SCHEMA_VERSION,
     app_version: APP_VERSION,
