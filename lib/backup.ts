@@ -344,6 +344,15 @@ export async function restoreBackup(
       errors: [{ table: "(payload)", error: "Invalid backup file" }],
     }
   }
+  if (parse.data.user.id !== userId) {
+    return {
+      status: "failed",
+      before_counts: {},
+      after_counts: {},
+      tables_restored: [],
+      errors: [{ table: "(account)", error: "This backup belongs to a different Bower account." }],
+    }
+  }
   const options = RestoreOptionsSchema.parse(rawOptions)
   const db = getDbLayer()
 
