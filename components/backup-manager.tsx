@@ -252,13 +252,14 @@ export function BackupManager({ initialBackups, initialSchedule, initialRun, app
       })
       const data = await res.json()
       temporaryPath = null // the server removes the temporary object after an actual restore
-      if (!res.ok) {
-        setImportError(data.error ?? data.result?.errors?.[0]?.error ?? "The restore could not be completed.")
+      const list = await fetch("/api/backup/list").then((response) => response.json())
+      setBackups(list.backups ?? [])
+      if (!res.ok || data.result?.status !== "success") {
+        const detail = data.result?.errors?.[0]
+        setImportError(data.error ?? (detail ? `${detail.table}: ${detail.error}` : "Restore completed with issues. Review the restore report."))
         return
       }
       setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
-      const list = await fetch("/api/backup/list").then((response) => response.json())
-      setBackups(list.backups ?? [])
     } catch (err) {
       console.error("[backup] import failed", err)
       setImportError(err instanceof Error ? err.message : "That file is not a valid Bower backup.")
@@ -299,10 +300,13 @@ export function BackupManager({ initialBackups, initialSchedule, initialRun, app
         body: JSON.stringify({ on_conflict: importMode, dry_run: false }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? data.result?.errors?.[0]?.error ?? "Restore failed.")
-      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
       const list = await fetch("/api/backup/list").then((response) => response.json())
       setBackups(list.backups ?? [])
+      if (!res.ok || data.result?.status !== "success") {
+        const detail = data.result?.errors?.[0]
+        throw new Error(data.error ?? (detail ? `${detail.table}: ${detail.error}` : "Restore completed with issues. Review the restore report."))
+      }
+      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
     } catch (error) {
       console.error("[backup] saved restore failed", error)
       setImportError(error instanceof Error ? error.message : "The saved backup could not be restored.")
