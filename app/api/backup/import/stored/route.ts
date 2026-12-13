@@ -70,10 +70,8 @@ export const POST = withAuth(async (request: NextRequest, { userId, supabase }) 
     })
     if (audit.error) console.error("[backup/import-stored] restore audit could not be recorded", audit.error)
 
-    if (result.status === "success") {
-      try { await deleteBackupObject(userId, body.path) }
-      catch (error) { console.error("[backup/import-stored] temporary upload cleanup failed", error) }
-    }
+    try { await deleteBackupObject(userId, body.path) }
+    catch (error) { console.error("[backup/import-stored] temporary upload cleanup failed", error) }
   }
 
   const status = result.status === "success" ? 200 : result.status === "partial" ? 207 : 422
