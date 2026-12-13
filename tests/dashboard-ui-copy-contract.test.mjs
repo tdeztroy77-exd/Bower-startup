@@ -44,8 +44,13 @@ test("dashboard page headers do not repeat the active page name or introduction"
   assert.match(header, /if\s*\(!actions\)\s*return\s+null/)
   assert.match(header, /\{actions\}/)
   assert.equal(header.includes("<h1"), false)
-  assert.equal(header.includes("eyebrow"), true) // accepted for compatibility, never rendered
+  assert.equal(header.includes("eyebrow ?"), false)
   assert.equal(header.includes("description ?"), false)
+
+  const companyBand = read("components/company/company-band.tsx")
+  assert.equal(companyBand.includes(">Workspace<"), false)
+  assert.equal(companyBand.includes("description ?"), false)
+  assert.match(companyBand, /\{companyName\}/)
 })
 
 test("dashboard pages do not render long instructional explainer panels", () => {
