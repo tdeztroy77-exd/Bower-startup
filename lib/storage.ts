@@ -56,6 +56,19 @@ export async function uploadBackup(
   return { ok: false, path: "", error: "Service role not configured", storage: "supabase" }
 }
 
+export async function deleteBackupObject(userId: string, path: string): Promise<void> {
+  if (!isServiceRoleConfigured()) {
+    throw new Error("Backup storage is not configured; the stored file was not deleted.")
+  }
+  if (!path.startsWith(`${userId}/`) || path.includes("..")) {
+    throw new Error("Backup storage path is outside the authenticated user's folder.")
+  }
+  const supa = createServiceClient()
+  if (!supa) throw new Error("Backup storage is not configured.")
+  const { error } = await supa.storage.from(BUCKET).remove([path])
+  if (error) throw new Error(`Could not delete stored backup: ${error.message}`)
+}
+
 export async function getBackupSignedUrl(userId: string, path: string): Promise<string | null> {
   if (!isServiceRoleConfigured()) return null
   try {
