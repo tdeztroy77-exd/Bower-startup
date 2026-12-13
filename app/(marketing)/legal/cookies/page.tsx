@@ -5,7 +5,7 @@ import { Pill } from "@/components/marketing/blocks"
 
 export const metadata: Metadata = {
   title: "Cookie policy — Bower",
-  description: "The cookies Bower sets, why they exist, and how to change your choice.",
+  description: "The browser storage Bower uses, why it exists, and how to reset the notice.",
 }
 
 const sections = [
@@ -37,7 +37,7 @@ const sections = [
     ),
   },
   {
-    title: "3. Your choice",
+    title: "3. Dismissing the notice",
     body: (
       <p>
         The banner simply acknowledges the use of essential browser storage; it does not offer
@@ -50,8 +50,7 @@ const sections = [
     title: "4. Changes",
     body: (
       <p>
-        Material changes to this policy will be noted on this page with a new date. If we add a
-        non-essential cookie, the banner will ask for consent again rather than assuming it.
+        Material changes to this policy will be noted on this page with a new date. Before enabling any non-essential cookie, we will update this policy and provide an appropriate consent control.
       </p>
     ),
   },
