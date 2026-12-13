@@ -121,3 +121,19 @@ test("Vercel Cron runs the daily backup worker with the shared cron secret", () 
   assert.match(route, /process\.env\.BACKUP_CRON_SECRET \|\| process\.env\.CRON_SECRET/)
   assert.match(route, /export async function GET\(request: NextRequest\)[\s\S]*?return POST\(request\)/)
 })
+
+test("backup retention removes old metadata and private objects together", () => {
+  const backup = read("lib/backup.ts")
+  assert.match(backup, /pruneBackupHistory/)
+  assert.match(backup, /range\(50, 1049\)/)
+  assert.match(backup, /deleteBackupObject\(userId, backup\.storage_path\)/)
+})
+
+test("backup attempts are audited and surfaced in Settings", () => {
+  const backup = read("lib/backup.ts")
+  const page = read("app/dashboard/settings/backup/page.tsx")
+  const component = read("components/backup-manager.tsx")
+  assert.match(backup, /from\("backup_runs"\)/)
+  assert.match(page, /from\("backup_runs"\)/)
+  assert.match(component, /label="Last run"/)
+})
