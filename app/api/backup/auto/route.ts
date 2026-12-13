@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
   const results: Array<{ userId: string; status: "ok" | "failed"; backupId?: string; error?: string }> = []
 
   for (const candidate of due) {
+    let storedPath: string | null = null
     try {
       const payload = await exportBackup(candidate.userId, undefined, {}, supabase)
       const rowCount = Object.values(payload.counts).reduce((total, count) => total + count, 0)
@@ -93,7 +94,6 @@ export async function POST(request: NextRequest) {
       const sizeBytes = new TextEncoder().encode(json).length
 
       let storageKind: "inline" | "storage" = "inline"
-      let storagePath: string | null = null
       let inlinePayload: typeof payload | null = payload
 
       if (sizeBytes > BACKUP_SIZE_LIMIT) {
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
         const uploaded = await uploadBackup(candidate.userId, filename, json)
         if (uploaded.ok) {
           storageKind = "storage"
-          storagePath = uploaded.path
+          storedPath = uploaded.path
           inlinePayload = null
         } else {
           throw new Error(`Private storage upload failed: ${uploaded.error ?? "unknown storage error"}`)
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
         size_bytes: sizeBytes,
         row_count: rowCount,
         storage_kind: storageKind,
-        storage_path: storagePath,
+        storage_path: storedPath,
         payload: inlinePayload,
         metadata: {
           app_version: payload.app_version,
@@ -134,6 +134,10 @@ export async function POST(request: NextRequest) {
 
       results.push({ userId: candidate.userId, status: "ok", backupId })
     } catch (error) {
+      if (storedPath) {
+        try { await deleteBackupObject(candidate.userId, storedPath) }
+        catch (cleanupError) { console.error("[backup/auto] orphaned object cleanup failed", cleanupError) }
+      }
       const message = error instanceof Error ? error.message : "Unknown backup error"
       console.error("[backup/auto] scheduled backup failed", { userId: candidate.userId, error: message })
       results.push({ userId: candidate.userId, status: "failed", error: message })
