@@ -731,8 +731,9 @@ export async function restoreBackup(
       return row.owner_id === userId || (typeof row.id === "string" && allowedCompanyIds.has(row.id))
     }
     if (table === "properties") {
+      if (companyId && !allowedCompanyIds.has(companyId)) return false
       return row.user_id === userId ||
-        (typeof row.company_id === "string" && allowedCompanyIds.has(row.company_id)) ||
+        (companyId !== null && allowedCompanyIds.has(companyId)) ||
         (typeof row.id === "string" && allowedPropertyIds.has(row.id))
     }
     if (table === "esign_requests") {
