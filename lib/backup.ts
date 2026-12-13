@@ -207,7 +207,7 @@ const COMPANY_ID_TABLES = new Set([
 
 const PROPERTY_ID_TABLES = new Set([
   "property_units", "property_management_arrangements", "managed_landlord_properties",
-  "properties", "tenants", "rent_payments", "expenses", "maintenance_requests",
+  "tenants", "rent_payments", "expenses", "maintenance_requests",
   "notes", "documents", "property_photos", "quotations", "damages", "property_party_roles",
   "paybill_properties",
 ])
@@ -251,7 +251,7 @@ async function loadBackupScope(supa: any, userId: string): Promise<BackupScope> 
 }
 
 async function selectScopedRows(supa: any, table: string, userId: string, scope: BackupScope): Promise<SanitisedRow[]> {
-  const queries: Promise<any>[] = []
+  const queries: PromiseLike<any>[] = []
   const add = (query: any) => queries.push(query)
 
   if (USER_ID_TABLES.has(table)) add(supa.from(table).select("*").eq("user_id", userId))
@@ -284,7 +284,7 @@ async function selectScopedRows(supa: any, table: string, userId: string, scope:
 type Db = {
   select: (table: string, userId: string) => Promise<SanitisedRow[]>
   count: (table: string, userId: string) => Promise<number>
-  insert: (table: string, userId: string, rows: SanitisedRow[], onConflict: "skip" | "replace" | "merge") => Promise<{ inserted: number; updated: number; skipped: number; error?: string }>
+  insert: (table: string, userId: string, rows: SanitisedRow[], onConflict: "skip" | "replace" | "merge", allowedEsignRequestIds: Set<string>) => Promise<{ inserted: number; updated: number; skipped: number; error?: string }>
   deleteForUser: (table: string, userId: string) => Promise<void>
 }
 
