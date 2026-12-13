@@ -930,8 +930,8 @@ export async function recordBackupRun(
     kind: "full",
     format: "json",
     status,
-    size_bytes: sizeBytes ?? null,
-    row_count: rowCount ?? null,
+    size_bytes: sizeBytes ?? 0,
+    row_count: rowCount ?? 0,
     error_message: errorMessage?.slice(0, 1000) ?? null,
     finished_at: new Date().toISOString(),
   })
