@@ -259,6 +259,9 @@ async function selectScopedRows(supa: any, table: string, userId: string, scope:
     add(supa.from(table).select("*").eq("owner_id", userId))
     if (scope.companyIds.length) add(supa.from(table).select("*").in("id", scope.companyIds))
   }
+  if (table === "properties" && scope.propertyIds.length) {
+    add(supa.from(table).select("*").in("id", scope.propertyIds))
+  }
   if (COMPANY_ID_TABLES.has(table) && scope.companyIds.length) {
     add(supa.from(table).select("*").in("company_id", scope.companyIds))
   }
@@ -648,6 +651,11 @@ export async function restoreBackup(
 
     if (table === "companies") {
       return row.owner_id === userId || (typeof row.id === "string" && allowedCompanyIds.has(row.id))
+    }
+    if (table === "properties") {
+      return row.user_id === userId ||
+        (typeof row.company_id === "string" && allowedCompanyIds.has(row.company_id)) ||
+        (typeof row.id === "string" && allowedPropertyIds.has(row.id))
     }
     if (table === "esign_requests") {
       const tenantId = typeof row.tenant_id === "string" ? row.tenant_id : null
