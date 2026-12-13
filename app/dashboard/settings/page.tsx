@@ -24,7 +24,7 @@ import {
 export const dynamic = "force-dynamic"
 
 const tabTriggerClass =
-  "group flex min-h-[58px] w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground data-[state=active]:bg-primary/[0.07] data-[state=active]:text-foreground data-[state=active]:shadow-none"
+  "group flex min-h-[58px] w-[190px] shrink-0 items-center justify-start gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground data-[state=active]:bg-primary/[0.07] data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full"
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -106,7 +106,7 @@ export default async function SettingsPage() {
         <div className="grid gap-5 md:grid-cols-[232px_minmax(0,1fr)] md:items-start">
         <div className="rounded-2xl border border-border/70 bg-card p-2 md:sticky md:top-24">
         <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Your settings</p>
-        <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 rounded-none border-0 bg-transparent p-0">
+        <TabsList className="flex h-auto w-full flex-row items-stretch gap-1 overflow-x-auto rounded-none border-0 bg-transparent p-0 md:flex-col md:overflow-visible">
           <TabsTrigger value="profile" className={tabTriggerClass}>
             <User className="size-4" />
             <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Profile & workspace</span><span className="text-[11px] font-normal text-muted-foreground">Identity and organisation</span></span>
@@ -143,9 +143,13 @@ export default async function SettingsPage() {
 
         <div className="min-w-0 space-y-4">
         <TabsContent value="profile" className="mt-0">
-          <Panel title="Profile" description="Profile details.">
+          <Panel title="Profile & workspace" description="The information people see when they work with you.">
             <form action={updateProfile} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
+                <div className="md:col-span-2 border-b border-border/70 pb-2">
+                  <p className="text-[13px] font-semibold text-foreground">Personal details</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Your name and direct contact information.</p>
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="full_name">Full name</Label>
                   <Input
@@ -179,6 +183,10 @@ export default async function SettingsPage() {
                   />
                 </div>
 
+                <div className="md:col-span-2 border-b border-border/70 pb-2 pt-2">
+                  <p className="text-[13px] font-semibold text-foreground">Workspace identity</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">The organisation name and address used across your workspace.</p>
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="company_name">Workspace name</Label>
                   <Input
@@ -225,7 +233,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="preferences" className="mt-0">
-          <Panel title="Preferences" description="Defaults applied to money, dates and times.">
+          <Panel title="Regional preferences" description="Set the defaults Bower uses when showing amounts, dates and local times.">
             <form action={updatePreferences} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <div className="space-y-1.5">
@@ -344,7 +352,7 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="mt-0">
-          <Panel title="Data" description="Workspace data and backups.">
+          <Panel title="Workspace data" description="Understand your records and take them with you when needed.">
             <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-background/60">
               {workspaceCounts.map((item) => (
                 <div key={item.label} className="px-3 py-4 text-center">
