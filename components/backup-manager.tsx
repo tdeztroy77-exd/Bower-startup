@@ -197,7 +197,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
     }
   }
 
-  async function saveAutoSchedule(enabled = autoBackup) {
+  async function saveAutoSchedule(enabled = autoBackup, revertOnFailure = false) {
     setIsSavingSchedule(true)
     setAutoSaveStatus(null)
     try {
@@ -213,7 +213,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
       setAutoSaveStatus("Saved")
     } catch (error) {
       console.error("[backup] schedule save failed", error)
-      setAutoBackup(!enabled)
+      if (revertOnFailure) setAutoBackup(!enabled)
       setAutoSaveStatus("Not saved")
     } finally {
       setIsSavingSchedule(false)
@@ -346,7 +346,7 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
           </div>
           <Switch id="auto-backup" checked={autoBackup} disabled={isSavingSchedule} onCheckedChange={(enabled) => {
             setAutoBackup(enabled)
-            void saveAutoSchedule(enabled)
+            void saveAutoSchedule(enabled, true)
           }} />
         </div>
 
