@@ -153,3 +153,9 @@ test("co-owned properties are included through property-party relationships", ()
   assert.match(backup, /allowedPropertyIds\.has\(row\.id\)/)
   assert.match(backup, /partyRoles/)
 })
+
+test("file restore follows the selected skip, merge or replace policy", () => {
+  const backup = read("lib/backup.ts")
+  assert.match(backup, /upsert: onConflict === "replace"/)
+  assert.match(backup, /alreadyExists && onConflict !== "replace"/)
+})
