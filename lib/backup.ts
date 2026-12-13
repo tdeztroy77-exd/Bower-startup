@@ -362,7 +362,7 @@ function getDbLayer(supabaseOverride?: SupabaseClientInstance): Db {
 // Storage assets
 // ====================================================================
 
-const MAX_BACKUP_ASSET_BYTES = 100 * 1024 * 1024
+const MAX_BACKUP_ASSET_BYTES = 80 * 1024 * 1024
 
 type BackupAsset = NonNullable<BackupPayload["assets"]>[number]
 
@@ -439,7 +439,10 @@ async function exportStorageAssets(supa: any, userId: string): Promise<BackupAss
   const total = { bytes: 0 }
 
   await collectStorageFolder(supa, "documents", userId, userId, assets, seen, total)
-  await collectStorageFolder(supa, "documents", `property-photos/${userId}`, userId, assets, seen, total)
+  const service = createServiceClient()
+  if (service) {
+    await collectStorageFolder(service, "documents", `property-photos/${userId}`, userId, assets, seen, total)
+  }
   await collectStorageFolder(supa, "avatars", userId, userId, assets, seen, total)
 
   return assets
