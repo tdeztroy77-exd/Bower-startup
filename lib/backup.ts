@@ -840,6 +840,11 @@ export async function restoreBackup(
     afterCounts[table] = await db.count(table, userId)
   }
 
+  if (options.dry_run && !options.tables?.length && parse.data.assets?.length) {
+    afterCounts.storage_files = parse.data.assets.length
+    tablesRestored.push("(files)")
+  }
+
   if (!options.dry_run && (!options.tables?.length) && parse.data.assets?.length) {
     const allowedReferencedPaths = new Set<string>()
     for (const row of [...(parse.data.data.documents ?? []), ...(parse.data.data.property_photos ?? [])]) {
