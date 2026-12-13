@@ -1,6 +1,6 @@
 import { timingSafeEqualString } from "@/lib/api/secure-compare"
 import { NextResponse, type NextRequest } from "next/server"
-import { exportBackup, recordBackup, pruneBackupHistory } from "@/lib/backup"
+import { exportBackup, recordBackup, pruneBackupHistory, recordBackupRun } from "@/lib/backup"
 import { createServiceClient } from "@/lib/supabase/service"
 import { backupFilename } from "@/lib/system"
 import { BACKUP_SIZE_LIMIT, uploadBackup } from "@/lib/storage"
@@ -129,6 +129,7 @@ export async function POST(request: NextRequest) {
         source: "scheduled",
       }, supabase)
 
+      await recordBackupRun(candidate.userId, "success", sizeBytes, rowCount, undefined, supabase)
       try { await pruneBackupHistory(candidate.userId, supabase) }
       catch (pruneError) { console.error("[backup/auto] retention cleanup failed", pruneError) }
 
@@ -140,6 +141,7 @@ export async function POST(request: NextRequest) {
       }
       const message = error instanceof Error ? error.message : "Unknown backup error"
       console.error("[backup/auto] scheduled backup failed", { userId: candidate.userId, error: message })
+      await recordBackupRun(candidate.userId, "failed", undefined, undefined, message, supabase)
       results.push({ userId: candidate.userId, status: "failed", error: message })
     }
   }
