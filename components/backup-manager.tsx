@@ -82,9 +82,10 @@ const SOURCE_TONE: Record<Backup["source"], "neutral" | "info" | "warning"> = {
   "pre-migration": "warning",
 }
 
-export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
+export function BackupManager({ initialBackups, initialSchedule, initialRun, appVersion }: {
   initialBackups: Backup[]
   initialSchedule: { enabled: boolean; frequency: "daily" | "weekly" | "monthly" }
+  initialRun: { status: string; finished_at: string | null; error_message: string | null } | null
   appVersion: string
 }) {
   const [backups, setBackups] = useState<Backup[]>(initialBackups)
@@ -351,7 +352,12 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
           icon={Clock}
           hint={latest ? `${formatSize(latest.size_bytes)} · ${latest.row_count.toLocaleString()} rows · ${Number(latest.metadata.asset_count ?? 0)} files` : "Nothing yet"}
         />
-        <StatCard label="App version" value={`v${appVersion}`} icon={HardDrive} hint="Private workspace copy" />
+        <StatCard
+          label="Last run"
+          value={initialRun?.status === "success" ? "Success" : initialRun?.status === "failed" ? "Failed" : "Not run"}
+          icon={HardDrive}
+          hint={initialRun?.finished_at ? formatDate(initialRun.finished_at) : `Bower v${appVersion}`}
+        />
       </div>
 
       <Panel title="Create backup" description="A dated copy of your workspace.">
