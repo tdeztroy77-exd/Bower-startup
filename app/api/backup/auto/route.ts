@@ -143,32 +143,7 @@ export async function POST(request: NextRequest) {
   )
 }
 
+// Vercel Cron invokes GET. Keep POST available for a manually triggered run.
 export async function GET(request: NextRequest) {
-  const denied = checkSecret(request)
-  if (denied) return denied
-
-  const supabase = createServiceClient()
-  if (!supabase) {
-    return NextResponse.json({ error: "Supabase service access is not configured." }, { status: 503 })
-  }
-
-  const [{ count: optedUsers, error: countError }, { data: latest, error: latestError }] = await Promise.all([
-    supabase.from("user_profiles").select("*", { count: "exact", head: true }).eq("auto_backup", true),
-    supabase.from("backups")
-      .select("id, created_at, row_count, size_bytes")
-      .eq("source", "scheduled")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ])
-  if (countError || latestError) {
-    console.error("[backup/auto] status lookup failed", { countError, latestError })
-    return NextResponse.json({ error: "Could not load scheduled backup status." }, { status: 500 })
-  }
-
-  return NextResponse.json({
-    ok: true,
-    opted_in_users: optedUsers ?? 0,
-    latest_scheduled: latest ?? null,
-  })
+  return POST(request)
 }
