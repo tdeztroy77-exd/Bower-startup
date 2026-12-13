@@ -62,7 +62,7 @@ export const POST = withAuth(async (request: NextRequest, { userId, supabase }) 
   if (!options.data.dry_run) {
     const audit = await supabase.from("restore_runs").insert({
       user_id: userId,
-      backup_id: safetyBackupId,
+      backup_id: null,
       status: result.status,
       before_counts: result.before_counts,
       after_counts: result.after_counts,
