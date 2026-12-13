@@ -5,6 +5,7 @@ import {
   recordBackup,
   listBackups,
   pruneBackupHistory,
+  recordBackupRun,
   assertAllowedBackupTable,
   BackupValidationError,
 } from "@/lib/backup"
@@ -58,9 +59,13 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
     }
   }
 
-  const payload = await exportBackup(userId, email, {
-    tables: requestedTables,
-  })
+  let payload
+  try {
+    payload = await exportBackup(userId, email, { tables: requestedTables })
+  } catch (error) {
+    await recordBackupRun(userId, "failed", undefined, undefined, error instanceof Error ? error.message : "Export failed")
+    throw error
+  }
   const rowCount = Object.values(payload.counts).reduce((a, b) => a + b, 0)
   const json = JSON.stringify(payload, null, 2)
   const sizeBytes = new TextEncoder().encode(json).length
@@ -80,6 +85,7 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       inlinePayload = null
     } else {
       console.error("[backup] object storage upload failed", up.error)
+      await recordBackupRun(userId, "failed", sizeBytes, rowCount, up.error)
       return errorResponse("The backup is too large for inline storage and could not be saved to private object storage.", 503)
     }
   }
@@ -109,9 +115,11 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
       try { await deleteBackupObject(userId, storagePath) }
       catch (cleanupError) { console.error("[backup] orphaned object cleanup failed", cleanupError) }
     }
+    await recordBackupRun(userId, "failed", sizeBytes, rowCount, error instanceof Error ? error.message : "Metadata write failed")
     throw error
   }
 
+  await recordBackupRun(userId, "success", sizeBytes, rowCount)
   try { await pruneBackupHistory(userId) }
   catch (pruneError) { console.error("[backup] retention cleanup failed", pruneError) }
 
