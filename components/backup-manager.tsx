@@ -231,6 +231,49 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
     }
   }
 
+  async function restoreSavedBackup(backup: Backup) {
+    setIsImporting(true)
+    setImportError(null)
+    setImportSuccess(null)
+    try {
+      const endpoint = `/api/backup/${backup.id}/restore`
+      const preflight = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on_conflict: importMode, dry_run: true }),
+      })
+      const preview = await preflight.json()
+      if (!preflight.ok || preview.result?.status !== "success") {
+        throw new Error(preview.error ?? preview.result?.errors?.[0]?.error ?? "This backup cannot be restored.")
+      }
+
+      const groups = preview.result.tables_restored?.length ?? 0
+      const rows = Object.values(preview.result.after_counts ?? {}).reduce(
+        (total: number, count: unknown) => total + Number(count || 0), 0,
+      )
+      const confirmed = window.confirm(
+        `Restore "${backup.label}"?\n${groups} data groups · approximately ${rows.toLocaleString()} records\nBower will save a safety copy first.`,
+      )
+      if (!confirmed) return
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ on_conflict: importMode, dry_run: false }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? data.result?.errors?.[0]?.error ?? "Restore failed.")
+      setImportSuccess(`Restored ${data.result.tables_restored?.length ?? 0} data groups. Safety copy saved.`)
+      const list = await fetch("/api/backup/list").then((response) => response.json())
+      setBackups(list.backups ?? [])
+    } catch (error) {
+      console.error("[backup] saved restore failed", error)
+      setImportError(error instanceof Error ? error.message : "The saved backup could not be restored.")
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
   async function saveAutoSchedule(enabled = autoBackup, revertOnFailure = false) {
     setIsSavingSchedule(true)
     setAutoSaveStatus(null)
@@ -478,6 +521,10 @@ export function BackupManager({ initialBackups, initialSchedule, appVersion }: {
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">
+                        <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => restoreSavedBackup(b)} disabled={isImporting}>
+                          <RefreshCw className={`size-3.5 ${isImporting ? "animate-spin" : ""}`} />
+                          Restore
+                        </Button>
                         <Button size="sm" variant="outline" className="rounded-lg bg-card" onClick={() => downloadBackup(b)}>
                           <Download className="size-3.5" />
                           Download
