@@ -40,10 +40,9 @@ const sections = [
     title: "3. Your choice",
     body: (
       <p>
-        The consent banner offers <span className="font-medium text-foreground">essential only</span>{" "}
-        or <span className="font-medium text-foreground">accept all</span>. Because there are no
-        non-essential cookies at present, both options behave the same today. You can clear your
-        browser storage at any time to reset the choice.
+        The banner simply acknowledges the use of essential browser storage; it does not offer
+        an analytics or advertising opt-in because no non-essential cookies are currently declared.
+        You can clear your browser storage at any time to reset the notice.
       </p>
     ),
   },
