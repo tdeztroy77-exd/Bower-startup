@@ -35,7 +35,6 @@ import {
   ReconciliationPreview,
 } from "@/components/marketing/product-preview"
 import { CompanyPreview } from "@/components/marketing/company-preview"
-import { ProofPanel } from "@/components/marketing/proof-panel"
 
 /**
  * The public site.
