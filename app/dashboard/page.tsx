@@ -329,6 +329,7 @@ export default function DashboardPage() {
             {/* 2 — the work queue and the ledger */}
             <div className="min-w-0 space-y-4">
               <Panel
+                variant="plain"
                 title="Waiting on you"
                 description={
                   queue.length
@@ -366,6 +367,7 @@ export default function DashboardPage() {
               </Panel>
 
               <Panel
+                variant="plain"
                 title="Cashflow"
                 description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
                 action={
@@ -392,6 +394,7 @@ export default function DashboardPage() {
             {/* 3 — the context rail */}
             <div className="min-w-0 space-y-4">
               <Panel
+                variant="plain"
                 title="Portfolio"
                 description={
                   data
@@ -411,6 +414,7 @@ export default function DashboardPage() {
               </Panel>
 
               <Panel
+                variant="plain"
                 title="Service"
                 description="Open work orders by priority"
                 action={
