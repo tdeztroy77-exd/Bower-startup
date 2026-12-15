@@ -17,6 +17,7 @@ export function Panel({
   footer,
   divided = true,
   bodyClassName,
+  variant = "surface",
 }: {
   title?: ReactNode
   description?: ReactNode
@@ -27,19 +28,24 @@ export function Panel({
   bodyClassName?: string
   footer?: ReactNode
   divided?: boolean
+  variant?: "surface" | "plain"
 }) {
   const hasHeader = Boolean(title || description || action)
   return (
     <section
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card",
+        variant === "plain"
+          ? "flex min-w-0 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none"
+          : "flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card",
         className,
       )}
     >
       {hasHeader ? (
         <div
           className={cn(
-            "flex flex-wrap items-start justify-between gap-3 px-5 py-4",
+            variant === "plain"
+              ? "flex flex-wrap items-start justify-between gap-3 px-0 py-3"
+              : "flex flex-wrap items-start justify-between gap-3 px-5 py-4",
             divided && "border-b border-border/70",
           )}
         >
@@ -56,11 +62,11 @@ export function Panel({
           {action ? <div className="flex shrink-0 items-center gap-1.5">{action}</div> : null}
         </div>
       ) : null}
-      <div className={cn("min-w-0 flex-1 px-5 py-4", bodyClassName, contentClassName)}>
+      <div className={cn(variant === "plain" ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 py-4", bodyClassName, contentClassName)}>
         {children}
       </div>
       {footer ? (
-        <div className="border-t border-border/70 bg-muted/25 px-5 py-3">{footer}</div>
+        <div className={cn("border-t border-border/70 px-5 py-3", variant === "plain" ? "bg-transparent px-0" : "bg-muted/25")}>{footer}</div>
       ) : null}
     </section>
   )
