@@ -2,10 +2,11 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Section panel — the single card primitive used across the workspace.
+ * Section wrapper shared across workspace pages.
  *
- * `Panel` replaces hand-rolled `<Card><CardHeader>…` blocks so every section
- * has the same radius, hairline border, title scale and padding rhythm.
+ * Surface panels remain the default for existing screens. Dashboard sections
+ * can opt into a plain variant that uses spacing and hairline dividers instead
+ * of enclosing every piece of content in another card.
  */
 export function Panel({
   title,
