@@ -883,7 +883,7 @@ begin
     raise exception 'application_authentication_required' using errcode = '42501';
   end if;
 
-  if p_source not in ('staff','public_link','property_listing','referral','other') then
+  if p_source is null or p_source not in ('staff','public_link','property_listing','referral','other') then
     raise exception 'application_source_invalid' using errcode = '22023';
   end if;
 
