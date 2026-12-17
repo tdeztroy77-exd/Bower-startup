@@ -6,18 +6,9 @@
 alter table public.tenants
   add column if not exists tenant_type text not null default 'individual'
     check (tenant_type in ('individual','organisation')),
-  add column if not exists legal_name text,
-  add column if not exists middle_name text,
-  add column if not exists preferred_name text,
-  add column if not exists date_of_birth date,
-  add column if not exists nationality text,
   add column if not exists preferred_contact_method text
     check (preferred_contact_method is null or preferred_contact_method in ('email','phone','sms','whatsapp')),
   add column if not exists preferred_language text,
-  add column if not exists postal_address text,
-  add column if not exists city text,
-  add column if not exists county text,
-  add column if not exists country text,
   add column if not exists archived_at timestamptz;
 
 create index if not exists tenants_preferred_name_idx
