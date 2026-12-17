@@ -91,3 +91,10 @@ test("migration 74 has one complete definition per command and server-generated 
   assert.ok(commands.includes("p_consent_version, now()"))
   assert.doesNotMatch(commands, /p_applicant_consented_at|p_consented_at/)
 })
+
+test("reference managers can see safe status metadata without private-data permission", () => {
+  assert.match(references, /permission\(supabase, params\.id, "manage_references"\)/)
+  assert.match(references, /const columns = privateAccess\.allowed/)
+  assert.match(references, /!privateAccess\.allowed \|\| row\.applicant_consent_withdrawn_at/)
+  assert.match(references, /privateAccess\.allowed && row\.referee_consent_status/)
+})

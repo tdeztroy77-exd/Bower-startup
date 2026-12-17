@@ -42,9 +42,13 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
     return errorResponse("You do not have permission to view application references.", 403)
   }
 
+  const safeColumns = "id, applicant_id, relationship, status, referee_consent_status, applicant_consent_version, applicant_consented_at, applicant_consent_withdrawn_at, referee_consent_version, referee_consented_at, referee_consent_withdrawn_at, requested_at, responded_at, created_at"
+  const columns = privateAccess.allowed
+    ? `${safeColumns}, contact_payload_ciphertext, response_payload_ciphertext`
+    : safeColumns
   const { data, error } = await supabase
     .from("application_references")
-    .select("id, applicant_id, relationship, status, referee_consent_status, applicant_consent_version, applicant_consented_at, applicant_consent_withdrawn_at, referee_consent_version, referee_consented_at, referee_consent_withdrawn_at, requested_at, responded_at, created_at, contact_payload_ciphertext, response_payload_ciphertext")
+    .select(columns)
     .eq("application_id", params.id)
     .order("created_at", { ascending: false })
 
@@ -66,8 +70,8 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
       requested_at: row.requested_at,
       responded_at: row.responded_at,
       created_at: row.created_at,
-      contact: row.applicant_consent_withdrawn_at ? null : parseEncryptedJson(row.contact_payload_ciphertext, "application_references.contact_payload_ciphertext"),
-      response: row.referee_consent_status === "granted" && !row.referee_consent_withdrawn_at && !row.applicant_consent_withdrawn_at
+      contact: !privateAccess.allowed || row.applicant_consent_withdrawn_at ? null : parseEncryptedJson(row.contact_payload_ciphertext, "application_references.contact_payload_ciphertext"),
+      response: privateAccess.allowed && row.referee_consent_status === "granted" && !row.referee_consent_withdrawn_at && !row.applicant_consent_withdrawn_at
         ? parseEncryptedJson(row.response_payload_ciphertext, "application_references.response_payload_ciphertext")
         : null,
     }))
