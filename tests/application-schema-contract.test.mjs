@@ -131,3 +131,12 @@ test("tenancy occupants link to the Parts 1–2 household-member identity model"
   assert.match(migration, /tenancy_occupant_must_be_approved_member_of_selected_household/i)
   assert.doesNotMatch(migration, /household_member_id uuid not null references public\.tenants\(id\)/i)
 })
+
+test("tenancy conversion requires an accepted unexpired offer and explicit applicant identity link", () => {
+  assert.match(migration, /tenancy_requires_offer_accepted_application/i)
+  assert.match(migration, /tenancy_requires_current_accepted_unexpired_offer/i)
+  assert.match(migration, /tenancy_requires_explicit_primary_applicant_identity_link/i)
+  assert.match(migration, /tenancy_terms_must_match_accepted_offer/i)
+  assert.match(migration, /new_tenancy_must_start_pending_activation/i)
+  assert.match(migration, /tenancy_lifecycle_requires_server_command/i)
+})
