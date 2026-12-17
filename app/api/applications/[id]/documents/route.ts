@@ -87,6 +87,10 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (!request.headers.get("content-type")?.toLowerCase().includes("multipart/form-data")) {
     return errorResponse("Content-Type must be multipart/form-data", 415)
   }
+  const declaredLength = Number(request.headers.get("content-length") || "0")
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_FILE_SIZE + 65_536) {
+    return errorResponse("Upload request is too large", 413)
+  }
 
   const access = await hasPermission(supabase, params.id, "manage_documents")
   if (access.error) return dbError("applications/upload-document-permission", access.error, 503)
@@ -111,6 +115,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (typeof category !== "string" || !CATEGORIES.includes(category as (typeof CATEGORIES)[number])) {
     return errorResponse("Invalid document category", 400)
   }
+  if (applicantValue !== null && typeof applicantValue !== "string") return errorResponse("Invalid applicant id", 400)
   const applicantId = typeof applicantValue === "string" && applicantValue.trim() ? applicantValue.trim() : null
   if (applicantId && !UUID_PATTERN.test(applicantId)) return errorResponse("Invalid applicant id", 400)
   if (file.size < 1 || file.size > MAX_FILE_SIZE) return errorResponse("Documents must be between 1 byte and 10 MB.", 413)
