@@ -175,7 +175,7 @@ The current project issue scan reported warnings that predate this unapplied seq
 - multiple permissive RLS policies are reported across existing tables;
 - `pg_trgm` is installed in the public schema.
 
-These are existing project-wide findings, not proof that migrations 63–75 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
+These are existing project-wide findings, not proof that migrations 63–76 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
 
 ### Remaining migration validation gates
 
@@ -200,3 +200,5 @@ Migration 74 adds server-only database commands for reference request creation a
 
 
 Migration 74 records applicant reference and screening consent timestamps inside PostgreSQL commands. Clients provide the explicit consent action and consent version, not a timestamp. The migration remains unapplied pending isolated SQL execution.
+
+Migration 76 adds a permission-scoped reference consent withdrawal command. Applicant withdrawal revokes unused reference links; referee withdrawal records the withdrawal timestamp and suppresses the stored response from the API.
