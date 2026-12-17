@@ -25,6 +25,7 @@ export default function TenantsPage() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<TenantStatus>("all")
+  const [archiveSavingId, setArchiveSavingId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -46,6 +47,25 @@ export default function TenantsPage() {
     void fetchTenants()
     return () => { active = false }
   }, [])
+
+  const setTenantArchived = async (tenantId: string, archived: boolean) => {
+    setArchiveSavingId(tenantId)
+    setError(null)
+    const supabase = createClient()
+    const now = new Date().toISOString()
+    const { error: archiveError } = await supabase.from("tenants").update({
+      archived_at: archived ? now : null,
+      updated_at: now,
+    }).eq("id", tenantId)
+    if (archiveError) {
+      setError(archiveError.message)
+    } else {
+      setTenants(current => current.map(tenant =>
+        tenant.id === tenantId ? { ...tenant, archived_at: archived ? now : null } : tenant
+      ))
+    }
+    setArchiveSavingId(null)
+  }
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -106,7 +126,7 @@ export default function TenantsPage() {
         <div className="overflow-x-auto border-b border-border/70">
           <table className="w-full min-w-[790px] text-left">
             <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <th className="px-3 py-3">Person</th><th className="px-3 py-3">Property / unit</th><th className="px-3 py-3">Tenancy</th><th className="px-3 py-3">Lease ends</th><th className="px-3 py-3 text-right">Monthly rent</th><th className="px-3 py-3 text-right"> </th>
+              <th className="px-3 py-3">Person</th><th className="px-3 py-3">Property / unit</th><th className="px-3 py-3">Tenancy</th><th className="px-3 py-3">Lease ends</th><th className="px-3 py-3 text-right">Monthly rent</th><th className="px-3 py-3 text-right">Actions</th>
             </tr></thead>
             <tbody>
               {filtered.map((tenant) => {
@@ -120,7 +140,16 @@ export default function TenantsPage() {
                   <td className="px-3 py-3.5"><StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot>{tenant.archived_at ? "archived" : tenant.status || "unknown"}</StatusPill></td>
                   <td className="px-3 py-3.5 text-xs tabular-nums text-muted-foreground">{formatDate(tenant.lease_end_date)}</td>
                   <td className="px-3 py-3.5 text-right text-[13px] font-medium tabular-nums">{tenant.monthly_rent != null && tenant.monthly_rent !== "" ? formatKenyaCurrency(tenant.monthly_rent) : "—"}</td>
-                  <td className="px-3 py-3.5 text-right"><Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}/personal`}>Open</Link></Button></td>
+                  <td className="px-3 py-3.5 text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}`}>Open</Link></Button>
+                      {tenant.archived_at ? (
+                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, false)}>{archiveSavingId === tenant.id ? "Saving…" : "Restore"}</Button>
+                      ) : tenant.status === "inactive" ? (
+                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, true)}>{archiveSavingId === tenant.id ? "Saving…" : "Archive"}</Button>
+                      ) : null}
+                    </div>
+                  </td>
                 </tr>
               })}
             </tbody>
