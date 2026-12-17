@@ -25,6 +25,14 @@ test("tenant identity schema preserves individual and organisation records", () 
   assert.match(identity, /tenant_emergency_contacts/)
 })
 
+
+test("initial tenant workspace policies are least-privilege from the first migration", () => {
+  assert.match(identity, /workspace_select/)
+  assert.match(identity, /workspace_insert/)
+  assert.match(identity, /workspace_update/)
+  assert.doesNotMatch(identity, /for all to authenticated/i)
+})
+
 test("household schema models leaseholders, co-tenants and occupancy history", () => {
   assert.match(identity, /primary_leaseholder/)
   assert.match(identity, /co_tenant/)
@@ -56,6 +64,7 @@ test("tenant and household history cannot be hard-deleted through workspace RLS"
   assert.match(hardening, /drop policy if exists tenants_delete_property_service/)
   assert.match(hardening, /tenant_contacts_workspace_delete/)
   assert.doesNotMatch(hardening, /workspace_delete/)
+  assert.doesNotMatch(hardening, /for delete to authenticated using \(\s*\(company_id is null/i)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
