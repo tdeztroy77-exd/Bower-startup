@@ -6,6 +6,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8")
 
 const api = read("../app/api/tenants/[id]/personal-data/route.ts")
 const page = read("../app/dashboard/tenants/[id]/personal/page.tsx")
+const tenantDetailPage = read("../app/dashboard/tenants/[id]/page.tsx")
+const tenantDocuments = read("../components/tenant-documents.tsx")
 const privacy = read("../supabase-setup/70-tenant-private-details-encryption.sql")
 const retire = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
 const emergencyHistory = read("../supabase-setup/65-tenant-emergency-contact-history.sql")
@@ -101,4 +103,14 @@ test("legacy tenant forms and CRUD endpoints no longer write emergency contacts"
   assert.doesNotMatch(createTenant, /national_id|id_number/)
   assert.doesNotMatch(updateTenant, /national_id|id_number/)
   assert.match(page, /personal-data/)
+})
+
+test("legacy national identifiers are read only through the encrypted server API", () => {
+  assert.match(api, /from\("tenant_identifiers"\)/)
+  assert.match(api, /tenant_identifiers\.encrypted_value/)
+  assert.match(api, /identifiers,/)
+  assert.doesNotMatch(tenantDetailPage, /\.select\(\`\s*\*\s*,/)
+  assert.match(tenantDetailPage, /lease_start_date, lease_end_date, monthly_rent/)
+  assert.match(tenantDocuments, /api\/tenants\/\$\{tenantId\}\/personal-data/)
+  assert.doesNotMatch(tenantDocuments, /tenant\?\.national_id/)
 })
