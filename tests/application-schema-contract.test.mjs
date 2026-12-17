@@ -187,3 +187,11 @@ test("held reservations must be future-dated and cannot outlive their offer", ()
   assert.ok(migration.includes("new.expires_at > v_offer_expires_at"))
   assert.ok(migration.includes("reservation_expiry_must_be_future"))
 })
+
+test("document upload is server-validated and permission checks are callable for the current actor", () => {
+  assert.ok(!migration.includes("create policy application_documents_object_upload"))
+  assert.ok(migration.includes("Direct authenticated uploads are intentionally not enabled"))
+  assert.ok(migration.includes("create or replace function public.application_has_permission("))
+  assert.ok(migration.includes("private.has_application_permission(p_application_id, p_permission)"))
+  assert.ok(migration.includes("grant execute on function public.application_has_permission(uuid, text) to authenticated"))
+})
