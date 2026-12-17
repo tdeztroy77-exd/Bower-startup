@@ -72,6 +72,23 @@ function cleanIdentity(value: unknown, kind: (typeof APPLICANT_KINDS)[number]) {
 }
 
 /**
+ * Applicant register metadata only. The encrypted identity payload is never
+ * selected or returned by this endpoint.
+ */
+export const GET = withAuth(async (_request: NextRequest, { supabase }, params) => {
+  if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)
+
+  const { data, error } = await supabase
+    .from("application_applicants")
+    .select("id, applicant_role, applicant_kind, consent_version, consented_at, submitted_at, created_at")
+    .eq("application_id", params.id)
+    .order("created_at", { ascending: true })
+
+  if (error) return dbError("applications/list-applicants", error, 503)
+  return successResponse({ data: data ?? [] })
+})
+
+/**
  * Adds an applicant to a draft. PII is encrypted before it reaches Postgres;
  * the RPC receives ciphertext only and appends a non-sensitive audit event.
  */
