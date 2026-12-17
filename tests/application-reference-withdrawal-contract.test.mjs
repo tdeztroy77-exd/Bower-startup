@@ -29,6 +29,7 @@ test("consent withdrawal can erase encrypted payloads while retaining non-PII au
   assert.match(erasure, /response_payload_ciphertext is null/)
   assert.match(erasure, /contact_payload_ciphertext = null/)
   assert.match(erasure, /response_payload_ciphertext = null/)
+  assert.match(erasure, /where applicant_consent_withdrawn_at is not null/)
 })
 
 test("payload-erasure prerequisites execute before the withdrawal function", () => {
