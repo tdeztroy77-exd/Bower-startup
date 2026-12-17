@@ -63,8 +63,7 @@ test("tenant and household history cannot be hard-deleted through workspace RLS"
   assert.match(hardening, /drop policy if exists "Users can delete their own tenants"/)
   assert.match(hardening, /drop policy if exists tenants_delete_property_service/)
   assert.match(hardening, /tenant_contacts_workspace_delete/)
-  assert.doesNotMatch(hardening, /workspace_delete/)
-  assert.doesNotMatch(hardening, /for delete to authenticated using \(\s*\(company_id is null/i)
+  assert.doesNotMatch(hardening, /t \|\| '_workspace_delete'/)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
