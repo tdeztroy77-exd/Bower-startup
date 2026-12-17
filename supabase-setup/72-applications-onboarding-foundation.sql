@@ -738,19 +738,33 @@ as $function$
       join public.properties p on p.id = a.property_id
      where a.id = target_application_id
        and private.current_bower_user_id() is not null
-       and private.can_manage_rental_application(a.id)
        and (
-         p.user_id = private.current_bower_user_id()
-         or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
-         or exists (
-           select 1
-             from public.application_access_grants g
-             join public.team_members tm on tm.id = g.member_id
-            where g.application_id = a.id
-              and g.revoked_at is null
-              and required_permission = any(g.permissions)
-              and tm.user_id = private.current_bower_user_id()
-              and tm.status = 'active' and tm.accepted_at is not null
+         (
+           private.can_manage_rental_application(a.id)
+           and (
+             p.user_id = private.current_bower_user_id()
+             or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
+             or exists (
+               select 1
+                 from public.application_access_grants g
+                 join public.team_members tm on tm.id = g.member_id
+                where g.application_id = a.id
+                  and g.revoked_at is null
+                  and required_permission = any(g.permissions)
+                  and tm.user_id = private.current_bower_user_id()
+                  and tm.status = 'active' and tm.accepted_at is not null
+             )
+           )
+         )
+         or (
+           required_permission = 'view_financial_terms'
+           and a.company_id is not null
+           and public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'
+           and private.can_manage_property_service(
+             a.property_id,
+             a.unit_id,
+             array['rent_collection','accounting']::text[]
+           )
          )
        )
   );
