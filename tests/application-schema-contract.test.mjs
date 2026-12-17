@@ -171,3 +171,7 @@ test("offer and tenancy financial terms require explicit financial permission", 
   assert.ok(!migration.includes("create policy application_offers_read on public.application_offers\n  for select to authenticated using (private.can_access_rental_application(application_id));"))
   assert.ok(!migration.includes("create policy tenancies_read on public.tenancies\n  for select to authenticated using (private.can_access_rental_application(application_id));"))
 })
+
+test("draft creation rejects a null source explicitly", () => {
+  assert.match(migration, /if p_source is null or p_source not in \\('staff','public_link','property_listing','referral','other'\\) then/i)
+})
