@@ -175,3 +175,9 @@ test("offer and tenancy financial terms require explicit financial permission", 
 test("draft creation rejects a null source explicitly", () => {
   assert.ok(migration.includes("if p_source is null or p_source not in ('staff','public_link','property_listing','referral','other') then"))
 })
+
+test("accountants can read financial terms only within rent-collection or accounting service scope", () => {
+  assert.ok(migration.includes("public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'"))
+  assert.ok(migration.includes("array['rent_collection','accounting']::text[]"))
+  assert.ok(migration.includes("required_permission = 'view_financial_terms'"))
+})
