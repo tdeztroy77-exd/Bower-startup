@@ -50,7 +50,8 @@
     "test:application-schema-contract": "node --test tests/application-schema-contract.test.mjs",
     "test:application-command-route": "node --test tests/application-command-route-contract.test.mjs",
     "test:application-applicant-intake": "node --test tests/application-applicant-intake-contract.test.mjs",
-    "test:application-read-routes": "node --test tests/application-read-routes-contract.test.mjs"
+    "test:application-read-routes": "node --test tests/application-read-routes-contract.test.mjs",
+    "test:application-reference-screening": "node --test tests/application-reference-screening-route-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
