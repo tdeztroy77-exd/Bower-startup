@@ -43,7 +43,7 @@ test("household schema models leaseholders, co-tenants and occupancy history", (
   assert.match(atomic, /set_household_primary_leaseholder/)
 })
 
-test("workspace hardening separates company read access from admin writes", () => {
+test("workspace hardening enforces property-scoped tenant permissions", () => {
   assert.match(hardening, /is_company_member\(company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(hardening, /is_company_admin\(company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(hardening, /workspace_insert/)
@@ -64,6 +64,8 @@ test("tenant and household history cannot be hard-deleted through workspace RLS"
   assert.match(hardening, /drop policy if exists "Users can delete their own tenants"/)
   assert.match(hardening, /drop policy if exists tenants_delete_property_service/)
   assert.match(hardening, /tenant_contacts_workspace_delete/)
+  assert.match(hardening, /using \(public\.can_manage_tenant_identity\(tenant_id\)\)/)
+  assert.equal((hardening.match(/for delete to authenticated/g) || []).length, 1)
   assert.doesNotMatch(hardening, /t \|\| '_workspace_delete'/)
 })
 
@@ -89,6 +91,8 @@ test("tenant and household controls follow property and service scopes", () => {
   assert.match(hardening, /can_manage_tenant_property/)
   assert.match(hardening, /can_access_property_service/)
   assert.match(hardening, /can_manage_property_service/)
+  assert.match(hardening, /is_company_admin\(t\.company_id, private\.current_bower_user_id\(\)\)/)
+  assert.match(hardening, /is_company_admin\(h\.company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(household, /rpc\("can_manage_tenant_household"/)
   assert.match(household, /canManage && member\.occupancy_status/)
   assert.match(personal, /rpc\("can_manage_tenant_identity"/)
