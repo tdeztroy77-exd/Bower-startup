@@ -1,13 +1,12 @@
 import {
   dbError,
   errorResponse,
-  type ApiHandler,
   HttpError,
   successResponse,
   withAuth,
 } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
-import { createClient } from "@/lib/supabase/server"
+import type { createClient } from "@/lib/supabase/server"
 import { decryptField, encryptField } from "@/lib/crypto/field-encryption"
 
 export const runtime = "nodejs"
