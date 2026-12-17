@@ -42,6 +42,11 @@ export default function HouseholdDetailPage() {
   const [household, setHousehold] = useState<Household | null>(null)
   const [members, setMembers] = useState<Member[]>([])
   const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([])
+  const [propertyOptions, setPropertyOptions] = useState<{ id: string; name: string; company_id: string | null }[]>([])
+  const [editingHousehold, setEditingHousehold] = useState(false)
+  const [householdName, setHouseholdName] = useState("")
+  const [householdPropertyId, setHouseholdPropertyId] = useState("none")
+  const [householdSaving, setHouseholdSaving] = useState(false)
   const [existingTenantId, setExistingTenantId] = useState("none")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
@@ -55,7 +60,7 @@ export default function HouseholdDetailPage() {
 
   const load = useCallback(async () => {
     const supabase = createClient()
-    const [householdResult, memberResult, tenantResult] = await Promise.all([
+    const [householdResult, memberResult, tenantResult, propertyResult] = await Promise.all([
       supabase.from("tenant_households")
         .select("id,household_name,status,property_id,company_id,primary_tenant_id,properties(name)")
         .eq("id", params.id).maybeSingle(),
@@ -63,6 +68,7 @@ export default function HouseholdDetailPage() {
         .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
         .eq("household_id", params.id).order("created_at"),
       supabase.from("tenants").select("id,full_name,email,phone").order("full_name"),
+      supabase.from("properties").select("id,name,company_id").order("name"),
     ])
 
     if (householdResult.error || !householdResult.data) {
@@ -70,15 +76,40 @@ export default function HouseholdDetailPage() {
       setHousehold(null)
     } else {
       setHousehold(householdResult.data as Household)
+      setHouseholdName(householdResult.data.household_name)
+      setHouseholdPropertyId(householdResult.data.property_id || "none")
       setError(null)
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
     if (!tenantResult.error) setTenantOptions((tenantResult.data || []) as TenantOption[])
+    if (!propertyResult.error) setPropertyOptions(propertyResult.data || [])
     setLoading(false)
   }, [params.id])
 
   useEffect(() => { if (params.id) void load() }, [params.id, load])
+
+  const saveHousehold = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!household || !householdName.trim()) return
+    setHouseholdSaving(true)
+    setError(null)
+    const selectedProperty = propertyOptions.find(property => property.id === householdPropertyId)
+    const nextCompanyId = selectedProperty ? selectedProperty.company_id : household.company_id
+    const supabase = createClient()
+    const { error: updateError } = await supabase.from("tenant_households").update({
+      household_name: householdName.trim(),
+      property_id: householdPropertyId === "none" ? null : householdPropertyId,
+      company_id: nextCompanyId,
+      updated_at: new Date().toISOString(),
+    }).eq("id", household.id)
+    if (updateError) setError(updateError.message)
+    else {
+      setEditingHousehold(false)
+      await load()
+    }
+    setHouseholdSaving(false)
+  }
 
   const addMember = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -194,8 +225,15 @@ export default function HouseholdDetailPage() {
         eyebrow="Household"
         title={household.household_name}
         description={household.properties?.name || "Property not assigned"}
-        actions={<Button asChild size="sm" variant="outline"><Link href="/dashboard/tenants/households"><ArrowLeft className="mr-2 size-4" />Households</Link></Button>}
+        actions={<div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setEditingHousehold(value => !value)}> {editingHousehold ? "Close edit" : "Edit household"} </Button><Button asChild size="sm" variant="outline"><Link href="/dashboard/tenants/households"><ArrowLeft className="mr-2 size-4" />Households</Link></Button></div>}
       />
+      {editingHousehold ? (
+        <form onSubmit={saveHousehold} className="grid gap-3 border-y border-border/70 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div className="space-y-1.5"><Label htmlFor="household-edit-name">Household name</Label><Input id="household-edit-name" value={householdName} onChange={event => setHouseholdName(event.target.value)} required /></div>
+          <div className="space-y-1.5"><Label>Associated property</Label><Select value={householdPropertyId} onValueChange={setHouseholdPropertyId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{propertyOptions.map(property => <SelectItem key={property.id} value={property.id}>{property.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="flex gap-2"><Button type="submit" size="sm" disabled={householdSaving || !householdName.trim()}>{householdSaving ? "Saving…" : "Save changes"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setEditingHousehold(false); setHouseholdName(household.household_name); setHouseholdPropertyId(household.property_id || "none") }}>Cancel</Button></div>
+        </form>
+      ) : null}
       {error ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div> : null}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div><h2 className="text-sm font-semibold">Household members</h2><p className="mt-1 text-xs text-muted-foreground">Leaseholders, co-tenants and approved occupants.</p></div>
