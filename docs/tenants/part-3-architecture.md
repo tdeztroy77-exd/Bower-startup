@@ -181,7 +181,7 @@ Authorization is evaluated against both company membership role and property man
 | Decide/reject | Own property | leasing scope | only if delegated | no | no |
 | Accept own offer | applicant only | not as staff action | not as staff action | no | no |
 | Convert | Own property | leasing scope | explicit conversion permission | no | no |
-| View accepted financial terms | Own property | leasing scope | scoped | finance scope, minimum fields | scoped read, redacted |
+| View accepted financial terms | Own property | leasing scope | explicit financial permission | finance scope, minimum fields | no direct table access; redacted projection only |
 
 The actual Bower role and service-scope helper functions must be discovered from migrations and reused. Do not guess helper names or bypass RLS with broad authenticated grants. Server service-role access must be preceded by the same explicit authorization checks.
 
@@ -222,7 +222,7 @@ Never expose a generic PATCH status field. Every command validates the allowed t
 Row-first register with applicant, property/unit, received date, requested move-in, current stage, assigned reviewer, outstanding action and last activity. Filters include stage, property, unit, reviewer, received range and attention-needed. Bulk operations are limited to safe assignment/export; never bulk reject or convert.
 
 ### Workspace
-Overview; Applicants; Property & unit; References; Screening; Documents; Communications; Offer & decision; Activity. Private fields are loaded only on the authorized detail screen and never in inbox list payloads.
+Overview; Applicants; Property & unit; References; Screening; Documents; Communications; Offer & decision; Activity. Private fields are loaded only on the authorized detail screen and never in inbox list payloads. Offer and tenancy financial columns require the explicit `view_financial_terms` permission; broad application visibility does not grant direct access to those columns.
 
 ### Applicant intake
 Progressive form, save/resume using secure token, clear privacy/consent language, per-applicant sections, references and document upload. No portfolio enumeration, tenant directory search, or public UUID-based access. Public tokens are high entropy, hashed at rest, revocable and rate-limited. CAPTCHA/bot protection can be added behind provider-neutral integration.
