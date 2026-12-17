@@ -25,8 +25,24 @@ export const PATCH = withAuth(async (request: NextRequest, { supabase }, params)
   } catch {
     return errorResponse("Invalid JSON request body", 400)
   }
-  const allowed = new Set(["status", "result_classification", "result", "reviewer_note"])
+  const allowed = new Set(["action", "status", "result_classification", "result", "reviewer_note"])
   if (Object.keys(body).some((key) => !allowed.has(key))) return errorResponse("Request contains unsupported fields", 400)
+
+  if (body.action === "withdraw_consent") {
+    if (Object.keys(body).length !== 1) return errorResponse("Consent withdrawal cannot include screening result fields", 400)
+    const { data, error } = await supabase.rpc("withdraw_application_screening_consent", {
+      p_application_id: params.id,
+      p_screening_id: params.screeningId,
+    })
+    if (error) {
+      if (error.code === "42501") return errorResponse("You do not have permission to withdraw screening consent.", 403)
+      if (error.code === "23503") return errorResponse("Screening record not found for this application", 404)
+      if (error.code === "22023") return errorResponse("Screening consent withdrawal is invalid", 400)
+      return dbError("applications/withdraw-screening-consent", error, 500)
+    }
+    return successResponse(data)
+  }
+  if (body.action !== undefined) return errorResponse("Unsupported screening action", 400)
   if (typeof body.status !== "string" || !STATUSES.includes(body.status as (typeof STATUSES)[number])) return errorResponse("Invalid screening status", 400)
   if (body.status === "completed" && (typeof body.result_classification !== "string" || !CLASSIFICATIONS.includes(body.result_classification as (typeof CLASSIFICATIONS)[number]))) {
     return errorResponse("A valid result classification is required to complete screening.", 400)

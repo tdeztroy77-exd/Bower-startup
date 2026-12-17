@@ -53,7 +53,8 @@
     "test:application-read-routes": "node --test tests/application-read-routes-contract.test.mjs",
     "test:application-reference-screening": "node --test tests/application-reference-screening-route-contract.test.mjs",
     "test:application-document-routes": "node --test tests/application-document-routes-contract.test.mjs",
-    "test:application-reference-withdrawal": "node --test tests/application-reference-withdrawal-contract.test.mjs"
+    "test:application-reference-withdrawal": "node --test tests/application-reference-withdrawal-contract.test.mjs",
+    "test:application-consent-withdrawal": "node --test tests/application-consent-withdrawal-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

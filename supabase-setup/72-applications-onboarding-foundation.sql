@@ -82,7 +82,7 @@ create table if not exists public.application_references (
   referee_consent_version text,
   referee_consented_at timestamptz,
   status text not null default 'not_requested'
-    check (status in ('not_requested','requested','received','unable_to_contact','declined')),
+    check (status in ('not_requested','requested','received','unable_to_contact','declined','withdrawn')),
   response_payload_ciphertext text
     check (response_payload_ciphertext is null or response_payload_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
   requested_by uuid references auth.users(id) on delete set null,

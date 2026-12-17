@@ -302,3 +302,8 @@ Operational security limits: document upload currently performs MIME/signature, 
 Migration 76 records reference consent withdrawal through a server command. Applicant withdrawal revokes unused bearer links; referee withdrawal suppresses the previously submitted response from normal API reads.
 
 Consent withdrawal is an erasure boundary, not just a status change. Applicant withdrawal revokes unused links and clears encrypted contact and response payloads. Referee withdrawal clears the response payload. The reference row and append-only event metadata remain for operational audit.
+
+
+## Consent withdrawal and revocation
+
+Reference consent can be withdrawn independently by the applicant or referee. Applicant withdrawal revokes every unused response token and hides private reference details; a still-pending reference is marked withdrawn. Referee withdrawal records the timestamp, hides the encrypted response from normal reads and revokes any unused token. Screening consent withdrawal cancels pending or in-progress screening, while preserving the historical outcome and recording the withdrawal timestamp. These are permission-checked, audited database commands; this staff workflow records a withdrawal communicated to Bower and is not a public referee self-service endpoint.

@@ -26,7 +26,11 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
     .eq("application_id", params.id)
     .order("created_at", { ascending: false })
   if (error) return dbError("applications/list-screenings", error, 503)
-  return successResponse({ data: data ?? [] })
+  const visible = (data ?? []).map((row: Record<string, any>) => ({
+    ...row,
+    result_classification: row.consent_withdrawn_at ? null : row.result_classification,
+  }))
+  return successResponse({ data: visible })
 })
 
 export const POST = withAuth(async (request: NextRequest, { supabase }, params) => {

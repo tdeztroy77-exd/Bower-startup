@@ -204,3 +204,6 @@ Migration 74 records applicant reference and screening consent timestamps inside
 Migration 76 adds a permission-scoped reference consent withdrawal command. Applicant withdrawal revokes unused reference links; referee withdrawal records the withdrawal timestamp and suppresses the stored response from the API.
 
 Migration 77 allows encrypted reference contact/response payloads to be nulled after consent withdrawal while preserving non-PII status and audit events. Applicant withdrawal erases both payloads; referee withdrawal erases the submitted response.
+
+
+Migration 76 adds audited, permission-checked consent withdrawal commands for applicants, referees and screenings. Applicant reference withdrawal revokes unused response tokens; screening withdrawal cancels work that has not completed. Migration 76 remains unapplied.
