@@ -222,7 +222,7 @@ Never expose a generic PATCH status field. Every command validates the allowed t
 Row-first register with applicant, property/unit, received date, requested move-in, current stage, assigned reviewer, outstanding action and last activity. Filters include stage, property, unit, reviewer, received range and attention-needed. Bulk operations are limited to safe assignment/export; never bulk reject or convert.
 
 ### Workspace
-Overview; Applicants; Property & unit; References; Screening; Documents; Communications; Offer & decision; Activity. Private fields are loaded only on the authorized detail screen and never in inbox list payloads. Offer and tenancy financial columns require the explicit `view_financial_terms` permission; broad application visibility does not grant direct access to those columns.
+Overview; Applicants; Property & unit; References; Screening; Documents; Communications; Offer & decision; Activity. Private fields are loaded only on the authorized detail screen and never in inbox list payloads. Offer and tenancy financial columns require `view_financial_terms`; company accountants receive that read scope only when their property arrangement includes `rent_collection` or `accounting`, while other delegated access requires an explicit grant. Broad application visibility does not grant direct access to those columns.
 
 ### Applicant intake
 Progressive form, save/resume using secure token, clear privacy/consent language, per-applicant sections, references and document upload. No portfolio enumeration, tenant directory search, or public UUID-based access. Public tokens are high entropy, hashed at rest, revocable and rate-limited. CAPTCHA/bot protection can be added behind provider-neutral integration.
