@@ -2,8 +2,7 @@ import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNu
 
 const TENANT_FIELDS = [
   "full_name", "first_name", "last_name", "email", "phone", "national_id", "id_number",
-  "property_id", "unit_id", "emergency_contact_name", "emergency_contact_phone",
-  "emergency_contact_email", "lease_start_date", "lease_end_date", "monthly_rent",
+  "property_id", "unit_id", "lease_start_date", "lease_end_date", "monthly_rent",
   "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
 ] as const
 
@@ -65,9 +64,6 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     update.assigned_member_id = null
     update.management_arrangement_id = null
   }
-  if (fields.emergency_contact_name !== undefined) update.emergency_contact_name = blankToNull(fields.emergency_contact_name)
-  if (fields.emergency_contact_phone !== undefined) update.emergency_contact_phone = blankToNull(fields.emergency_contact_phone)
-  if (fields.emergency_contact_email !== undefined) update.emergency_contact_email = blankToNull(fields.emergency_contact_email)
   if (fields.lease_start_date !== undefined) update.lease_start_date = blankToNull(fields.lease_start_date)
   if (fields.lease_end_date !== undefined) update.lease_end_date = blankToNull(fields.lease_end_date)
   if (fields.monthly_rent !== undefined) update.monthly_rent = toNumberOrNull(fields.monthly_rent)
