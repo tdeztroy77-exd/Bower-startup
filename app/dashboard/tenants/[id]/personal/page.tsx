@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 
 type ContactRecord = { id: string; contact_type: string; contact_value: string; label: string | null; is_primary: boolean; is_verified: boolean }
 type EmergencyContactRecord = { id: string; full_name: string; relationship: string | null; phone: string | null; email: string | null; is_primary: boolean; ended_at: string | null; created_at: string }
@@ -19,13 +19,13 @@ type FormState = {
   tenant_type: string; first_name: string; middle_name: string; last_name: string
   legal_name: string; preferred_name: string; email: string; phone: string
   preferred_contact_method: string; preferred_language: string; date_of_birth: string
-  nationality: string; organisation_registration_number: string; organisation_registration_country: string; emergency_contact_name: string; emergency_contact_phone: string; emergency_contact_email: string; postal_address: string; city: string; county: string; country: string
+  nationality: string; organisation_registration_number: string; organisation_registration_country: string; postal_address: string; city: string; county: string; country: string
 }
 
 const emptyForm: FormState = {
   tenant_type: "individual", first_name: "", middle_name: "", last_name: "",
   legal_name: "", preferred_name: "", email: "", phone: "", preferred_contact_method: "",
-  preferred_language: "", date_of_birth: "", nationality: "", organisation_registration_number: "", organisation_registration_country: "", emergency_contact_name: "", emergency_contact_phone: "", emergency_contact_email: "", postal_address: "",
+  preferred_language: "", date_of_birth: "", nationality: "", organisation_registration_number: "", organisation_registration_country: "", postal_address: "",
   city: "", county: "", country: "Kenya",
 }
 
@@ -68,33 +68,24 @@ export default function TenantPersonalDetailsPage() {
   useEffect(() => {
     let active = true
     const load = async () => {
-      const supabase = createClient()
-      const [tenantResult, contactsResult, emergencyResult] = await Promise.all([
-        supabase.from("tenants")
-          .select("company_id,tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,organisation_registration_number,organisation_registration_country,emergency_contact_name,emergency_contact_phone,emergency_contact_email,postal_address,city,county,country")
-          .eq("id", params.id).maybeSingle(),
-        supabase.from("tenant_contacts")
-          .select("id,contact_type,contact_value,label,is_primary,is_verified")
-          .eq("tenant_id", params.id).order("created_at", { ascending: true }),
-        supabase.from("tenant_emergency_contacts")
-          .select("id,full_name,relationship,phone,email,is_primary,ended_at,created_at")
-          .eq("tenant_id", params.id).order("created_at", { ascending: false }),
-      ])
-      if (!active) return
-      if (tenantResult.error) setError(tenantResult.error.message)
-      else if (!tenantResult.data) setError("Tenant record not found.")
-      else {
-        const tenantCompanyId = tenantResult.data.company_id || null
-        setCompanyId(tenantCompanyId)
-        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_identity", { p_tenant_id: params.id })
-        setCanManage(!permissionError && allowed === true)
-        setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(tenantResult.data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
+      try {
+        const data = await apiFetch<{
+          tenant: Partial<FormState> & { company_id: string | null }
+          privateDetails: Partial<FormState> | null
+          contacts: ContactRecord[]
+          emergencyContacts: EmergencyContactRecord[]
+          canManage: boolean
+        }>(`/api/tenants/${params.id}/personal-data`)
+        if (!active) return
+        setCanManage(data.canManage)
+        setForm({ ...emptyForm, ...data.tenant, ...(data.privateDetails || {}) } as FormState)
+        setContacts(data.contacts || [])
+        setEmergencyContacts(data.emergencyContacts || [])
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load tenant details.")
+      } finally {
+        if (active) setLoading(false)
       }
-      if (contactsResult.error) setError(contactsResult.error.message)
-      else setContacts((contactsResult.data || []) as ContactRecord[])
-      if (emergencyResult.error) setError(emergencyResult.error.message)
-      else setEmergencyContacts((emergencyResult.data || []) as EmergencyContactRecord[])
-      setLoading(false)
     }
     if (params.id) void load()
     return () => { active = false }
@@ -106,112 +97,79 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const refreshContacts = async () => {
-    const supabase = createClient()
-    const { data, error: refreshError } = await supabase.from("tenant_contacts")
-      .select("id,contact_type,contact_value,label,is_primary,is_verified")
-      .eq("tenant_id", params.id).order("created_at", { ascending: true })
-    if (refreshError) setError(refreshError.message)
-    else setContacts((data || []) as ContactRecord[])
+    const data = await apiFetch<{
+      contacts: ContactRecord[]
+      emergencyContacts: EmergencyContactRecord[]
+    }>(`/api/tenants/${params.id}/personal-data`)
+    setContacts(data.contacts || [])
+    setEmergencyContacts(data.emergencyContacts || [])
   }
 
   const addContact = async () => {
     if (!canManage || !contactValue.trim()) return
     setContactSaving(true)
     setError(null)
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setError("Your session has expired. Sign in again.")
-      setContactSaving(false)
-      return
-    }
-    const { error: insertError } = await supabase.from("tenant_contacts").insert({
-      user_id: user.id,
-      company_id: companyId,
-      tenant_id: params.id,
-      contact_type: contactType,
-      contact_value: contactValue.trim(),
-      label: contactLabel.trim() || null,
-    })
-    if (insertError) setError(insertError.message)
-    else {
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, {
+        method: "POST",
+        body: { kind: "contact", contact_type: contactType, contact_value: contactValue.trim(), label: contactLabel.trim() || null },
+      })
       setContactValue("")
       setContactLabel("")
       await refreshContacts()
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not add contact channel.")
+    } finally {
+      setContactSaving(false)
     }
-    setContactSaving(false)
   }
-
   const makeContactPrimary = async (contactId: string) => {
     if (!canManage) return
     setContactSaving(true)
-    const supabase = createClient()
-    const { error: primaryError } = await supabase.rpc("set_tenant_contact_primary", { p_contact_id: contactId })
-    if (primaryError) setError(primaryError.message)
-    else await refreshContacts()
-    setContactSaving(false)
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, { method: "PATCH", body: { kind: "contact-primary", id: contactId } })
+      await refreshContacts()
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Could not update the primary contact.")
+    } finally {
+      setContactSaving(false)
+    }
   }
-
   const removeContact = async (contactId: string) => {
     if (!canManage) return
     setContactSaving(true)
-    const supabase = createClient()
-    const { error: deleteError } = await supabase.from("tenant_contacts").delete().eq("id", contactId)
-    if (deleteError) setError(deleteError.message)
-    else await refreshContacts()
-    setContactSaving(false)
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, { method: "DELETE", body: { kind: "contact", id: contactId } })
+      await refreshContacts()
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Could not remove contact channel.")
+    } finally {
+      setContactSaving(false)
+    }
   }
-
-  const refreshEmergencyContacts = async () => {
-    const supabase = createClient()
-    const { data, error: refreshError } = await supabase.from("tenant_emergency_contacts")
-      .select("id,full_name,relationship,phone,email,is_primary,ended_at,created_at")
-      .eq("tenant_id", params.id).order("created_at", { ascending: false })
-    if (refreshError) setError(refreshError.message)
-    else setEmergencyContacts((data || []) as EmergencyContactRecord[])
-  }
+  const refreshEmergencyContacts = refreshContacts
 
   const saveEmergencyContact = async () => {
     if (!canManage || !emergencyName.trim()) return
     setEmergencySaving(true)
     setError(null)
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setError("Your session has expired. Sign in again.")
-      setEmergencySaving(false)
-      return
-    }
-    const values = {
-      full_name: emergencyName.trim(),
-      relationship: emergencyRelationship.trim() || null,
-      phone: emergencyPhone.trim() || null,
-      email: emergencyEmail.trim() || null,
-      updated_at: new Date().toISOString(),
-    }
-    let writeError: { message: string } | null = null
-    let insertedId: string | null = null
-    if (editingEmergencyId) {
-      const { error: updateError } = await supabase.from("tenant_emergency_contacts").update(values).eq("id", editingEmergencyId)
-      writeError = updateError
-    } else {
-      const { data: inserted, error: insertError } = await supabase.from("tenant_emergency_contacts").insert({
-        ...values,
-        user_id: user.id,
-        company_id: companyId,
-        tenant_id: params.id,
-        is_primary: false,
-      }).select("id").single()
-      writeError = insertError
-      insertedId = inserted?.id || null
-    }
-    if (writeError) {
-      setError(writeError.message)
-    } else {
-      const hasActiveContacts = emergencyContacts.some(contact => !contact.ended_at)
-      if (insertedId && !hasActiveContacts) {
-        const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: insertedId })
-        if (primaryError) setError(primaryError.message)
+    try {
+      const values = {
+        full_name: emergencyName.trim(),
+        relationship: emergencyRelationship.trim() || null,
+        phone: emergencyPhone.trim() || null,
+        email: emergencyEmail.trim() || null,
+      }
+      if (editingEmergencyId) {
+        await apiFetch(`/api/tenants/${params.id}/personal-data`, {
+          method: "PATCH",
+          body: { kind: "emergency", id: editingEmergencyId, ...values },
+        })
+      } else {
+        await apiFetch(`/api/tenants/${params.id}/personal-data`, {
+          method: "POST",
+          body: { kind: "emergency", ...values },
+        })
       }
       setEmergencyName("")
       setEmergencyRelationship("")
@@ -219,10 +177,12 @@ export default function TenantPersonalDetailsPage() {
       setEmergencyEmail("")
       setEditingEmergencyId(null)
       await refreshEmergencyContacts()
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not save emergency contact.")
+    } finally {
+      setEmergencySaving(false)
     }
-    setEmergencySaving(false)
   }
-
   const editEmergencyContact = (contact: EmergencyContactRecord) => {
     if (!canManage) return
     setEditingEmergencyId(contact.id)
@@ -234,61 +194,61 @@ export default function TenantPersonalDetailsPage() {
 
   const makeEmergencyPrimary = async (contactId: string) => {
     if (!canManage) return
-    const supabase = createClient()
-    const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: contactId })
-    if (primaryError) setError(primaryError.message)
-    else await refreshEmergencyContacts()
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, { method: "PATCH", body: { kind: "emergency-primary", id: contactId } })
+      await refreshEmergencyContacts()
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Could not update the primary emergency contact.")
+    }
   }
 
   const endEmergencyContact = async (contactId: string) => {
     if (!canManage) return
-    const supabase = createClient()
-    const { error: endError } = await supabase.rpc("end_tenant_emergency_contact", { p_contact_id: contactId })
-    if (endError) setError(endError.message)
-    else await refreshEmergencyContacts()
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, { method: "PATCH", body: { kind: "emergency-end", id: contactId } })
+      await refreshEmergencyContacts()
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Could not end emergency contact.")
+    }
   }
-
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!canManage) return
-    setSaving(true); setError(null); setSaved(false)
-    const supabase = createClient()
-    const fullName = form.tenant_type === "individual"
-      ? [form.first_name, form.middle_name, form.last_name].filter(Boolean).join(" ").trim()
-      : form.legal_name.trim()
-    if (!fullName) {
-      setError(form.tenant_type === "individual" ? "Enter the tenant's first and last name." : "Enter the registered organisation name.")
-      setSaving(false); return
+    setSaving(true)
+    setError(null)
+    setSaved(false)
+    try {
+      await apiFetch(`/api/tenants/${params.id}/personal-data`, {
+        method: "PUT",
+        body: {
+          tenant_type: form.tenant_type,
+          first_name: form.first_name,
+          middle_name: form.middle_name,
+          last_name: form.last_name,
+          legal_name: form.legal_name,
+          preferred_name: form.preferred_name,
+          email: form.email,
+          phone: form.phone,
+          preferred_contact_method: form.preferred_contact_method,
+          preferred_language: form.preferred_language,
+          date_of_birth: form.date_of_birth,
+          nationality: form.nationality,
+          organisation_registration_number: form.organisation_registration_number,
+          organisation_registration_country: form.organisation_registration_country,
+          postal_address: form.postal_address,
+          city: form.city,
+          county: form.county,
+          country: form.country,
+        },
+      })
+      setSaved(true)
+      router.refresh()
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not save tenant details.")
+    } finally {
+      setSaving(false)
     }
-    const { error: saveError } = await supabase.from("tenants").update({
-      tenant_type: form.tenant_type,
-      first_name: form.first_name.trim() || null,
-      middle_name: form.middle_name.trim() || null,
-      last_name: form.last_name.trim() || null,
-      legal_name: form.legal_name.trim() || null,
-      preferred_name: form.preferred_name.trim() || null,
-      full_name: fullName,
-      email: form.email.trim() || null,
-      phone: form.phone.trim() || null,
-      preferred_contact_method: form.preferred_contact_method || null,
-      preferred_language: form.preferred_language.trim() || null,
-      date_of_birth: form.date_of_birth || null,
-      nationality: form.nationality.trim() || null,
-      emergency_contact_name: form.emergency_contact_name.trim() || null,
-      emergency_contact_phone: form.emergency_contact_phone.trim() || null,
-      emergency_contact_email: form.emergency_contact_email.trim() || null,
-      postal_address: form.postal_address.trim() || null,
-      city: form.city.trim() || null,
-      county: form.county.trim() || null,
-      country: form.country.trim() || null,
-      updated_at: new Date().toISOString(),
-    }).eq("id", params.id)
-    if (saveError) setError(saveError.message)
-    else setSaved(true)
-    setSaving(false)
-    router.refresh()
   }
-
   if (loading) return <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading personal details…</p>
 
   return <div className="space-y-5">
