@@ -188,3 +188,6 @@ These are existing project-wide findings, not proof that migrations 63–72 have
 - Reservation and household concurrency tests.
 
 A successful GitHub CI build is not a substitute for these database checks. No live migration is approved or applied by this document.
+
+
+The application schema also includes `application_reference_tokens`, a service-role-only table for hashed, expiring, revocable, single-use reference-response tokens. It is not readable by authenticated or anonymous roles.

@@ -71,40 +71,83 @@ create table if not exists public.application_references (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   applicant_id uuid not null references public.application_applicants(id) on delete cascade,
-  relationship text not null,
-  contact_payload_ciphertext text not null,
-  consent_status text not null default 'pending'
-    check (consent_status in ('pending','granted','declined','withdrawn')),
+  relationship text not null check (length(btrim(relationship)) between 1 and 80),
+  contact_payload_ciphertext text not null
+    check (contact_payload_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
+  applicant_consent_version text not null
+    check (length(btrim(applicant_consent_version)) between 1 and 80),
+  applicant_consented_at timestamptz not null,
+  referee_consent_status text not null default 'pending'
+    check (referee_consent_status in ('pending','granted','declined','withdrawn')),
+  referee_consent_version text,
+  referee_consented_at timestamptz,
   status text not null default 'not_requested'
     check (status in ('not_requested','requested','received','unable_to_contact','declined')),
-  response_payload_ciphertext text,
+  response_payload_ciphertext text
+    check (response_payload_ciphertext is null or response_payload_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
+  requested_by uuid references auth.users(id) on delete set null,
   requested_at timestamptz,
   responded_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (referee_consent_status = 'pending' or
+    (referee_consent_version is not null and referee_consented_at is not null)),
+  check (status <> 'requested' or (requested_by is not null and requested_at is not null)),
+  check (status <> 'received' or
+    (referee_consent_status = 'granted' and response_payload_ciphertext is not null and responded_at is not null)),
+  check (status <> 'declined' or
+    (referee_consent_status = 'declined' and responded_at is not null))
 );
 create index if not exists application_references_application_idx
   on public.application_references(application_id, status);
+
+-- Bearer tokens for reference responses are hashed and never readable by
+-- authenticated clients. A reference can have only one live, unused token.
+create table if not exists public.application_reference_tokens (
+  id uuid primary key default gen_random_uuid(),
+  reference_id uuid not null references public.application_references(id) on delete cascade,
+  token_hash text not null unique check (token_hash ~ '^[a-f0-9]{64}$'),
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  used_at timestamptz,
+  attempt_count integer not null default 0 check (attempt_count between 0 and 5),
+  last_attempt_at timestamptz,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (expires_at > created_at)
+);
+create unique index if not exists application_reference_tokens_one_live_idx
+  on public.application_reference_tokens(reference_id)
+  where revoked_at is null and used_at is null;
+create index if not exists application_reference_tokens_expiry_idx
+  on public.application_reference_tokens(expires_at);
 
 create table if not exists public.application_screenings (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   applicant_id uuid not null references public.application_applicants(id) on delete cascade,
-  screening_type text not null,
+  screening_type text not null check (length(btrim(screening_type)) between 1 and 80),
   method text not null default 'manual'
     check (method in ('manual','provider','document_review')),
   status text not null default 'pending'
     check (status in ('pending','in_progress','completed','unable_to_complete','cancelled')),
   result_classification text
     check (result_classification is null or result_classification in ('clear','review','not_clear','inconclusive')),
-  result_payload_ciphertext text,
+  result_payload_ciphertext text
+    check (result_payload_ciphertext is null or result_payload_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
+  reviewer_note_ciphertext text
+    check (reviewer_note_ciphertext is null or reviewer_note_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
+  consent_version text not null check (length(btrim(consent_version)) between 1 and 80),
+  consented_at timestamptz not null,
   consent_reference text,
   requested_by uuid references auth.users(id) on delete set null,
   requested_at timestamptz,
   completed_by uuid references auth.users(id) on delete set null,
   completed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (status <> 'completed' or
+    (result_classification is not null and completed_by is not null and completed_at is not null))
 );
 create index if not exists application_screenings_application_idx
   on public.application_screenings(application_id, status);
@@ -116,9 +159,19 @@ create table if not exists public.application_documents (
   storage_bucket text not null default 'application-documents'
     check (storage_bucket = 'application-documents'),
   storage_object_path text not null,
-  category text not null,
-  original_filename text not null,
-  mime_type text not null,
+  category text not null check (category in (
+    'identity','proof_of_address','proof_of_income','employment',
+    'rental_history','company_registration','other'
+  )),
+  original_filename_ciphertext text not null
+    check (original_filename_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
+  mime_type text not null check (mime_type in (
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/jpeg','image/png','image/webp'
+  )),
+  sha256_digest text not null check (sha256_digest ~ '^[a-f0-9]{64}$'),
   file_size_bytes bigint not null check (file_size_bytes > 0 and file_size_bytes <= 10485760),
   review_status text not null default 'pending'
     check (review_status in ('pending','accepted','rejected','expired')),
@@ -127,9 +180,11 @@ create table if not exists public.application_documents (
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
   expires_at date,
-  reviewer_note_ciphertext text,
+  reviewer_note_ciphertext text
+    check (reviewer_note_ciphertext is null or reviewer_note_ciphertext ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'),
   unique (storage_bucket, storage_object_path),
-  check (storage_object_path like application_id::text || '/%')
+  check (storage_object_path = application_id::text || '/' || id::text),
+  check (review_status not in ('accepted','rejected') or (reviewed_by is not null and reviewed_at is not null))
 );
 create index if not exists application_documents_application_idx
   on public.application_documents(application_id, review_status);
@@ -184,7 +239,7 @@ create table if not exists public.application_access_grants (
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   member_id uuid not null references public.team_members(id) on delete cascade,
   permissions text[] not null default '{}'
-    check (permissions <@ array['view_private_data','review_screening','view_financial_terms','manage_offers','make_decisions','convert']::text[]),
+    check (permissions <@ array['view_private_data','review_screening','view_financial_terms','manage_references','manage_documents','manage_offers','make_decisions','convert']::text[]),
   granted_by uuid not null references auth.users(id) on delete restrict,
   granted_at timestamptz not null default now(),
   revoked_at timestamptz,
@@ -785,6 +840,8 @@ as $function$
       'view_private_data',
       'review_screening',
       'view_financial_terms',
+      'manage_references',
+      'manage_documents',
       'manage_offers',
       'make_decisions',
       'convert'
@@ -1126,6 +1183,7 @@ grant execute on function public.add_rental_application_applicant(uuid, text, te
 alter table public.rental_applications enable row level security;
 alter table public.application_applicants enable row level security;
 alter table public.application_references enable row level security;
+alter table public.application_reference_tokens enable row level security;
 alter table public.application_screenings enable row level security;
 alter table public.application_documents enable row level security;
 alter table public.application_offers enable row level security;
@@ -1195,8 +1253,10 @@ create policy application_documents_object_read on storage.objects
 -- validates file signatures and permissions before service-role storage writes.
 
 
-revoke all on public.application_intake_tokens from anon, authenticated;
+revoke all on public.application_intake_tokens from public, anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
+revoke all on public.application_reference_tokens from public, anon, authenticated;
+grant all on public.application_reference_tokens to service_role;
 
 -- Authenticated clients receive read-only access to tables. Writes flow through
 -- narrowly scoped SECURITY DEFINER commands after explicit Bower authorization.

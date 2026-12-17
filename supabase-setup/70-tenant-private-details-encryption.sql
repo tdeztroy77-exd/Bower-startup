@@ -83,6 +83,8 @@ alter table public.tenant_contacts enable row level security;
 -- The plaintext lookup index from migration 64 no longer supports queries once
 -- contact_value is encrypted. Contact lookup is intentionally not exposed.
 drop index if exists public.tenant_contacts_value_lookup_idx;
+-- No blind-index lookup strategy is currently enabled for tenant identifiers.
+drop index if exists public.tenant_identifiers_blind_idx;
 alter table public.tenant_emergency_contacts enable row level security;
 
 revoke all on table public.tenant_contacts from public, anon, authenticated;

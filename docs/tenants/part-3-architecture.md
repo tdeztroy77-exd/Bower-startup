@@ -265,3 +265,12 @@ G. Acceptance: role matrix, cross-workspace denial, concurrency, expiry, duplica
 ## Document upload security boundary
 
 The application document bucket is private and capped at 10 MB with a narrow MIME allowlist. Direct authenticated uploads are intentionally disabled: the document-upload API must verify the caller's current `view_private_data` permission, validate file signatures rather than trusting the supplied MIME type, generate an opaque application-scoped object path, and write through the service role. A current-actor permission-check RPC is available to the Node route. Downloads remain permission-checked and should be short-lived.
+
+
+## References, screening and supporting documents
+
+Reference requests distinguish the applicant's consent to contact a referee from the referee's own consent to provide a response. Contact and response payloads are encrypted. Response links use high-entropy bearer tokens whose SHA-256 hashes are held in a service-role-only table, with expiry, revocation, one-use state and bounded attempt counters.
+
+Screening records require a recorded consent version and timestamp. Screening results and reviewer notes are encrypted; only users with the screening permission can read them. The schema supports manual, provider and document-review methods without assuming a third-party screening provider is configured.
+
+Application documents use an opaque object path of `application_id/document_id`, encrypted original filenames, SHA-256 digests, a strict MIME/category allowlist and the existing 10 MB private bucket limit. Direct authenticated uploads remain disabled; the Node route must validate file signatures and permission before writing with the service role.

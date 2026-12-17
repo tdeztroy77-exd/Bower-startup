@@ -110,7 +110,7 @@ Read-only verification on 2026-12-18 confirmed that the numbered scripts below a
 | 71 | Verified backfill preflight and legacy private-column retirement | Not applied |
 | 72 | Rental applications, applicants, references, screening, documents, offers, reservations and pending tenancies | Not applied |
 
-The 19 planned public tables are: `tenant_contacts`, `tenant_addresses`, `tenant_identifiers`, `tenant_emergency_contacts`, `tenant_households`, `household_members`, `tenant_private_details`, `rental_applications`, `application_applicants`, `application_references`, `application_screenings`, `application_documents`, `application_offers`, `application_events`, `application_access_grants`, `application_intake_tokens`, `unit_reservations`, `tenancies` and `tenancy_occupants`.
+The 20 planned public tables are: `tenant_contacts`, `tenant_addresses`, `tenant_identifiers`, `tenant_emergency_contacts`, `tenant_households`, `household_members`, `tenant_private_details`, `rental_applications`, `application_applicants`, `application_references`, `application_reference_tokens`, `application_screenings`, `application_documents`, `application_offers`, `application_events`, `application_access_grants`, `application_intake_tokens`, `unit_reservations`, `tenancies` and `tenancy_occupants`.
 
 The live project currently has 20 tenant rows. Legacy emergency-contact names and phone numbers are populated on all 20 inspected rows; no actual personal values are included here. Migration 65 copies these values before migration 70 encrypts the new contact records and migration 71 retires the old columns. Migration 71 now refuses to drop legacy columns unless the encrypted replacements and ciphertext envelopes pass its database-side preflight.
 

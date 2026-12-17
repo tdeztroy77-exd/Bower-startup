@@ -195,3 +195,28 @@ test("document upload is server-validated and permission checks are callable for
   assert.ok(migration.includes("private.has_application_permission(p_application_id, p_permission)"))
   assert.ok(migration.includes("grant execute on function public.application_has_permission(uuid, text) to authenticated"))
 })
+
+test("reference requests require applicant consent and use service-only hashed response tokens", () => {
+  assert.ok(migration.includes("applicant_consent_version text not null"))
+  assert.ok(migration.includes("referee_consent_status text not null"))
+  assert.ok(migration.includes("create table if not exists public.application_reference_tokens"))
+  assert.ok(migration.includes("token_hash text not null unique check (token_hash ~ '^[a-f0-9]{64}$')"))
+  assert.ok(migration.includes("revoke all on public.application_reference_tokens from public, anon, authenticated"))
+  assert.ok(migration.includes("grant all on public.application_reference_tokens to service_role"))
+  assert.ok(migration.includes("manage_references"))
+})
+
+test("screening records require consent and encrypt results and reviewer notes", () => {
+  assert.ok(migration.includes("consent_version text not null"))
+  assert.ok(migration.includes("consented_at timestamptz not null"))
+  assert.ok(migration.includes("reviewer_note_ciphertext text"))
+  assert.ok(migration.includes("result_payload_ciphertext text"))
+})
+
+test("application documents encrypt original filenames and enforce digest, MIME and opaque path", () => {
+  assert.ok(migration.includes("original_filename_ciphertext text not null"))
+  assert.ok(migration.includes("sha256_digest text not null check (sha256_digest ~ '^[a-f0-9]{64}$')"))
+  assert.ok(migration.includes("storage_object_path = application_id::text || '/' || id::text"))
+  assert.ok(migration.includes("'application/vnd.openxmlformats-officedocument.wordprocessingml.document'"))
+  assert.ok(migration.includes("manage_documents"))
+})
