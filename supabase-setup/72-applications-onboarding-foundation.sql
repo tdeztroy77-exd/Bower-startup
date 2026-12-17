@@ -464,7 +464,7 @@ end;
 $function$;
 drop trigger if exists application_applicants_identity_link_guard on public.application_applicants;
 create trigger application_applicants_identity_link_guard
-before update on public.application_applicants
+before insert or update on public.application_applicants
 for each row execute function private.guard_application_tenant_identity_link();
 
 -- Application-level access helpers. They supplement, rather than replace,
