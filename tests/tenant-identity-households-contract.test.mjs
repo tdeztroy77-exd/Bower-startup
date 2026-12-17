@@ -38,7 +38,7 @@ test("workspace hardening separates company read access from admin writes", () =
   assert.match(hardening, /is_company_admin\(company_id, auth\.uid\(\)\)/)
   assert.match(hardening, /workspace_insert/)
   assert.match(hardening, /workspace_update/)
-  assert.match(integrity, /cannot be reassigned/)
+  assert.match(hardening, /cannot be reassigned/)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
