@@ -31,10 +31,10 @@ export function HomeFaq({ items }: { items: FaqItem[] }) {
             value={`faq-${index}`}
             className="border-b border-border/70"
           >
-            <AccordionTrigger className="gap-5 py-5 text-left text-[14px] font-medium leading-6 text-foreground no-underline hover:no-underline sm:text-[15px] [&>svg]:hidden">
+            <AccordionTrigger className="group gap-5 py-5 text-left text-[14px] font-medium leading-6 text-foreground no-underline hover:no-underline sm:text-[15px] [&>svg]:hidden">
               <span>{item.q}</span>
               <span className="grid size-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition-all duration-200 group-data-[state=open]:border-primary/30 group-data-[state=open]:bg-secondary group-data-[state=open]:text-primary">
-                <Plus className="size-4 transition-transform duration-200" />
+                <Plus className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-45" />
               </span>
             </AccordionTrigger>
             <AccordionContent className="pb-5 pr-12 text-[13px] leading-7 text-muted-foreground sm:text-[14px]">
