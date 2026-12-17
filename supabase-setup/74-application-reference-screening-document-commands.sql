@@ -23,7 +23,8 @@ begin
   if v_actor is null then
     raise exception 'bower_actor_required' using errcode = '42501';
   end if;
-  if p_relationship is null or length(btrim(p_relationship)) not between 1 and 80
+  if p_application_id is null or p_applicant_id is null
+     or p_relationship is null or length(btrim(p_relationship)) not between 1 and 80
      or p_contact_payload_ciphertext is null
      or length(p_contact_payload_ciphertext) not between 24 and 30000
      or p_contact_payload_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
@@ -234,8 +235,9 @@ begin
   if v_actor is null then
     raise exception 'bower_actor_required' using errcode = '42501';
   end if;
-  if p_screening_type is null or length(btrim(p_screening_type)) not between 1 and 80
-     or p_method not in ('manual','provider','document_review')
+  if p_application_id is null or p_applicant_id is null
+     or p_screening_type is null or length(btrim(p_screening_type)) not between 1 and 80
+     or p_method is null or p_method not in ('manual','provider','document_review')
      or p_consent_version is null or p_consent_version !~ '^[A-Za-z0-9._-]{1,80}$'
      or p_consented_at is null or p_consented_at > now() then
     raise exception 'application_screening_input_invalid' using errcode = '22023';
@@ -307,8 +309,8 @@ begin
   if v_actor is null then
     raise exception 'bower_actor_required' using errcode = '42501';
   end if;
-  if p_status not in ('completed','unable_to_complete','cancelled')
-     or (p_status = 'completed' and p_result_classification not in ('clear','review','not_clear','inconclusive'))
+  if p_status is null or p_status not in ('completed','unable_to_complete','cancelled')
+     or (p_status = 'completed' and (p_result_classification is null or p_result_classification not in ('clear','review','not_clear','inconclusive')))
      or (p_result_classification is not null and p_result_classification not in ('clear','review','not_clear','inconclusive'))
      or (p_result_payload_ciphertext is not null and (
        length(p_result_payload_ciphertext) not between 24 and 30000
@@ -384,17 +386,17 @@ begin
   if v_actor is null then
     raise exception 'bower_actor_required' using errcode = '42501';
   end if;
-  if p_document_id is null or p_category not in (
+  if p_document_id is null or p_application_id is null or p_category is null or p_category not in (
        'identity','proof_of_address','proof_of_income','employment',
        'rental_history','company_registration','other'
      )
-     or p_storage_object_path <> p_application_id::text || '/' || p_document_id::text
+     or p_storage_object_path is null or p_storage_object_path <> p_application_id::text || '/' || p_document_id::text
      or p_original_filename_ciphertext is null
      or length(p_original_filename_ciphertext) not between 24 and 2000
      or p_original_filename_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
-     or p_mime_type not in ('application/pdf','image/jpeg','image/png','image/webp')
-     or p_sha256_digest !~ '^[a-f0-9]{64}$'
-     or p_file_size_bytes not between 1 and 10485760 then
+     or p_mime_type is null or p_mime_type not in ('application/pdf','image/jpeg','image/png','image/webp')
+     or p_sha256_digest is null or p_sha256_digest !~ '^[a-f0-9]{64}$'
+     or p_file_size_bytes is null or p_file_size_bytes not between 1 and 10485760 then
     raise exception 'application_document_input_invalid' using errcode = '22023';
   end if;
   if not private.has_application_permission(p_application_id, 'manage_documents') then
@@ -462,7 +464,7 @@ begin
   if v_actor is null then
     raise exception 'bower_actor_required' using errcode = '42501';
   end if;
-  if p_review_status not in ('accepted','rejected')
+  if p_review_status is null or p_review_status not in ('accepted','rejected')
      or (p_reviewer_note_ciphertext is not null and (
        length(p_reviewer_note_ciphertext) not between 24 and 10000
        or p_reviewer_note_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
