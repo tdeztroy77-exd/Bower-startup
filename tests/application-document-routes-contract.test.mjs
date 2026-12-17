@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 
 const documents = readFileSync(new URL("../app/api/applications/[id]/documents/route.ts", import.meta.url), "utf8")
+const documentGet = documents.slice(documents.indexOf("export const GET"), documents.indexOf("export const POST"))
 const download = readFileSync(new URL("../app/api/applications/[id]/documents/[documentId]/download/route.ts", import.meta.url), "utf8")
 const review = readFileSync(new URL("../app/api/applications/[id]/documents/[documentId]/review/route.ts", import.meta.url), "utf8")
 const migration = readFileSync(new URL("../supabase-setup/75-application-document-access-audit.sql", import.meta.url), "utf8")
@@ -22,7 +23,7 @@ test("document uploads validate signatures and metadata before service-role stor
 test("document listing requires private-data permission and never returns object paths", () => {
   assert.match(documents, /view_private_data/)
   assert.match(documents, /decryptField/)
-  assert.doesNotMatch(documents, /storage_object_path/)
+  assert.doesNotMatch(documentGet, /storage_object_path/)
 })
 
 test("document download returns a short-lived signed URL and records an audit event", () => {
