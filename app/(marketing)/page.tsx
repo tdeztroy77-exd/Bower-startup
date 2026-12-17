@@ -16,8 +16,6 @@ import Link from "next/link"
 import { PLANS, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
 import {
   BigStatement,
-  ClosingLight,
-  FaqSplit,
   FeatureRow,
   GhostButton,
   GlassButton,
@@ -30,6 +28,7 @@ import {
   ValueColumns,
 } from "@/components/marketing/letter"
 import { ProofPanel } from "@/components/marketing/proof-panel"
+import { HomeFaq } from "@/components/marketing/home-faq"
 import { RevealObserver } from "@/components/marketing/reveal-observer"
 import {
   DashboardPreview,
@@ -50,32 +49,44 @@ import { CompanyPreview } from "@/components/marketing/company-preview"
 
 const faqs = [
   {
-    q: "I have been sold the “all-in-one platform” story before. What is different here?",
-    a: "Bower is built around one thing: the month closes. Every workflow exists because it moves rent, a tenancy or a service record forward. If a feature does not help you close the month, it is not in the product.",
+    q: "What is Bower?",
+    a: "Bower is a property operations workspace for independent landlords and property-management teams. It brings properties, units, owners, tenants, leases, payments, maintenance and reporting into one connected place.",
   },
   {
-    q: "Do you take a percentage of rent?",
-    a: "No. Bower is a flat monthly subscription. Standard Safaricom charges for M-Pesa transactions still apply on the paybill side, but we never take a cut of the rent itself.",
+    q: "Is Bower free for landlords?",
+    a: `You can start with ${TRIAL_DAYS} days of full access. After the trial, the available plan and its price are shown before you choose to continue. You are not charged a percentage of the rent you collect.`,
   },
   {
-    q: "Can tenants pay without installing anything?",
-    a: "Yes. Tenants pay your paybill the way they already do, or receive an M-Pesa prompt on their phone. There is nothing for them to install and nothing for them to learn.",
+    q: "How do I get alerts when rent is late or a lease is due?",
+    a: "Bower keeps important dates and outstanding work visible in your workspace, including rent follow-ups, lease renewals, maintenance and document expiries. Your team can see what needs attention and act on the relevant record.",
   },
   {
-    q: "What happens to a payment I cannot match automatically?",
-    a: "It sits in one review queue with the receipt, the amount and the payer. Match it once and the ledger, the tenant record and the report all agree.",
+    q: "Can tenants pay rent through M-Pesa?",
+    a: "Bower supports M-Pesa payment workflows such as Paybill reconciliation and STK prompts, helping connect incoming payments to the right tenancy and rent record.",
   },
   {
-    q: "Can I bring my existing portfolio in?",
-    a: "Yes. Properties, tenants and payments import from CSV. For larger portfolios we help with the import rather than sending you a template.",
+    q: "How do I move my property spreadsheet into Bower?",
+    a: "You can bring portfolio information in through supported CSV imports. For larger or more involved portfolios, our team can help plan the migration so property, unit and tenancy records are brought across carefully.",
   },
   {
-    q: "What happens after the trial?",
-    a: `You get ${TRIAL_DAYS} days of full access. If you continue, the plan is ${formatPrice(PLANS[0].price)} a month, whatever your portfolio size. If you do not, the workspace pauses — nothing is deleted without you asking.`,
+    q: "Is my property and tenant information secure?",
+    a: "Bower is designed with company-scoped access, database-level row security and short-lived document links. Team permissions help ensure people only access the workspace information they need for their role.",
   },
   {
-    q: "How do you keep my portfolio private?",
-    a: "Every query is scoped to your company, and row-level security in the database enforces the same rule independently. A document is opened through a short-lived signed link, never a permanent public URL.",
+    q: "Can I manage my properties while I am abroad?",
+    a: "Yes. Bower is accessed online, so landlords and property teams can review their portfolio and coordinate work wherever they are, provided they have an internet connection.",
+  },
+  {
+    q: "Can my accountant or team access my Bower workspace?",
+    a: "You can work with other authorised people in a company workspace. Access is managed through team membership and permissions, so you can involve colleagues or an accountant without sharing your personal login.",
+  },
+  {
+    q: "Does Bower provide financial or legal advice?",
+    a: "No. Bower helps organise property operations, payment records and reporting. It does not replace a qualified accountant, financial adviser or legal professional.",
+  },
+  {
+    q: "Can independent landlords and property-management companies both use Bower?",
+    a: "Yes. Bower is designed for individual property owners as well as management companies handling portfolios for multiple owners, with workspace and access arrangements suited to each setup.",
   },
 ]
 
@@ -511,30 +522,11 @@ export default function MarketingHome() {
       </div>
 
       <div className="bower-reveal">
-      {/* ── FAQ ───────────────────────────────────────────────────────── */}
-      <section className="relative">
-        <FaqSplit
-          eyebrow="Questions"
-          title="Property software questions, answered."
-          intro="Common questions asked about Bower, answered plainly."
-          items={faqs}
-        />
-      </section>
-
-      </div>
-
-      <div className="bower-reveal">
-      {/* ── CLOSING ───────────────────────────────────────────────────── */}
-      <section className="relative">
-        <ClosingLight
-          eyebrow="Learn more"
-          title="Run the month from one calm place."
-          body="Security and privacy are top of mind for you, so they are top of mind for us. Every company is scoped independently, every document link is signed and short-lived, and your data is never used to train anything."
-          cta={{ label: "Request a demo", href: "/contact" }}
-          secondary={{ label: "Read the security page", href: "/security" }}
-          visual={<DashboardPreview />}
-        />
-      </section>
+        <section id="faq" className="relative">
+          <div className="container-x py-20 lg:py-28">
+            <HomeFaq items={faqs} />
+          </div>
+        </section>
       </div>
     </>
   )
