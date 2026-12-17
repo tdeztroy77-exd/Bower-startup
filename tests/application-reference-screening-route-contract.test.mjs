@@ -22,6 +22,7 @@ test("reference request requires applicant consent, permission and encrypted con
 test("reference reads decrypt only for authorized private-data readers and never return token hashes", () => {
   assert.match(references, /view_private_data/)
   assert.match(references, /decryptField/)
+  assert.match(references, /!row\.applicant_consent_withdrawn_at/)
   assert.doesNotMatch(references, /token_hash/)
 })
 
@@ -46,6 +47,7 @@ test("screening results and reviewer notes are encrypted before the SQL command"
   assert.match(screeningDetail, /application_screenings\.result_payload_ciphertext/)
   assert.match(screeningDetail, /application_screenings\.reviewer_note_ciphertext/)
   assert.match(screeningDetail, /complete_application_screening/)
+  assert.match(screeningDetail, /eq\("application_id", params\.id\)/)
 })
 
 test("reference, screening and document commands are scoped and do not grant anonymous table writes", () => {
