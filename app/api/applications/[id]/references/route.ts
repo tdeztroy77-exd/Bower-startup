@@ -11,7 +11,7 @@ const CONSENT_VERSION_PATTERN = /^[A-Za-z0-9._-]{1,80}$/
 const CONTACT_FIELDS = new Set(["full_name", "email", "phone", "organisation", "position"])
 const TOP_LEVEL_FIELDS = new Set([
   "applicant_id", "relationship", "contact",
-  "applicant_contact_consent", "applicant_consent_version",
+  "applicant_contact_consent", "applicant_consent_version", "applicant_consented_at",
 ])
 const APP_URL = "https://v0-bower-startup.vercel.app"
 
@@ -105,6 +105,9 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (typeof body.applicant_consent_version !== "string" || !CONSENT_VERSION_PATTERN.test(body.applicant_consent_version)) {
     return errorResponse("A valid applicant_consent_version is required", 400)
   }
+  if (typeof body.applicant_consented_at !== "string" || !Number.isFinite(Date.parse(body.applicant_consented_at)) || Date.parse(body.applicant_consented_at) > Date.now()) {
+    return errorResponse("A valid past applicant consent timestamp is required", 400)
+  }
   if (!body.contact || typeof body.contact !== "object" || Array.isArray(body.contact)) {
     return errorResponse("Reference contact details are required", 400)
   }
@@ -153,6 +156,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
     p_relationship: body.relationship.trim(),
     p_contact_payload_ciphertext: contactCiphertext,
     p_applicant_consent_version: body.applicant_consent_version,
+    p_applicant_consented_at: new Date(body.applicant_consented_at).toISOString(),
     p_response_token_hash: tokenHash,
     p_token_expires_at: expiresAt,
   })
