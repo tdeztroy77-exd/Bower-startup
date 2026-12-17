@@ -40,6 +40,7 @@ jobs:
       - run: pnpm test:tenant-identity-households
       - run: pnpm test:tenant-private-data-security
       - run: pnpm test:application-lifecycle
+      - run: pnpm test:application-schema-contract
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |
           ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib
