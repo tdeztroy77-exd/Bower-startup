@@ -15,6 +15,25 @@ const TOP_LEVEL_FIELDS = new Set([
 ])
 const TERM_FIELDS = new Set(["summary", "special_conditions", "payment_instructions", "additional_terms"])
 
+type OfferRow = {
+  id: string
+  version: number
+  status: string
+  rent_amount: number
+  deposit_amount: number
+  other_fees: Array<{ label: string; amount: number }>
+  currency: string
+  lease_start_date: string
+  lease_end_date: string | null
+  terms_ciphertext: string | null
+  issued_at: string | null
+  expires_at: string | null
+  accepted_at: string | null
+  declined_at: string | null
+  supersedes_offer_id: string | null
+  created_at: string
+}
+
 function isRealDate(value: string) {
   if (!DATE_PATTERN.test(value)) return false
   const date = new Date(`${value}T00:00:00.000Z`)
@@ -86,7 +105,7 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
   if (error) return dbError("applications/offers", error, 503)
 
   try {
-    const offers = (data ?? []).map((offer) => ({
+    const offers = (data ?? []).map((offer: OfferRow) => ({
       ...offer,
       terms: offer.terms_ciphertext
         ? JSON.parse(decryptField(offer.terms_ciphertext, { context: "application_offers.terms_ciphertext" }))
