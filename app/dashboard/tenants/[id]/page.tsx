@@ -1,30 +1,65 @@
 "use client"
 
 import type { ReactNode } from "react"
+import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { AlertTriangle, Calendar, Loader2, Pencil, Users } from "lucide-react"
+import { AlertTriangle, Calendar, FileText, Pencil, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
-import { DeleteButton } from "@/components/delete-button"
 import { MpesaPayButton } from "@/components/mpesa-pay-button"
-import { TenantDocuments } from "@/components/tenant-documents"
-import { TenantPortalCard } from "@/components/tenant-portal-card"
-import { TenantSmsCard } from "@/components/tenant-sms-card"
-import { TenantSignatures } from "@/components/tenant-signatures"
 import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+// Secondary tools are split from the first paint. They have no skeleton or
+// blurred placeholder: the page remains crisp and these sections appear when
+// their own code is ready.
+const TenantDocuments = dynamic(
+  () => import("@/components/tenant-documents").then((module) => module.TenantDocuments),
+  { loading: () => null },
+)
+const TenantPortalCard = dynamic(
+  () => import("@/components/tenant-portal-card").then((module) => module.TenantPortalCard),
+  { loading: () => null },
+)
+const TenantSmsCard = dynamic(
+  () => import("@/components/tenant-sms-card").then((module) => module.TenantSmsCard),
+  { loading: () => null },
+)
+const TenantSignatures = dynamic(
+  () => import("@/components/tenant-signatures").then((module) => module.TenantSignatures),
+  { loading: () => null },
+)
+
+function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-6 py-2.5">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-right text-[13.5px] font-medium text-foreground">{children}</dd>
+    <div className="grid grid-cols-[minmax(110px,0.7fr)_minmax(0,1.3fr)] gap-4 border-b border-border/50 py-3 last:border-0 sm:grid-cols-[180px_minmax(0,1fr)]">
+      <dt className="text-[12px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right text-[13px] font-medium text-foreground sm:text-left">{children}</dd>
     </div>
+  )
+}
+
+function Section({ title, description, children, action }: {
+  title: string
+  description?: string
+  children: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <section className="min-w-0 border-t border-border/70 pt-4">
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-[-0.01em]">{title}</h2>
+          {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -36,7 +71,7 @@ export default function TenantPage() {
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    if (!params?.id) return
+    let active = true
     const fetchData = async () => {
       try {
         const supabase = createClient()
@@ -45,7 +80,8 @@ export default function TenantPage() {
             .from("tenants")
             .select(`
               *,
-              properties (id, name, address, rent_amount, monthly_rent)
+              properties (id, name, address, rent_amount, monthly_rent),
+              property_units (unit_code, name)
             `)
             .eq("id", params.id)
             .maybeSingle(),
@@ -57,227 +93,175 @@ export default function TenantPage() {
             .limit(5),
         ])
         if (tenantRes.error) throw tenantRes.error
+        if (!active) return
         if (!tenantRes.data) setNotFound(true)
         else setTenant(tenantRes.data)
         setRecentPayments(paymentsRes.data || [])
       } catch (error) {
         console.error("[bower] fetch tenant error", error)
-        setNotFound(true)
+        if (active) setNotFound(true)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    fetchData()
+    if (params?.id) void fetchData()
+    return () => { active = false }
   }, [params?.id])
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
-        Loading tenant
+      <div role="status" aria-live="polite" aria-busy="true" className="py-8 text-sm text-muted-foreground">
+        Loading tenant workspace…
       </div>
     )
   }
+
   if (notFound || !tenant) {
     return (
-      <Panel bodyClassName="p-0">
-        <EmptyBlock
-          icon={Users}
-          title="Tenant not found"
-          description="It may have been removed, or the link is out of date."
-          actionHref="/dashboard/tenants"
-          actionLabel="Back to tenants"
-        />
-      </Panel>
+      <EmptyBlock
+        icon={Users}
+        title="Tenant not found"
+        description="It may have been removed, or the link is out of date."
+        actionHref="/dashboard/tenants"
+        actionLabel="Back to tenants"
+      />
     )
   }
 
-  const isLeaseExpiringSoon = () => {
-    if (!tenant.lease_end_date) return false
-    const endDate = new Date(tenant.lease_end_date)
-    const today = new Date()
-    const daysUntilExpiry = Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-    return daysUntilExpiry <= 30 && daysUntilExpiry > 0
-  }
-
+  const endDate = tenant.lease_end_date ? new Date(tenant.lease_end_date) : null
+  const daysUntilExpiry = endDate
+    ? Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+    : null
+  const leaseExpiringSoon = daysUntilExpiry !== null && daysUntilExpiry <= 30 && daysUntilExpiry > 0
+  const lastPaid = recentPayments.find((payment) => payment.paid_date)
   const rent = tenant.monthly_rent
+  const propertyName = tenant.properties?.name || "Not assigned"
+  const unitName = tenant.property_units?.unit_code || tenant.property_units?.name
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Tenant"
-        title={tenantName(tenant)}
-        description={tenant.properties?.name}
+        description={tenant.properties?.name ? `${tenant.properties.name}${unitName ? ` · Unit ${unitName}` : ""}` : "Tenant workspace"}
         actions={
           <>
-            <StatusPill tone={statusTone(tenant.status)} dot>
-              {tenant.status || "unknown"}
-            </StatusPill>
-            {isLeaseExpiringSoon() ? (
-              <StatusPill tone="danger">
-                <AlertTriangle className="size-3" />
-                Lease expiring soon
-              </StatusPill>
-            ) : null}
-            <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
-              <Link href={`/dashboard/tenants/${tenant.id}/edit`}>
-                <Pencil /> Edit
-              </Link>
+            <StatusPill tone={statusTone(tenant.status)} dot>{tenant.status || "unknown"}</StatusPill>
+            {leaseExpiringSoon ? <StatusPill tone="danger"><AlertTriangle className="size-3" />Lease ends in {daysUntilExpiry} days</StatusPill> : null}
+            <Button asChild size="sm" variant="outline" className="rounded-lg">
+              <Link href={`/dashboard/tenants/${tenant.id}/personal`}><Pencil className="mr-1.5 size-3.5" />Edit details</Link>
             </Button>
             <MpesaPayButton
               tenantId={tenant.id}
               defaultAmount={Number(tenant.monthly_rent || 0)}
               defaultPhone={tenant.phone || undefined}
             />
-            <DeleteButton
-              endpoint={`/api/tenants/${tenant.id}`}
-              resource="tenant"
-              redirectTo="/dashboard/tenants"
-              className="rounded-lg bg-card text-destructive hover:text-destructive"
-            />
           </>
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Contact information">
-          <dl className="divide-y divide-border/60">
-            <Field label="Full name">{tenantName(tenant)}</Field>
-            {tenant.email ? (
-              <Field label="Email">
-                <a href={`mailto:${tenant.email}`} className="text-primary hover:underline break-all">
-                  {tenant.email}
-                </a>
-              </Field>
-            ) : null}
-            {tenant.phone ? (
-              <Field label="Phone">
-                <a href={`tel:${tenant.phone}`} className="text-primary hover:underline">
-                  {tenant.phone}
-                </a>
-              </Field>
-            ) : null}
-            {tenant.national_id ? <Field label="National ID">{tenant.national_id}</Field> : null}
-            {tenant.emergency_contact_name ? (
-              <Field label="Emergency contact">{tenant.emergency_contact_name}</Field>
-            ) : null}
-            {tenant.emergency_contact_phone ? (
-              <Field label="Emergency phone">
-                <a href={`tel:${tenant.emergency_contact_phone}`} className="text-primary hover:underline">
-                  {tenant.emergency_contact_phone}
-                </a>
-              </Field>
-            ) : null}
-          </dl>
-        </Panel>
+      <section className="flex flex-col gap-2 border-b border-border/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+            {tenant.tenant_type === "organisation" ? "Organisation tenant" : "Individual tenant"}
+          </p>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.035em] text-foreground">{tenantName(tenant)}</h1>
+          <p className="mt-1 text-xs text-muted-foreground">Tenant reference · {String(tenant.id).slice(0, 8).toUpperCase()}</p>
+        </div>
+        <Link href={`/dashboard/tenants/${tenant.id}/household`} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+          <Users className="size-3.5" /> Household & occupants
+        </Link>
+      </section>
 
-        <Panel title="Lease information">
-          <dl className="divide-y divide-border/60">
-            {tenant.properties ? (
-              <Field label="Property">
-                <span className="block">{tenant.properties.name}</span>
-                <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{tenant.properties.address}</span>
-              </Field>
-            ) : null}
-            {tenant.lease_start_date ? (
-              <Field label="Lease start">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="size-3.5 text-muted-foreground" /> {formatDate(tenant.lease_start_date)}
-                </span>
-              </Field>
-            ) : null}
-            {tenant.lease_end_date ? (
-              <Field label="Lease end">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="size-3.5 text-muted-foreground" /> {formatDate(tenant.lease_end_date)}
-                </span>
-              </Field>
-            ) : null}
-            {rent != null && rent !== "" ? (
-              <Field label="Monthly rent">
-                <span className="tabular text-primary">{formatCurrency(rent)}</span>
-              </Field>
-            ) : null}
-            {tenant.deposit_amount ? (
-              <Field label="Deposit">
-                <span className="tabular">{formatCurrency(tenant.deposit_amount)}</span>
-              </Field>
-            ) : null}
-            <Field label="Tenant since">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="size-3.5 text-muted-foreground" /> {formatDate(tenant.created_at)}
-              </span>
-            </Field>
-          </dl>
-        </Panel>
-      </div>
+      <Section title="Current tenancy" description="The active rental arrangement linked to this tenant.">
+        <dl>
+          <DetailRow label="Property">{propertyName}</DetailRow>
+          <DetailRow label="Unit">{unitName ? `Unit ${unitName}` : "No separate unit assigned"}</DetailRow>
+          <DetailRow label="Lease period">
+            {tenant.lease_start_date ? formatDate(tenant.lease_start_date) : "Not set"}
+            {" – "}
+            {tenant.lease_end_date ? formatDate(tenant.lease_end_date) : "Open-ended"}
+          </DetailRow>
+          <DetailRow label="Monthly rent">{rent != null && rent !== "" ? <span className="tabular-nums">{formatCurrency(rent)}</span> : "Not set"}</DetailRow>
+          <DetailRow label="Deposit held">{tenant.deposit_amount ? <span className="tabular-nums">{formatCurrency(tenant.deposit_amount)}</span> : "Not recorded"}</DetailRow>
+          <DetailRow label="Tenant since">{formatDate(tenant.created_at)}</DetailRow>
+        </dl>
+      </Section>
 
-      <Panel
-        title="Recent rent payments"
-        description={
-          recentPayments.length > 0 ? `Last ${recentPayments.length} payment${recentPayments.length === 1 ? "" : "s"}` : "No payment history"
-        }
-        bodyClassName="p-0"
-      >
+      <Section title="Contact details" description="Primary communication details. Sensitive identity information stays in Personal details." action={
+        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}/personal`}>Manage contacts</Link></Button>
+      }>
+        <dl>
+          <DetailRow label="Email">{tenant.email ? <a href={`mailto:${tenant.email}`} className="text-primary hover:underline break-all">{tenant.email}</a> : "Not provided"}</DetailRow>
+          <DetailRow label="Phone">{tenant.phone ? <a href={`tel:${tenant.phone}`} className="text-primary hover:underline">{tenant.phone}</a> : "Not provided"}</DetailRow>
+          <DetailRow label="Identity type">{tenant.tenant_type === "organisation" ? "Organisation" : "Individual"}</DetailRow>
+        </dl>
+      </Section>
+
+      <Section title="Financial position" description="A concise view of the tenant's recorded rent activity.">
+        <dl>
+          <DetailRow label="Monthly rent">{rent != null && rent !== "" ? <span className="tabular-nums">{formatCurrency(rent)}</span> : "Not set"}</DetailRow>
+          <DetailRow label="Deposit held">{tenant.deposit_amount ? <span className="tabular-nums">{formatCurrency(tenant.deposit_amount)}</span> : "Not recorded"}</DetailRow>
+          <DetailRow label="Last payment">{lastPaid ? <span className="tabular-nums">{formatCurrency(lastPaid.amount)} · {formatDate(lastPaid.paid_date)}</span> : "No payment recorded"}</DetailRow>
+          <DetailRow label="Payment records">{recentPayments.length ? `Latest ${recentPayments.length} records shown below` : "No rent payments recorded"}</DetailRow>
+        </dl>
+      </Section>
+
+      <Section title="Recent rent payments" description="The latest rent records associated with this tenant." action={
+        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs"><Link href="/dashboard/finances">Open finances</Link></Button>
+      }>
         {recentPayments.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="pd-table">
-              <thead>
-                <tr>
-                  <th>Amount</th>
-                  <th>Due</th>
-                  <th>Status</th>
-                  <th className="text-right">Paid</th>
+          <div className="overflow-x-auto border-y border-border/60">
+            <table className="w-full min-w-[560px] text-left">
+              <thead><tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-3 py-2.5">Amount</th><th className="px-3 py-2.5">Due date</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5 text-right">Paid date</th>
+              </tr></thead>
+              <tbody>{recentPayments.map((payment) => (
+                <tr key={payment.id} className="border-t border-border/50">
+                  <td className="px-3 py-3 text-[13px] font-semibold tabular-nums">{formatCurrency(payment.amount)}</td>
+                  <td className="px-3 py-3 text-xs tabular-nums text-muted-foreground">{formatDate(payment.due_date)}</td>
+                  <td className="px-3 py-3"><StatusPill tone={statusTone(payment.status)} dot>{payment.status || "unknown"}</StatusPill></td>
+                  <td className="px-3 py-3 text-right text-xs tabular-nums text-muted-foreground">{payment.paid_date ? formatDate(payment.paid_date) : "—"}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {recentPayments.map((payment) => (
-                  <tr key={payment.id}>
-                    <td className="text-[13.5px] font-semibold tabular text-foreground">{formatCurrency(payment.amount)}</td>
-                    <td className="text-[13px] tabular text-muted-foreground">{formatDate(payment.due_date)}</td>
-                    <td>
-                      <StatusPill tone={statusTone(payment.status)} dot>
-                        {payment.status || "unknown"}
-                      </StatusPill>
-                    </td>
-                    <td className="text-right text-[13px] tabular text-muted-foreground">
-                      {payment.paid_date ? formatDate(payment.paid_date) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}</tbody>
             </table>
           </div>
         ) : (
-          <EmptyBlock
-            icon={Calendar}
-            title="No payment history"
-            description="Rent payments recorded against this tenant will appear here."
-            actionHref="/dashboard/finances"
-            actionLabel="Manage payments"
-          />
+          <div className="flex items-start gap-3 border-y border-border/60 py-5">
+            <Calendar className="mt-0.5 size-4 text-muted-foreground" />
+            <div><p className="text-sm font-medium">No payment history</p><p className="mt-1 text-xs text-muted-foreground">Rent payments recorded against this tenant will appear here.</p></div>
+          </div>
         )}
-      </Panel>
+      </Section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Tenant portal" description="Private link, no account needed">
-          <TenantPortalCard tenantId={tenant.id} />
-        </Panel>
-        <TenantDocuments tenant={tenant} payments={recentPayments} tenantId={tenant.id} />
-      </div>
+      <Section title="Documents & agreements" description="Files, tenant portal access and electronic signatures.">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="min-w-0 border-b border-border/50 pb-5 lg:border-b-0 lg:pb-0">
+            <h3 className="mb-3 text-xs font-semibold text-foreground">Tenant portal</h3>
+            <TenantPortalCard tenantId={tenant.id} />
+          </div>
+          <div className="min-w-0">
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold"><FileText className="size-3.5" /> Documents</div>
+            <TenantDocuments tenant={tenant} payments={recentPayments} tenantId={tenant.id} />
+          </div>
+        </div>
+      </Section>
 
-      <Panel title="SMS reminders" description="For tenants without an email address">
-        <TenantSmsCard tenantId={tenant.id} />
-      </Panel>
-
-      <Panel title="Signatures" description="Documents sent for electronic signature">
-        <TenantSignatures tenantId={tenant.id} />
-      </Panel>
+      <Section title="Communications" description="Reminders and signed-document activity.">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="min-w-0 border-b border-border/50 pb-5 lg:border-b-0 lg:pb-0">
+            <h3 className="mb-3 text-xs font-semibold">SMS reminders</h3>
+            <TenantSmsCard tenantId={tenant.id} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="mb-3 text-xs font-semibold">Electronic signatures</h3>
+            <TenantSignatures tenantId={tenant.id} />
+          </div>
+        </div>
+      </Section>
 
       {tenant.notes ? (
-        <Panel title="Notes">
-          <p className="whitespace-pre-wrap text-[13.5px] leading-6 text-muted-foreground">{tenant.notes}</p>
-        </Panel>
+        <Section title="Internal notes" description="Private notes visible to authorised workspace members.">
+          <p className="whitespace-pre-wrap border-y border-border/60 py-3 text-[13px] leading-6 text-muted-foreground">{tenant.notes}</p>
+        </Section>
       ) : null}
     </div>
   )
