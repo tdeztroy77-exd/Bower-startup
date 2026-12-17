@@ -57,6 +57,18 @@ test("tenant overview defers secondary tools without skeleton or blur placeholde
   assert.doesNotMatch(dashboardLayout, /backdrop-blur/)
 })
 
+test("tenant and household write controls follow company admin permissions", () => {
+  assert.match(household, /rpc\("is_company_admin"/)
+  assert.match(household, /canManage && member\.occupancy_status/)
+  assert.match(personal, /rpc\("is_company_admin"/)
+  assert.match(personal, /fieldset disabled=\{!canManage\}/)
+})
+
+test("moving a household member out preserves the original approval audit", () => {
+  assert.match(household, /approved_by: status === "approved" \? user\.id : member\.approved_by/)
+  assert.match(household, /approved_at: status === "approved" \? \(member\.approved_at \|\| now\) : member\.approved_at/)
+})
+
 test("household editor stays within its existing workspace", () => {
   assert.match(household, /tenant\.company_id === householdResult\.data\?\.company_id/)
   assert.match(household, /property\.company_id === household\.company_id/)
