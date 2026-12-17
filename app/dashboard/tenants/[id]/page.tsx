@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 import dynamic from "next/dynamic"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { AlertTriangle, Calendar, FileText, Pencil, Users } from "lucide-react"
@@ -61,6 +61,30 @@ function Section({ title, description, children, action }: {
       {children}
     </section>
   )
+}
+
+function LazyMount({ children }: { children: ReactNode }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const node = containerRef.current
+    if (!node) return
+    if (typeof IntersectionObserver === "undefined") {
+      setReady(true)
+      return
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setReady(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: "320px 0px" })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  return <div ref={containerRef} className="min-h-8">{ready ? children : null}</div>
 }
 
 export default function TenantPage() {
@@ -236,11 +260,11 @@ export default function TenantPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="min-w-0 border-b border-border/50 pb-5 lg:border-b-0 lg:pb-0">
             <h3 className="mb-3 text-xs font-semibold text-foreground">Tenant portal</h3>
-            <TenantPortalCard tenantId={tenant.id} />
+            <LazyMount><TenantPortalCard tenantId={tenant.id} /></LazyMount>
           </div>
           <div className="min-w-0">
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold"><FileText className="size-3.5" /> Documents</div>
-            <TenantDocuments tenant={tenant} payments={recentPayments} tenantId={tenant.id} />
+            <LazyMount><TenantDocuments tenant={tenant} payments={recentPayments} tenantId={tenant.id} /></LazyMount>
           </div>
         </div>
       </Section>
@@ -249,11 +273,11 @@ export default function TenantPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="min-w-0 border-b border-border/50 pb-5 lg:border-b-0 lg:pb-0">
             <h3 className="mb-3 text-xs font-semibold">SMS reminders</h3>
-            <TenantSmsCard tenantId={tenant.id} />
+            <LazyMount><TenantSmsCard tenantId={tenant.id} /></LazyMount>
           </div>
           <div className="min-w-0">
             <h3 className="mb-3 text-xs font-semibold">Electronic signatures</h3>
-            <TenantSignatures tenantId={tenant.id} />
+            <LazyMount><TenantSignatures tenantId={tenant.id} /></LazyMount>
           </div>
         </div>
       </Section>
