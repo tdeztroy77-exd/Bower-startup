@@ -1,0 +1,69 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8")
+
+const api = read("../app/api/tenants/[id]/personal-data/route.ts")
+const page = read("../app/dashboard/tenants/[id]/personal/page.tsx")
+const privacy = read("../supabase-setup/70-tenant-private-details-encryption.sql")
+const retire = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
+const backfill = read("../scripts/backfill-tenant-private-details.ts")
+const createTenant = read("../app/api/tenants/route.ts")
+const updateTenant = read("../app/api/tenants/[id]/route.ts")
+const tenantForm = read("../components/tenant-form.tsx")
+const piiPlan = read("../lib/crypto/pii-columns.ts")
+
+test("tenant private profile payload is encrypted and decrypted only on the server", () => {
+  assert.match(api, /export const runtime = "nodejs"/)
+  assert.match(api, /encryptField\(JSON\.stringify\(nextPrivate\)/)
+  assert.match(api, /decryptField\(data\.payload_ciphertext/)
+  assert.match(api, /tenant_private_details\.payload_ciphertext/)
+  assert.match(api, /can_manage_tenant_identity/)
+  assert.match(api, /createServiceClient/)
+  assert.doesNotMatch(page, /createClient|from\("tenant_private_details"\)/)
+})
+
+test("tenant contact values are encrypted before writes and decrypted after reads", () => {
+  for (const context of [
+    "tenant_contacts.contact_value",
+    "tenant_emergency_contacts.full_name",
+    "tenant_emergency_contacts.phone",
+    "tenant_emergency_contacts.email",
+  ]) {
+    assert.ok(piiPlan.includes(context), `missing PII plan entry: ${context}`)
+    assert.ok(api.includes(context), `missing API encryption context: ${context}`)
+  }
+  assert.match(api, /contact_value: encryptField/)
+  assert.match(api, /full_name: encryptField/)
+  assert.match(api, /phone: encryptField/)
+  assert.match(api, /email: encryptField/)
+})
+
+test("private contact tables are unavailable to browser roles", () => {
+  assert.match(privacy, /alter table public\.tenant_private_details enable row level security/)
+  assert.match(privacy, /revoke all on table public\.tenant_private_details from public, anon, authenticated/)
+  assert.match(privacy, /revoke all on table public\.tenant_contacts from public, anon, authenticated/)
+  assert.match(privacy, /revoke all on table public\.tenant_emergency_contacts from public, anon, authenticated/)
+  assert.match(privacy, /grant all on table public\.tenant_contacts to service_role/)
+  assert.match(privacy, /grant all on table public\.tenant_emergency_contacts to service_role/)
+  assert.match(privacy, /grant execute on function public\.set_tenant_contact_primary\(uuid\) to service_role/)
+})
+
+test("legacy private fields are backfilled before their columns are dropped", () => {
+  assert.match(backfill, /const apply = process\.argv\.includes\("--apply"\)/)
+  assert.match(backfill, /No database values were changed/)
+  assert.match(backfill, /tenant_private_details\.payload_ciphertext/)
+  assert.match(backfill, /tenant_emergency_contacts/)
+  assert.match(retire, /Apply ONLY after scripts\/backfill-tenant-private-details\.ts --apply/)
+  for (const field of ["legal_name", "middle_name", "preferred_name", "date_of_birth", "nationality", "postal_address", "emergency_contact_name"]) {
+    assert.match(retire, new RegExp(`drop column if exists ${field}`))
+  }
+})
+
+test("legacy tenant forms and CRUD endpoints no longer write emergency contacts", () => {
+  assert.doesNotMatch(createTenant, /emergency_contact_(name|phone|email)/)
+  assert.doesNotMatch(updateTenant, /emergency_contact_(name|phone|email)/)
+  assert.doesNotMatch(tenantForm, /emergency_contact_(name|phone|email)/)
+  assert.match(page, /personal-data/)
+})
