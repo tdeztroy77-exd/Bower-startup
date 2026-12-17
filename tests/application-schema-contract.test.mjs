@@ -163,3 +163,11 @@ test("SECURITY DEFINER application functions pin search_path to pg_catalog", () 
   }
   assert.doesNotMatch(migration, /set search_path = pg_catalog,\s*(public|private)/i)
 })
+
+test("offer and tenancy financial terms require explicit financial permission", () => {
+  assert.match(migration, /'view_financial_terms'/i)
+  assert.match(migration, /create policy application_offers_read[\\s\\S]*has_application_permission\\(application_id, 'view_financial_terms'\\)/i)
+  assert.match(migration, /create policy tenancies_read[\\s\\S]*has_application_permission\\(application_id, 'view_financial_terms'\\)/i)
+  assert.doesNotMatch(migration, /create policy application_offers_read[\\s\\S]*can_access_rental_application/i)
+  assert.doesNotMatch(migration, /create policy tenancies_read[\\s\\S]*can_access_rental_application/i)
+})
