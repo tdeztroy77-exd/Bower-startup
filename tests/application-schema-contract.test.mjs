@@ -72,7 +72,7 @@ test("accepted applications convert only to pending activation without touching 
   assert.match(migration, /'pending_activation','active','ended','cancelled'/i)
   assert.doesNotMatch(migration, /insert into public\.tenants/i)
   assert.doesNotMatch(migration, /insert into public\.(rent_payments|mpesa_transactions|tenant_portal_tokens|esign_requests)/i)
-  assert.match(migration, /server-written and remain pending_activation until part 4/i)
+  assert.match(migration, /server-written and remain[\s\S]*pending_activation until part 4/i)
 })
 
 test("all application and tenancy foundation tables have row-level security enabled", () => {
@@ -111,7 +111,7 @@ test("application evidence uses a dedicated private bucket and application-scope
 })
 
 test("reservation state changes are server-only and release remains possible after occupancy changes", () => {
-  assert.match(migration, /reservation writes are server-only/i)
+  assert.match(migration, /reservation creation and lifecycle changes are server-only/i)
   assert.match(migration, /if new\.status <> 'held' then[\s\S]*return new/i)
   assert.doesNotMatch(migration, /grant select, insert, update, delete on public\.unit_reservations to authenticated/i)
 })
