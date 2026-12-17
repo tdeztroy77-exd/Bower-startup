@@ -109,6 +109,7 @@ Read-only verification on 2026-12-18 confirmed that the numbered scripts below a
 | 70 | Encrypted tenant private details and private-table access boundary | Not applied |
 | 71 | Verified backfill preflight and legacy private-column retirement | Not applied |
 | 72 | Rental applications, applicants, references, screening, documents, offers, reservations and pending tenancies | Not applied |
+| 73 | Reference consent withdrawal, encrypted evidence bounds and document MIME hardening | Not applied |
 
 The 20 planned public tables are: `tenant_contacts`, `tenant_addresses`, `tenant_identifiers`, `tenant_emergency_contacts`, `tenant_households`, `household_members`, `tenant_private_details`, `rental_applications`, `application_applicants`, `application_references`, `application_reference_tokens`, `application_screenings`, `application_documents`, `application_offers`, `application_events`, `application_access_grants`, `application_intake_tokens`, `unit_reservations`, `tenancies` and `tenancy_occupants`.
 
@@ -116,4 +117,4 @@ The live project currently has 20 tenant rows. Legacy emergency-contact names an
 
 The current live database still uses the existing tenant-to-unit occupancy triggers. The application migration introduces `pending_activation` tenancies and does not replace or alter those occupancy triggers. Part 4 must own activation and the eventual occupancy transition.
 
-No SQL from migrations 63–72 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
+No SQL from migrations 63–73 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
