@@ -95,24 +95,22 @@ async function main() {
       if (existingError) throw new Error(`Could not inspect encrypted tenant details: ${existingError.message}`)
 
       if (existing?.payload_ciphertext) {
-        if (!apply) {
-          privateRowsSkipped += 1
-          continue
+        if (apply) {
+          const decoded = decryptField(existing.payload_ciphertext, {
+            context: "tenant_private_details.payload_ciphertext",
+          })
+          const parsed = JSON.parse(decoded) as Record<string, string>
+          for (const [field, value] of Object.entries(legacyPayload)) {
+            if (!hasValue(parsed[field])) parsed[field] = value
+          }
+          const payloadCiphertext = encryptField(JSON.stringify(parsed), {
+            context: "tenant_private_details.payload_ciphertext",
+          })
+          const { error: updateError } = await client.from("tenant_private_details")
+            .update({ payload_ciphertext: payloadCiphertext, updated_at: new Date().toISOString() })
+            .eq("tenant_id", tenant.id)
+          if (updateError) throw new Error(`Could not merge encrypted tenant details: ${updateError.message}`)
         }
-        const decoded = decryptField(existing.payload_ciphertext, {
-          context: "tenant_private_details.payload_ciphertext",
-        })
-        const parsed = JSON.parse(decoded) as Record<string, string>
-        for (const [field, value] of Object.entries(legacyPayload)) {
-          if (!hasValue(parsed[field])) parsed[field] = value
-        }
-        const payloadCiphertext = encryptField(JSON.stringify(parsed), {
-          context: "tenant_private_details.payload_ciphertext",
-        })
-        const { error: updateError } = await client.from("tenant_private_details")
-          .update({ payload_ciphertext: payloadCiphertext, updated_at: new Date().toISOString() })
-          .eq("tenant_id", tenant.id)
-        if (updateError) throw new Error(`Could not merge encrypted tenant details: ${updateError.message}`)
       } else if (apply) {
         const payloadCiphertext = encryptField(JSON.stringify(legacyPayload), {
           context: "tenant_private_details.payload_ciphertext",
