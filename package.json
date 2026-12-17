@@ -45,7 +45,8 @@
     "test:image-upload-security": "node --experimental-strip-types --test tests/image-upload-security.test.mjs",
     "test:tenant-identity-households": "node --test tests/tenant-identity-households-contract.test.mjs",
     "db:tenant-private-backfill": "tsx scripts/backfill-tenant-private-details.ts",
-    "test:tenant-private-data-security": "node --test tests/tenant-private-data-security.test.mjs"
+    "test:tenant-private-data-security": "node --test tests/tenant-private-data-security.test.mjs",
+    "test:application-lifecycle": "node --experimental-strip-types --test tests/application-lifecycle.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
