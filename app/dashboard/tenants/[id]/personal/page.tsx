@@ -86,12 +86,8 @@ export default function TenantPersonalDetailsPage() {
       else {
         const tenantCompanyId = tenantResult.data.company_id || null
         setCompanyId(tenantCompanyId)
-        if (tenantCompanyId) {
-          const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: tenantCompanyId })
-          setCanManage(!permissionError && allowed === true)
-        } else {
-          setCanManage(true)
-        }
+        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_identity", { p_tenant_id: params.id })
+        setCanManage(!permissionError && allowed === true)
         setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(tenantResult.data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
       }
       if (contactsResult.error) setError(contactsResult.error.message)
