@@ -18,8 +18,6 @@ test("applicant withdrawal revokes unused bearer tokens and referee withdrawal s
   assert.match(migration, /revoked_at = coalesce\(revoked_at, now\(\)\)/)
   assert.match(migration, /referee_consent_status = 'withdrawn'/)
   assert.match(migration, /referee_consent_withdrawn_at = now\(\)/)
-  assert.match(migration, /contact_payload_ciphertext = null/)
-  assert.match(migration, /response_payload_ciphertext = null/)
   assert.match(migration, /reference_applicant_consent_withdrawn/)
   assert.match(migration, /reference_referee_consent_withdrawn/)
 })
@@ -29,6 +27,8 @@ test("consent withdrawal can erase encrypted payloads while retaining non-PII au
   assert.match(erasure, /application_references_applicant_withdrawal_payload_check/)
   assert.match(erasure, /application_references_referee_withdrawal_payload_check/)
   assert.match(erasure, /response_payload_ciphertext is null/)
+  assert.match(erasure, /contact_payload_ciphertext = null/)
+  assert.match(erasure, /response_payload_ciphertext = null/)
 })
 
 test("payload-erasure prerequisites execute before the withdrawal function", () => {
