@@ -86,7 +86,7 @@ export default function HouseholdDetailPage() {
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
-    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter((tenant: { company_id: string | null }) => tenant.company_id === householdResult.data?.company_id && tenant.property_id === householdResult.data?.property_id) as TenantOption[])
+    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter((tenant: { company_id: string | null; property_id: string | null }) => tenant.company_id === householdResult.data?.company_id && tenant.property_id === householdResult.data?.property_id) as TenantOption[])
     if (!propertyResult.error) {
       const availableProperties = propertyResult.data || []
       const permissionResults = await Promise.all(availableProperties.map(async (property: { id: string; company_id: string | null }) => {
