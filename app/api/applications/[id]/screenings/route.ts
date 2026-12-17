@@ -51,7 +51,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (typeof body.method !== "string" || !METHODS.includes(body.method as (typeof METHODS)[number])) return errorResponse("Invalid screening method", 400)
   if (body.consent !== true) return errorResponse("Applicant screening consent is required", 400)
   if (typeof body.consent_version !== "string" || !VERSION_PATTERN.test(body.consent_version)) return errorResponse("A valid consent_version is required", 400)
-  if (typeof body.consented_at !== "string" || !Number.isFinite(Date.parse(body.consented_at)) || Date.parse(body.consented_at) > Date.now()) {
+  if (typeof body.consented_at !== "string" || !Number.isFinite(Date.parse(body.consented_at)) || Date.parse(body.consented_at) > Date.now() || Date.now() - Date.parse(body.consented_at) > 365 * 24 * 60 * 60 * 1000) {
     return errorResponse("A valid past consent timestamp is required", 400)
   }
   if (body.consent_reference !== undefined && (typeof body.consent_reference !== "string" || body.consent_reference.length > 200)) {
