@@ -115,7 +115,8 @@ create table if not exists public.application_documents (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   applicant_id uuid references public.application_applicants(id) on delete set null,
-  storage_bucket text not null default 'application-documents',
+  storage_bucket text not null default 'application-documents'
+    check (storage_bucket = 'application-documents'),
   storage_object_path text not null,
   category text not null,
   original_filename text not null,
@@ -129,7 +130,8 @@ create table if not exists public.application_documents (
   reviewed_at timestamptz,
   expires_at date,
   reviewer_note_ciphertext text,
-  unique (storage_bucket, storage_object_path)
+  unique (storage_bucket, storage_object_path),
+  check (storage_object_path like application_id::text || '/%')
 );
 create index if not exists application_documents_application_idx
   on public.application_documents(application_id, review_status);
@@ -351,6 +353,98 @@ before insert or update of workspace_user_id, company_id, property_id, unit_id, 
 on public.rental_applications
 for each row execute function private.validate_rental_application_scope();
 
+
+-- Direct authenticated clients may edit draft fields, but only trusted
+-- server commands may advance lifecycle state or attach conversion results.
+create or replace function private.guard_rental_application_state()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    if tg_op = 'INSERT' and new.status <> 'draft' then
+      raise exception 'applications_must_be_created_as_draft' using errcode = '42501';
+    end if;
+    if tg_op = 'UPDATE' then
+      if new.status is distinct from old.status then
+        raise exception 'application_lifecycle_requires_server_command' using errcode = '42501';
+      end if;
+      if new.converted_tenancy_id is distinct from old.converted_tenancy_id
+         or new.converted_at is distinct from old.converted_at then
+        raise exception 'application_conversion_requires_server_command' using errcode = '42501';
+      end if;
+      if new.created_by is distinct from old.created_by then
+        raise exception 'application_creator_is_immutable' using errcode = '42501';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists rental_applications_state_guard on public.rental_applications;
+create trigger rental_applications_state_guard
+before insert or update on public.rental_applications
+for each row execute function private.guard_rental_application_state();
+
+-- Offers can be drafted by authorized staff, but issue/accept/decline/expiry
+-- state is controlled by server commands so an applicant cannot self-accept.
+create or replace function private.guard_application_offer_state()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    if tg_op = 'INSERT' and new.status <> 'draft' then
+      raise exception 'offers_must_be_created_as_draft' using errcode = '42501';
+    end if;
+    if tg_op = 'UPDATE' and (
+      new.status is distinct from old.status
+      or new.issued_by is distinct from old.issued_by
+      or new.issued_at is distinct from old.issued_at
+      or new.expires_at is distinct from old.expires_at
+      or new.accepted_at is distinct from old.accepted_at
+      or new.declined_at is distinct from old.declined_at
+      or new.supersedes_offer_id is distinct from old.supersedes_offer_id
+    ) then
+      raise exception 'offer_lifecycle_requires_server_command' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists application_offers_state_guard on public.application_offers;
+create trigger application_offers_state_guard
+before insert or update on public.application_offers
+for each row execute function private.guard_application_offer_state();
+
+-- Identity linking is a conversion operation, never a fuzzy match or a
+-- client-side edit to an applicant record.
+create or replace function private.guard_application_tenant_identity_link()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if tg_op = 'UPDATE'
+     and coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+     and (
+       new.tenant_id is distinct from old.tenant_id
+       or new.linked_by is distinct from old.linked_by
+       or new.linked_at is distinct from old.linked_at
+       or new.link_method is distinct from old.link_method
+     ) then
+    raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists application_applicants_identity_link_guard on public.application_applicants;
+create trigger application_applicants_identity_link_guard
+before update on public.application_applicants
+for each row execute function private.guard_application_tenant_identity_link();
+
 -- Application-level access helpers. They supplement, rather than replace,
 -- the existing Bower property-service and company-role helpers.
 create or replace function private.can_access_rental_application(target_application_id uuid)
@@ -492,6 +586,12 @@ declare
   v_offer_status text;
   v_offer_expires_at timestamptz;
 begin
+  -- Release/expiry/conversion updates must remain possible even after the
+  -- unit becomes occupied or inactive. Only a new/live hold needs revalidation.
+  if new.status <> 'held' then
+    return new;
+  end if;
+
   -- Serialize competing holds on the same unit.
   select status into v_unit_status
     from public.property_units where id = new.unit_id for update;
@@ -627,12 +727,8 @@ create policy application_access_grants_read on public.application_access_grants
   for select to authenticated using (private.can_manage_rental_application(application_id));
 create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
-create policy unit_reservations_create on public.unit_reservations
-  for insert to authenticated with check (private.can_manage_rental_application(application_id));
-create policy unit_reservations_update on public.unit_reservations
-  for update to authenticated
-  using (private.can_manage_rental_application(application_id))
-  with check (private.can_manage_rental_application(application_id));
+-- Reservation writes are server-only; commands lock the unit and re-check
+-- offer expiry/availability in one transaction.
 create policy tenancies_read on public.tenancies
   for select to authenticated using (private.can_access_rental_application(application_id));
 -- Tenancy writes are server-only until Part 4's activation command is implemented.
@@ -681,7 +777,7 @@ grant select, insert, update, delete on public.application_documents to authenti
 grant select, insert, update, delete on public.application_offers to authenticated;
 grant select on public.application_events to authenticated;
 grant select on public.application_access_grants to authenticated;
-grant select, insert, update, delete on public.unit_reservations to authenticated;
+grant select on public.unit_reservations to authenticated;
 grant select on public.tenancies, public.tenancy_occupants to authenticated;
 
 grant all on public.rental_applications, public.application_applicants,
@@ -698,6 +794,9 @@ grant execute on function private.can_manage_rental_application(uuid) to authent
 grant execute on function private.has_application_permission(uuid, text) to authenticated, service_role;
 
 revoke all on function private.validate_rental_application_scope() from public, anon, authenticated;
+revoke all on function private.guard_rental_application_state() from public, anon, authenticated;
+revoke all on function private.guard_application_offer_state() from public, anon, authenticated;
+revoke all on function private.guard_application_tenant_identity_link() from public, anon, authenticated;
 revoke all on function private.guard_application_access_grant() from public, anon, authenticated;
 revoke all on function private.guard_unit_reservation() from public, anon, authenticated;
 revoke all on function private.reject_application_event_mutation() from public, anon, authenticated;
