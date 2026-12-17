@@ -274,3 +274,6 @@ Reference requests distinguish the applicant's consent to contact a referee from
 Screening records require a recorded consent version and timestamp. Screening results and reviewer notes are encrypted; only users with the screening permission can read them. The schema supports manual, provider and document-review methods without assuming a third-party screening provider is configured.
 
 Application documents use an opaque object path of `application_id/document_id`, encrypted original filenames, SHA-256 digests, a strict MIME/category allowlist and the existing 10 MB private bucket limit. Direct authenticated uploads remain disabled; the Node route must validate file signatures and permission before writing with the service role.
+
+
+Migration 73 completes the evidence boundary: applicant and referee consent withdrawals are recorded independently; encrypted payload sizes are bounded; and the private storage bucket and document table share one supported MIME allowlist (PDF, JPEG, PNG and WebP). The unused tenant identifier blind-index index is removed until canonical normalization is designed.
