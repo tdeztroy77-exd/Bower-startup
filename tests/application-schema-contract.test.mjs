@@ -152,3 +152,14 @@ test("tenancy household scope matches active household, property, company and pr
   assert.match(migration, /v_household_company_id is distinct from new\.company_id/i)
   assert.match(migration, /v_household_primary_tenant_id is distinct from new\.primary_tenant_id/i)
 })
+
+test("SECURITY DEFINER application functions pin search_path to pg_catalog", () => {
+  const definitions = [...migration.matchAll(/create or replace function[\\s\\S]*?\\$function\\$/gi)]
+    .map((match) => match[0])
+    .filter((definition) => /security definer/i.test(definition))
+  assert.ok(definitions.length >= 1)
+  for (const definition of definitions) {
+    assert.match(definition, /set search_path = pg_catalog\\s+as \\$function\\$/i)
+  }
+  assert.doesNotMatch(migration, /set search_path = pg_catalog,\\s*(public|private)/i)
+})
