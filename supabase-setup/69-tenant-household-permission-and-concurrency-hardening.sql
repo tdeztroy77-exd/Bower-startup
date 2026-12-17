@@ -701,6 +701,8 @@ as $$
 declare
   v_parent_user_id uuid;
   v_parent_company_id uuid;
+  v_parent_property_id uuid;
+  v_household_property_id uuid;
   v_property_user_id uuid;
   v_property_company_id uuid;
   v_parent_name text;
@@ -763,6 +765,16 @@ begin
       raise exception 'Household ownership and workspace cannot be reassigned';
     end if;
 
+    if tg_op = 'UPDATE' and new.property_id is distinct from old.property_id and exists (
+      select 1
+      from public.household_members hm
+      join public.tenants t on t.id = hm.tenant_id
+      where hm.household_id = new.id
+        and t.property_id is distinct from new.property_id
+    ) then
+      raise exception 'Household property cannot change while linked tenant identities belong to another property';
+    end if;
+
     if new.property_id is not null then
       select user_id, company_id
         into v_property_user_id, v_property_company_id
@@ -803,8 +815,8 @@ begin
         raise exception 'Only active households can have a primary leaseholder';
       end if;
 
-      select user_id, company_id
-        into v_parent_user_id, v_parent_company_id
+      select user_id, company_id, property_id
+        into v_parent_user_id, v_parent_company_id, v_parent_property_id
       from public.tenants
       where id = new.primary_tenant_id;
 
@@ -814,6 +826,10 @@ begin
 
       if v_parent_company_id is distinct from new.company_id then
         raise exception 'Primary tenant and household must belong to the same workspace';
+      end if;
+
+      if v_parent_property_id is distinct from new.property_id then
+        raise exception 'Primary tenant and household must belong to the same property';
       end if;
 
       if not v_service_role then
@@ -850,8 +866,8 @@ begin
       raise exception 'Household membership identity and workspace links cannot be reassigned; end the old membership and create a new one';
     end if;
 
-    select user_id, company_id
-      into v_parent_user_id, v_parent_company_id
+    select user_id, company_id, property_id
+      into v_parent_user_id, v_parent_company_id, v_household_property_id
     from public.tenant_households
     where id = new.household_id;
 
@@ -882,8 +898,8 @@ begin
     end if;
 
     if new.tenant_id is not null then
-      select user_id, company_id, full_name, email, phone
-        into v_parent_user_id, v_parent_company_id, v_parent_name, v_parent_email, v_parent_phone
+      select user_id, company_id, property_id, full_name, email, phone
+        into v_parent_user_id, v_parent_company_id, v_parent_property_id, v_parent_name, v_parent_email, v_parent_phone
       from public.tenants
       where id = new.tenant_id;
 
@@ -893,6 +909,10 @@ begin
 
       if v_parent_company_id is distinct from new.company_id then
         raise exception 'Linked tenant identity belongs to a different workspace';
+      end if;
+
+      if v_parent_property_id is distinct from v_household_property_id then
+        raise exception 'Linked tenant identity must belong to the household property';
       end if;
 
       if not v_service_role then
