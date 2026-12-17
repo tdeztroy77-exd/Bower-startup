@@ -46,6 +46,7 @@ test("offer response tokens are hashed, single-use and service-role-only", () =>
   assert.ok(migration.includes("revoke all on public.application_offer_response_tokens from public, anon, authenticated"))
   assert.ok(migration.includes("grant execute on function public.respond_to_application_offer(text, text, text) to service_role"))
   assert.ok(migration.includes("used_at = now()"))
+  assert.ok(migration.includes("p_acceptance_consent_version is distinct from 'rental-offer-acceptance-v1'"))
   assert.ok(migration.includes("offer_acceptance_consent_version_required"))
 })
 

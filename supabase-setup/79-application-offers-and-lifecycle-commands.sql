@@ -341,7 +341,7 @@ begin
      or p_deposit_amount < 0 or p_deposit_amount > 1000000000 or round(p_deposit_amount, 2) <> p_deposit_amount
      or p_currency !~ '^[A-Z]{3}$'
      or p_lease_start_date < current_date
-     or (p_lease_end_date is not null and p_lease_end_date < p_lease_start_date)
+     or (p_lease_end_date is not null and p_lease_end_date <= p_lease_start_date)
      or p_expires_at < now() + interval '1 hour'
      or p_expires_at > now() + interval '30 days'
      or p_terms_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
@@ -626,10 +626,8 @@ begin
      or p_decision is null or p_decision not in ('accept','decline') then
     raise exception 'application_offer_response_invalid' using errcode = '22023';
   end if;
-  if p_decision = 'accept' and (
-    p_acceptance_consent_version is null
-    or p_acceptance_consent_version !~ '^[A-Za-z0-9._-]{1,80}$'
-  ) then
+  if p_decision = 'accept'
+     and p_acceptance_consent_version is distinct from 'rental-offer-acceptance-v1' then
     raise exception 'offer_acceptance_consent_version_required' using errcode = '22023';
   end if;
 

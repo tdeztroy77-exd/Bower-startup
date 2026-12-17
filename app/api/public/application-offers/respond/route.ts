@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server"
 
 export const runtime = "nodejs"
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
-const VERSION_PATTERN = /^[A-Za-z0-9._-]{1,80}$/
+const ACCEPTANCE_CONSENT_VERSION = "rental-offer-acceptance-v1"
 
 function isSameOrigin(request: NextRequest) {
   const host = request.headers.get("host")
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     return errorResponse("Offer response is invalid or expired.", 410)
   }
   if (body.decision === "accept" &&
-      (typeof body.acceptance_consent_version !== "string" || !VERSION_PATTERN.test(body.acceptance_consent_version))) {
+      (body.acceptance_consent_version !== ACCEPTANCE_CONSENT_VERSION)) {
     return errorResponse("Acceptance consent is required.", 400)
   }
   if (body.decision === "decline" && body.acceptance_consent_version !== undefined) {

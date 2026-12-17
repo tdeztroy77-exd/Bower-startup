@@ -166,7 +166,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   let leaseEndDate: string | null = null
   if (body.lease_end_date !== undefined && body.lease_end_date !== null) {
     if (typeof body.lease_end_date !== "string" || !isRealDate(body.lease_end_date) ||
-        body.lease_end_date < body.lease_start_date) {
+        body.lease_end_date <= body.lease_start_date) {
       return errorResponse("Lease end date must be on or after the start date.", 400)
     }
     leaseEndDate = body.lease_end_date
