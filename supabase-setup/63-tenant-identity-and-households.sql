@@ -163,9 +163,10 @@ create unique index if not exists tenant_households_primary_active_idx
   on public.tenant_households (primary_tenant_id)
   where primary_tenant_id is not null and status = 'active';
 
--- RLS: company members may read their workspace, while only owners/managers
--- may create or update identity and household records. Personal workspaces
--- remain private to their owner. No hard-delete policy is created here.
+-- Initial RLS is deliberately restrictive. Only personal owners and company
+-- administrators/managers can read or write these sensitive records. Migration
+-- 69 later adds role- and property-service-scoped read access. No hard-delete
+-- policy is created here.
 do $$
 declare
   t text;
@@ -184,7 +185,7 @@ begin
     execute format(
       'create policy %I on public.%I for select to authenticated using (
         (company_id is null and user_id = private.current_bower_user_id())
-        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
+        or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
       )',
       t || '_workspace_select', t
     );
