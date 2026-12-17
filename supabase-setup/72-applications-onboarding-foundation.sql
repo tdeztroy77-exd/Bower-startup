@@ -660,19 +660,22 @@ as $function$
          p.user_id = private.current_bower_user_id()
          or a.company_id is null
          or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
-         or coalesce(ma.assigned_member_id, ma.lead_member_id) is null
-         or exists (
-           select 1 from public.team_members tm
-            where tm.id = coalesce(ma.assigned_member_id, ma.lead_member_id)
-              and tm.user_id = private.current_bower_user_id()
-              and tm.status = 'active' and tm.accepted_at is not null
-         )
-         or a.assigned_reviewer_id is null
-         or exists (
-           select 1 from public.team_members reviewer
-            where reviewer.id = a.assigned_reviewer_id
-              and reviewer.user_id = private.current_bower_user_id()
-              and reviewer.status = 'active' and reviewer.accepted_at is not null
+         or (
+           (coalesce(ma.assigned_member_id, ma.lead_member_id) is null
+             or exists (
+               select 1 from public.team_members tm
+                where tm.id = coalesce(ma.assigned_member_id, ma.lead_member_id)
+                  and tm.user_id = private.current_bower_user_id()
+                  and tm.status = 'active' and tm.accepted_at is not null
+             ))
+           and
+           (a.assigned_reviewer_id is null
+             or exists (
+               select 1 from public.team_members reviewer
+                where reviewer.id = a.assigned_reviewer_id
+                  and reviewer.user_id = private.current_bower_user_id()
+                  and reviewer.status = 'active' and reviewer.accepted_at is not null
+             ))
          )
        )
   );
@@ -697,19 +700,22 @@ as $function$
          p.user_id = private.current_bower_user_id()
          or a.company_id is null
          or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
-         or coalesce(ma.assigned_member_id, ma.lead_member_id) is null
-         or exists (
-           select 1 from public.team_members tm
-            where tm.id = coalesce(ma.assigned_member_id, ma.lead_member_id)
-              and tm.user_id = private.current_bower_user_id()
-              and tm.status = 'active' and tm.accepted_at is not null
-         )
-         or a.assigned_reviewer_id is null
-         or exists (
-           select 1 from public.team_members reviewer
-            where reviewer.id = a.assigned_reviewer_id
-              and reviewer.user_id = private.current_bower_user_id()
-              and reviewer.status = 'active' and reviewer.accepted_at is not null
+         or (
+           (coalesce(ma.assigned_member_id, ma.lead_member_id) is null
+             or exists (
+               select 1 from public.team_members tm
+                where tm.id = coalesce(ma.assigned_member_id, ma.lead_member_id)
+                  and tm.user_id = private.current_bower_user_id()
+                  and tm.status = 'active' and tm.accepted_at is not null
+             ))
+           and
+           (a.assigned_reviewer_id is null
+             or exists (
+               select 1 from public.team_members reviewer
+                where reviewer.id = a.assigned_reviewer_id
+                  and reviewer.user_id = private.current_bower_user_id()
+                  and reviewer.status = 'active' and reviewer.accepted_at is not null
+             ))
          )
        )
   );
