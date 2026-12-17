@@ -20,6 +20,7 @@ test("Part 3 foundation creates separate application and tenancy aggregates", ()
     "application_intake_tokens",
     "unit_reservations",
     "tenancies",
+    "tenancy_occupants",
   ]) {
     assert.match(migration, new RegExp(`create table if not exists public\\.${table}\\b`, "i"))
   }
@@ -87,6 +88,7 @@ test("all application and tenancy foundation tables have row-level security enab
     "application_intake_tokens",
     "unit_reservations",
     "tenancies",
+    "tenancy_occupants",
   ]) {
     assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"))
   }
@@ -120,4 +122,12 @@ test("application data writes are server-only behind explicit command authorizat
   assert.doesNotMatch(migration, /grant (select, )?insert[^;]*public\.rental_applications[^;]*authenticated/i)
   assert.doesNotMatch(migration, /create policy rental_applications_(create|update)/i)
   assert.doesNotMatch(migration, /create policy application_(applicants|references|screenings|documents|offers)_(create|update|manage)/i)
+})
+
+test("tenancy occupants link to the Parts 1–2 household-member identity model", () => {
+  assert.match(migration, /household_id uuid references public\.tenant_households\(id\)/i)
+  assert.match(migration, /household_member_id uuid not null references public\.household_members\(id\)/i)
+  assert.match(migration, /tenancy_primary_leaseholder_must_match_primary_tenant/i)
+  assert.match(migration, /tenancy_occupant_must_be_approved_member_of_selected_household/i)
+  assert.doesNotMatch(migration, /household_member_id uuid not null references public\.tenants\(id\)/i)
 })
