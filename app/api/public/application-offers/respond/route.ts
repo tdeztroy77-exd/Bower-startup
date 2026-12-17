@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
     p_decision: body.decision,
     p_acceptance_consent_version: body.acceptance_consent_version ?? null,
   })
+  if (error?.code === "23514") return errorResponse("The offer or unit reservation is no longer available.", 409)
   if (error) return errorResponse("Offer response could not be recorded.", 503)
   if (data?.ok !== true) {
     return errorResponse(data?.expired ? "This offer has expired." : "This offer link is invalid, expired or already used.", 410)

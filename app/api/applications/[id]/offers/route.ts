@@ -49,7 +49,7 @@ function cleanFees(value: unknown) {
     const fee = item as Record<string, unknown>
     if (Object.keys(fee).some((key) => !["label", "amount"].includes(key))) return null
     if (typeof fee.label !== "string" || typeof fee.amount !== "number" ||
-        !Number.isFinite(fee.amount) || fee.amount < 0 || fee.amount > 1_000_000_000) return null
+        !Number.isFinite(fee.amount) || fee.amount < 0 || fee.amount > 1_000_000_000 || Math.abs(fee.amount * 100 - Math.round(fee.amount * 100)) > 1e-8) return null
     const label = fee.label.trim()
     if (!label || label.length > 100) return null
     output.push({ label, amount: fee.amount })
@@ -145,12 +145,12 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (!permission.allowed) return errorResponse("You do not have permission to issue offers.", 403)
 
   if (typeof body.rent_amount !== "number" || !Number.isFinite(body.rent_amount) ||
-      body.rent_amount <= 0 || body.rent_amount > 1_000_000_000) {
+      body.rent_amount <= 0 || body.rent_amount > 1_000_000_000 || Math.abs(body.rent_amount * 100 - Math.round(body.rent_amount * 100)) > 1e-8) {
     return errorResponse("Rent amount must be a positive number.", 400)
   }
   const depositAmount = body.deposit_amount === undefined ? 0 : body.deposit_amount
   if (typeof depositAmount !== "number" || !Number.isFinite(depositAmount) ||
-      depositAmount < 0 || depositAmount > 1_000_000_000) {
+      depositAmount < 0 || depositAmount > 1_000_000_000 || Math.abs(depositAmount * 100 - Math.round(depositAmount * 100)) > 1e-8) {
     return errorResponse("Deposit amount is invalid.", 400)
   }
   const currency = body.currency === undefined ? "KES" : body.currency

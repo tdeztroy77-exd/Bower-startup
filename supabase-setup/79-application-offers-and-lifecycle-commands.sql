@@ -103,28 +103,25 @@ set search_path = pg_catalog
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
-     and current_setting('app.bower_application_command', true) is distinct from new.application_id::text
-     and (
-       (tg_op = 'INSERT' and (
-         new.tenant_id is not null or new.linked_by is not null
-         or new.linked_at is not null or new.link_method is not null
-       ))
-       or (tg_op = 'UPDATE' and (
-         new.tenant_id is distinct from old.tenant_id
+     and current_setting('app.bower_application_command', true) is distinct from new.application_id::text then
+    if tg_op = 'INSERT' then
+      if new.tenant_id is not null or new.linked_by is not null
+         or new.linked_at is not null or new.link_method is not null then
+        raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
+      end if;
+    elsif tg_op = 'UPDATE' then
+      if new.tenant_id is distinct from old.tenant_id
          or new.linked_by is distinct from old.linked_by
          or new.linked_at is distinct from old.linked_at
-         or new.link_method is distinct from old.link_method
-       ))
-     ) then
-    raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
+         or new.link_method is distinct from old.link_method then
+        raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
+      end if;
+    end if;
   end if;
   return new;
 end;
 $function$;
 
--- Locking and integrity checks are repeated on every held reservation write.
--- Accepted offers receive a 48-hour conversion window; pending/active tenancies
--- independently block another reservation for the same unit.
 create or replace function private.guard_unit_reservation()
 returns trigger
 language plpgsql
@@ -253,6 +250,7 @@ begin
        and a.identity_payload_ciphertext is not null
        and a.consent_version is not null
        and a.consented_at is not null
+       and a.consent_withdrawn_at is null
   ) then
     raise exception 'primary_applicant_and_consent_required_before_submission' using errcode = '23514';
   end if;
@@ -339,8 +337,8 @@ begin
   if not private.has_application_permission(p_application_id, 'manage_offers') then
     raise exception 'application_offer_permission_denied' using errcode = '42501';
   end if;
-  if p_rent_amount <= 0 or p_rent_amount > 1000000000
-     or p_deposit_amount < 0 or p_deposit_amount > 1000000000
+  if p_rent_amount <= 0 or p_rent_amount > 1000000000 or round(p_rent_amount, 2) <> p_rent_amount
+     or p_deposit_amount < 0 or p_deposit_amount > 1000000000 or round(p_deposit_amount, 2) <> p_deposit_amount
      or p_currency !~ '^[A-Z]{3}$'
      or p_lease_start_date < current_date
      or (p_lease_end_date is not null and p_lease_end_date < p_lease_start_date)
@@ -619,6 +617,7 @@ declare
   v_offer public.application_offers%rowtype;
   v_application public.rental_applications%rowtype;
   v_next_status text;
+  v_reservation_rows integer;
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'service_role_required' using errcode = '42501';
@@ -722,6 +721,10 @@ begin
     update public.unit_reservations
        set expires_at = greatest(expires_at, now() + interval '48 hours')
      where offer_id = v_offer.id and status = 'held';
+    get diagnostics v_reservation_rows = row_count;
+    if v_reservation_rows = 0 then
+      raise exception 'offer_reservation_missing' using errcode = '23514';
+    end if;
     v_next_status := 'offer_accepted';
   else
     update public.application_offers
