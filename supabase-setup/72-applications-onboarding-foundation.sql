@@ -320,7 +320,7 @@ begin
     end if;
     if v_actor is not null
        and coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id) is not null
-       and public.company_role(v_arrangement.company_id, v_actor) not in ('admin','manager')
+       and coalesce(public.company_role(v_arrangement.company_id, v_actor), '') not in ('admin','manager')
        and not exists (
          select 1 from public.team_members m
           where m.id = coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id)
@@ -330,6 +330,10 @@ begin
     end if;
   elsif new.company_id is distinct from v_property_company_id then
     raise exception 'application_company_must_match_property_or_selected_arrangement' using errcode = '23514';
+  end if;
+
+  if new.assigned_reviewer_id is not null and new.company_id is null then
+    raise exception 'personal_application_cannot_assign_company_reviewer' using errcode = '23514';
   end if;
 
   if new.assigned_reviewer_id is not null and new.company_id is not null and not exists (
@@ -363,8 +367,12 @@ set search_path = pg_catalog, public, private
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
-    if tg_op = 'INSERT' and new.status <> 'draft' then
-      raise exception 'applications_must_be_created_as_draft' using errcode = '42501';
+    if tg_op = 'INSERT' and (
+      new.status <> 'draft'
+      or new.converted_tenancy_id is not null
+      or new.converted_at is not null
+    ) then
+      raise exception 'applications_must_be_created_as_unconverted_drafts' using errcode = '42501';
     end if;
     if tg_op = 'UPDATE' then
       if new.status is distinct from old.status then
@@ -396,8 +404,15 @@ set search_path = pg_catalog, public, private
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
-    if tg_op = 'INSERT' and new.status <> 'draft' then
-      raise exception 'offers_must_be_created_as_draft' using errcode = '42501';
+    if tg_op = 'INSERT' and (
+      new.status <> 'draft'
+      or new.issued_by is not null
+      or new.issued_at is not null
+      or new.accepted_at is not null
+      or new.declined_at is not null
+      or new.supersedes_offer_id is not null
+    ) then
+      raise exception 'offers_must_be_created_as_unissued_drafts' using errcode = '42501';
     end if;
     if tg_op = 'UPDATE' and (
       new.status is distinct from old.status
@@ -427,13 +442,20 @@ language plpgsql
 set search_path = pg_catalog, public, private
 as $function$
 begin
-  if tg_op = 'UPDATE'
-     and coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
      and (
+       (tg_op = 'INSERT' and (
+         new.tenant_id is not null
+         or new.linked_by is not null
+         or new.linked_at is not null
+         or new.link_method is not null
+       ))
+       or (tg_op = 'UPDATE' and (
        new.tenant_id is distinct from old.tenant_id
        or new.linked_by is distinct from old.linked_by
        or new.linked_at is distinct from old.linked_at
        or new.link_method is distinct from old.link_method
+     ))
      ) then
     raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
   end if;
