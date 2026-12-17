@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowUpRight, House, Loader2, Users } from "lucide-react"
+import { ArrowUpRight, House, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
@@ -52,7 +52,7 @@ export default function TenantHouseholdPage() {
   })
   const rows = [...associated.values()]
 
-  if (loading) return <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading household relationships…</div>
+  if (loading) return <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading household relationships…</p>
 
   return (
     <div className="space-y-5">
