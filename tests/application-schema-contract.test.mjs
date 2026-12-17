@@ -72,7 +72,7 @@ test("accepted applications convert only to pending activation without touching 
   assert.match(migration, /'pending_activation','active','ended','cancelled'/i)
   assert.doesNotMatch(migration, /insert into public\.tenants/i)
   assert.doesNotMatch(migration, /insert into public\.(rent_payments|mpesa_transactions|tenant_portal_tokens|esign_requests)/i)
-  assert.match(migration, /server-only until part 4/i)
+  assert.match(migration, /server-written and remain pending_activation until part 4/i)
 })
 
 test("all application and tenancy foundation tables have row-level security enabled", () => {
