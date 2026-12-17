@@ -104,7 +104,20 @@ Important deployment boundary:
 - This SQL file is committed to the feature branch only. It has not been executed against the live database.
 - Authenticated table access is read-only; all application writes are intended to pass through server commands using service-role access after explicit authorization.
 - No tenant row, tenant portal token, rent payment, M-Pesa transaction, e-signature or unit occupancy status is changed by the migration.
-- The occupant-link relation is intentionally deferred. Creating it against the current legacy `tenants` table would force approved occupants/dependants to become tenant records before the Parts 1–2 household identity model is available.
+- The live database does not yet contain the household tables, but the feature branch includes migrations 63–71 that create `tenant_households` and `household_members`. Migration 72 is sequenced after those migrations and links tenancy occupants to `household_members.id`, preserving occupant-only records whose `tenant_id` is null.
 - The application evidence bucket is private and scoped by application UUID. Applicant token upload remains a server-side workflow, not a public Storage policy.
 
 Static schema-contract assertions are included in `tests/application-schema-contract.test.mjs` and wired into CI. These assertions do not replace PostgreSQL migration execution, RLS role-matrix tests or concurrent reservation tests on an isolated database.
+
+
+## Parts 1–2 branch schema integration
+
+The feature branch already contains the prerequisite tenant identity and household migrations:
+- Migration 63 creates `tenant_households` and `household_members`.
+- `household_members.tenant_id` is nullable for occupant-only records; primary leaseholders and co-tenants are constrained to have a tenant identity.
+- Household member roles include primary leaseholder, co-tenant, approved occupant, dependant, guarantor, emergency contact and authorised visitor.
+- Migration 69 hardens household workspace access, identity/role constraints and primary-leaseholder uniqueness.
+- Migration 70 moves private tenant profile data into `tenant_private_details.payload_ciphertext` and makes sensitive identity/contact tables server-only.
+- Migration 71 retires legacy plaintext identity/emergency-contact columns from `tenants`.
+
+Migration 72 is authored after this sequence. It adds `tenancies.household_id` and `tenancy_occupants.household_member_id`; its integrity triggers require approved household members and ensure the household's property/company/primary tenant matches the tenancy. It does not force occupant-only members into `tenants`.
