@@ -368,7 +368,11 @@ begin
         or not (fee.value ? 'label')
         or not (fee.value ? 'amount')
         or length(btrim(coalesce(fee.value ->> 'label',''))) not between 1 and 100
-        or coalesce(fee.value ->> 'amount','') !~ '^[0-9]+([.][0-9]{1,2})?
+        or coalesce(fee.value ->> 'amount','') !~ '^[0-9]+([.][0-9]{1,2})?$'
+        or case when coalesce(fee.value ->> 'amount','') ~ '^[0-9]+([.][0-9]{1,2})?$'
+          then (fee.value ->> 'amount')::numeric > 1000000000
+          else false
+        end
   ) then
     raise exception 'application_offer_fee_shape_invalid' using errcode = '22023';
   end if;
