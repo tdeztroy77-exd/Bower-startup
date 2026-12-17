@@ -1,7 +1,8 @@
 -- Part 3: Applications & Tenant Onboarding foundation.
--- Additive only. This migration is authored for review and has NOT been applied.
--- It deliberately does not mutate tenants, tenant_users, portal tokens, payments,
--- M-Pesa, e-signatures, or the legacy tenant-driven unit occupancy trigger.
+-- Additive schema only. Authored for review; NOT applied to the live database.
+-- All writes use server commands with explicit Bower authorization. This file
+-- does not mutate tenants, portal access, payments, M-Pesa, e-signatures or
+-- the legacy tenant-driven unit occupancy trigger.
 
 create table if not exists public.rental_applications (
   id uuid primary key default gen_random_uuid(),
@@ -28,15 +29,12 @@ create table if not exists public.rental_applications (
   converted_tenancy_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint rental_applications_dates_check
-    check (expires_at is null or submitted_at is null or expires_at >= submitted_at)
+  check (expires_at is null or submitted_at is null or expires_at >= submitted_at)
 );
-
 create index if not exists rental_applications_property_status_idx
   on public.rental_applications(property_id, status, created_at desc);
 create index if not exists rental_applications_unit_status_idx
-  on public.rental_applications(unit_id, status, created_at desc)
-  where unit_id is not null;
+  on public.rental_applications(unit_id, status, created_at desc) where unit_id is not null;
 create index if not exists rental_applications_reviewer_status_idx
   on public.rental_applications(assigned_reviewer_id, status, created_at desc)
   where assigned_reviewer_id is not null;
@@ -48,7 +46,6 @@ create table if not exists public.application_applicants (
     check (applicant_role in ('primary','co_applicant','guarantor')),
   applicant_kind text not null default 'individual'
     check (applicant_kind in ('individual','organisation')),
-  -- Application-layer AES-GCM ciphertext only. Never store applicant PII in plaintext.
   identity_payload_ciphertext text not null,
   email_blind_index text,
   phone_blind_index text,
@@ -144,8 +141,7 @@ create table if not exists public.application_offers (
     check (status in ('draft','issued','accepted','declined','expired','superseded','withdrawn')),
   rent_amount numeric(14,2) not null check (rent_amount >= 0),
   deposit_amount numeric(14,2) not null default 0 check (deposit_amount >= 0),
-  other_fees jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(other_fees) = 'array'),
+  other_fees jsonb not null default '[]'::jsonb check (jsonb_typeof(other_fees) = 'array'),
   currency text not null default 'KES' check (currency ~ '^[A-Z]{3}$'),
   lease_start_date date not null,
   lease_end_date date,
@@ -163,8 +159,7 @@ create table if not exists public.application_offers (
   check (lease_end_date is null or lease_end_date >= lease_start_date)
 );
 create unique index if not exists application_offers_one_current_idx
-  on public.application_offers(application_id)
-  where status in ('issued','accepted');
+  on public.application_offers(application_id) where status in ('issued','accepted');
 create index if not exists application_offers_expiry_idx
   on public.application_offers(expires_at) where status = 'issued';
 
@@ -177,8 +172,7 @@ create table if not exists public.application_events (
   from_status text,
   to_status text,
   reason_code text,
-  safe_metadata jsonb not null default '{}'::jsonb
-    check (jsonb_typeof(safe_metadata) = 'object'),
+  safe_metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(safe_metadata) = 'object'),
   created_at timestamptz not null default now()
 );
 create index if not exists application_events_timeline_idx
@@ -212,8 +206,7 @@ create table if not exists public.unit_reservations (
   unit_id uuid not null references public.property_units(id) on delete restrict,
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   offer_id uuid references public.application_offers(id) on delete restrict,
-  status text not null default 'held'
-    check (status in ('held','released','expired','converted')),
+  status text not null default 'held' check (status in ('held','released','expired','converted')),
   starts_at timestamptz not null default now(),
   expires_at timestamptz not null,
   released_at timestamptz,
@@ -221,13 +214,12 @@ create table if not exists public.unit_reservations (
   created_at timestamptz not null default now(),
   check (expires_at > starts_at)
 );
--- Expiry workers must move stale holds out of 'held' before a replacement hold is created.
 create unique index if not exists unit_reservations_one_held_per_unit_idx
   on public.unit_reservations(unit_id) where status = 'held';
 create index if not exists unit_reservations_expiry_idx
   on public.unit_reservations(expires_at) where status = 'held';
 
--- Minimum conversion seam. No trigger here changes property_units.status.
+-- Minimum tenancy conversion seam. No trigger here changes property_units.status.
 create table if not exists public.tenancies (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null unique references public.rental_applications(id) on delete restrict,
@@ -252,8 +244,7 @@ create table if not exists public.tenancies (
   updated_at timestamptz not null default now(),
   check (lease_end_date is null or lease_end_date >= lease_start_date)
 );
-create index if not exists tenancies_property_status_idx
-  on public.tenancies(property_id, status);
+create index if not exists tenancies_property_status_idx on public.tenancies(property_id, status);
 create unique index if not exists tenancies_one_active_per_unit_idx
   on public.tenancies(unit_id) where status = 'active' and unit_id is not null;
 
@@ -272,7 +263,6 @@ alter table public.rental_applications
   add constraint rental_applications_converted_tenancy_fk
   foreign key (converted_tenancy_id) references public.tenancies(id) on delete set null;
 
--- Validate the selected property/unit/management arrangement without choosing one implicitly.
 create or replace function private.validate_rental_application_scope()
 returns trigger
 language plpgsql
@@ -285,20 +275,17 @@ declare
   v_arrangement public.property_management_arrangements%rowtype;
   v_actor uuid := private.current_bower_user_id();
 begin
-  select p.user_id, p.company_id
-    into v_property_user_id, v_property_company_id
+  select p.user_id, p.company_id into v_property_user_id, v_property_company_id
     from public.properties p where p.id = new.property_id;
   if not found then
     raise exception 'application_property_not_found' using errcode = '23503';
   end if;
-
   if new.workspace_user_id <> v_property_user_id then
     raise exception 'application_workspace_must_match_property_owner' using errcode = '23514';
   end if;
 
   if new.unit_id is not null then
-    select u.property_id into v_unit_property_id
-      from public.property_units u where u.id = new.unit_id;
+    select u.property_id into v_unit_property_id from public.property_units u where u.id = new.unit_id;
     if not found or v_unit_property_id <> new.property_id then
       raise exception 'application_unit_must_belong_to_property' using errcode = '23514';
     end if;
@@ -306,8 +293,7 @@ begin
 
   if new.management_arrangement_id is not null then
     select a.* into v_arrangement
-      from public.property_management_arrangements a
-     where a.id = new.management_arrangement_id;
+      from public.property_management_arrangements a where a.id = new.management_arrangement_id;
     if not found
        or v_arrangement.property_id <> new.property_id
        or v_arrangement.status <> 'active'
@@ -318,6 +304,7 @@ begin
        or new.company_id is distinct from v_arrangement.company_id then
       raise exception 'application_management_arrangement_scope_invalid' using errcode = '23514';
     end if;
+
     if v_actor is not null
        and coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id) is not null
        and coalesce(public.company_role(v_arrangement.company_id, v_actor), '') not in ('admin','manager')
@@ -335,13 +322,10 @@ begin
   if new.assigned_reviewer_id is not null and new.company_id is null then
     raise exception 'personal_application_cannot_assign_company_reviewer' using errcode = '23514';
   end if;
-
-  if new.assigned_reviewer_id is not null and new.company_id is not null and not exists (
+  if new.assigned_reviewer_id is not null and not exists (
     select 1 from public.team_members m
-     where m.id = new.assigned_reviewer_id
-       and m.company_id = new.company_id
-       and m.status = 'active'
-       and m.accepted_at is not null
+     where m.id = new.assigned_reviewer_id and m.company_id = new.company_id
+       and m.status = 'active' and m.accepted_at is not null
   ) then
     raise exception 'application_reviewer_must_be_active_company_member' using errcode = '23503';
   end if;
@@ -350,16 +334,12 @@ begin
   return new;
 end;
 $function$;
-
 drop trigger if exists rental_applications_scope_guard on public.rental_applications;
 create trigger rental_applications_scope_guard
 before insert or update of workspace_user_id, company_id, property_id, unit_id, management_arrangement_id, assigned_reviewer_id
 on public.rental_applications
 for each row execute function private.validate_rental_application_scope();
 
-
--- Direct authenticated clients may edit draft fields, but only trusted
--- server commands may advance lifecycle state or attach conversion results.
 create or replace function private.guard_rental_application_state()
 returns trigger
 language plpgsql
@@ -368,9 +348,7 @@ as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     if tg_op = 'INSERT' and (
-      new.status <> 'draft'
-      or new.converted_tenancy_id is not null
-      or new.converted_at is not null
+      new.status <> 'draft' or new.converted_tenancy_id is not null or new.converted_at is not null
     ) then
       raise exception 'applications_must_be_created_as_unconverted_drafts' using errcode = '42501';
     end if;
@@ -395,8 +373,6 @@ create trigger rental_applications_state_guard
 before insert or update on public.rental_applications
 for each row execute function private.guard_rental_application_state();
 
--- Offers can be drafted by authorized staff, but issue/accept/decline/expiry
--- state is controlled by server commands so an applicant cannot self-accept.
 create or replace function private.guard_application_offer_state()
 returns trigger
 language plpgsql
@@ -405,17 +381,15 @@ as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     if tg_op = 'INSERT' and (
-      new.status <> 'draft'
-      or new.issued_by is not null
-      or new.issued_at is not null
-      or new.accepted_at is not null
-      or new.declined_at is not null
+      new.status <> 'draft' or new.issued_by is not null or new.issued_at is not null
+      or new.accepted_at is not null or new.declined_at is not null
       or new.supersedes_offer_id is not null
     ) then
       raise exception 'offers_must_be_created_as_unissued_drafts' using errcode = '42501';
     end if;
     if tg_op = 'UPDATE' and (
-      new.status is distinct from old.status
+      old.status <> 'draft'
+      or new.status is distinct from old.status
       or new.issued_by is distinct from old.issued_by
       or new.issued_at is distinct from old.issued_at
       or new.expires_at is distinct from old.expires_at
@@ -434,8 +408,6 @@ create trigger application_offers_state_guard
 before insert or update on public.application_offers
 for each row execute function private.guard_application_offer_state();
 
--- Identity linking is a conversion operation, never a fuzzy match or a
--- client-side edit to an applicant record.
 create or replace function private.guard_application_tenant_identity_link()
 returns trigger
 language plpgsql
@@ -445,17 +417,15 @@ begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
      and (
        (tg_op = 'INSERT' and (
-         new.tenant_id is not null
-         or new.linked_by is not null
-         or new.linked_at is not null
-         or new.link_method is not null
+         new.tenant_id is not null or new.linked_by is not null
+         or new.linked_at is not null or new.link_method is not null
        ))
        or (tg_op = 'UPDATE' and (
-       new.tenant_id is distinct from old.tenant_id
-       or new.linked_by is distinct from old.linked_by
-       or new.linked_at is distinct from old.linked_at
-       or new.link_method is distinct from old.link_method
-     ))
+         new.tenant_id is distinct from old.tenant_id
+         or new.linked_by is distinct from old.linked_by
+         or new.linked_at is distinct from old.linked_at
+         or new.link_method is distinct from old.link_method
+       ))
      ) then
     raise exception 'tenant_identity_link_requires_conversion_command' using errcode = '42501';
   end if;
@@ -467,8 +437,6 @@ create trigger application_applicants_identity_link_guard
 before insert or update on public.application_applicants
 for each row execute function private.guard_application_tenant_identity_link();
 
--- Application-level access helpers. They supplement, rather than replace,
--- the existing Bower property-service and company-role helpers.
 create or replace function private.can_access_rental_application(target_application_id uuid)
 returns boolean
 language sql
@@ -557,8 +525,7 @@ as $function$
               and g.revoked_at is null
               and required_permission = any(g.permissions)
               and tm.user_id = private.current_bower_user_id()
-              and tm.status = 'active'
-              and tm.accepted_at is not null
+              and tm.status = 'active' and tm.accepted_at is not null
          )
        )
   );
@@ -572,8 +539,7 @@ as $function$
 declare
   v_company_id uuid;
 begin
-  select company_id into v_company_id
-    from public.rental_applications where id = new.application_id;
+  select company_id into v_company_id from public.rental_applications where id = new.application_id;
   if v_company_id is null or not exists (
     select 1 from public.team_members m
      where m.id = new.member_id and m.company_id = v_company_id
@@ -588,7 +554,6 @@ begin
   return new;
 end;
 $function$;
-
 drop trigger if exists application_access_grant_scope_guard on public.application_access_grants;
 create trigger application_access_grant_scope_guard
 before insert or update on public.application_access_grants
@@ -608,13 +573,10 @@ declare
   v_offer_status text;
   v_offer_expires_at timestamptz;
 begin
-  -- Release/expiry/conversion updates must remain possible even after the
-  -- unit becomes occupied or inactive. Only a new/live hold needs revalidation.
   if new.status <> 'held' then
     return new;
   end if;
 
-  -- Serialize competing holds on the same unit.
   select status into v_unit_status
     from public.property_units where id = new.unit_id for update;
   if not found or v_unit_status <> 'vacant' then
@@ -635,22 +597,17 @@ begin
     raise exception 'reservation_requires_current_offer_stage' using errcode = '23514';
   end if;
 
-  if new.offer_id is not null then
-    select application_id, status, expires_at
-      into v_offer_application_id, v_offer_status, v_offer_expires_at
-      from public.application_offers where id = new.offer_id;
-    if not found or v_offer_application_id <> new.application_id
-       or v_offer_status not in ('issued','accepted')
-       or (v_offer_expires_at is not null and v_offer_expires_at <= now()) then
-      raise exception 'reservation_offer_application_mismatch_or_expired' using errcode = '23514';
-    end if;
-  else
-    raise exception 'reservation_requires_offer' using errcode = '23514';
+  select application_id, status, expires_at
+    into v_offer_application_id, v_offer_status, v_offer_expires_at
+    from public.application_offers where id = new.offer_id;
+  if not found or v_offer_application_id <> new.application_id
+     or v_offer_status not in ('issued','accepted')
+     or (v_offer_expires_at is not null and v_offer_expires_at <= now()) then
+    raise exception 'reservation_offer_application_mismatch_or_expired' using errcode = '23514';
   end if;
   return new;
 end;
 $function$;
-
 drop trigger if exists unit_reservations_integrity_guard on public.unit_reservations;
 create trigger unit_reservations_integrity_guard
 before insert or update of unit_id, application_id, offer_id, status, expires_at
@@ -671,8 +628,6 @@ create trigger application_events_immutable
 before update or delete on public.application_events
 for each row execute function private.reject_application_event_mutation();
 
--- RLS: staff-only data tables. Applicant token endpoints use server-side
--- service-role access after token-hash, expiry, revocation and rate-limit checks.
 alter table public.rental_applications enable row level security;
 alter table public.application_applicants enable row level security;
 alter table public.application_references enable row level security;
@@ -712,8 +667,6 @@ create policy tenancy_occupants_read on public.tenancy_occupants
       and private.can_access_rental_application(t.application_id))
   );
 
--- Dedicated private evidence bucket. Object paths are
--- <application-uuid>/<random-object-name>; no public URLs are persisted.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'application-documents',
@@ -738,11 +691,26 @@ create policy application_documents_object_read on storage.objects
   for select to authenticated
   using (
     bucket_id = 'application-documents'
-    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+    and case
+      when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      then private.has_application_permission(((storage.foldername(name))[1])::uuid, 'view_private_data')
+      else false
+    end
+  );
+create policy application_documents_object_upload on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'application-documents'
+    and case
+      when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      then private.has_application_permission(((storage.foldername(name))[1])::uuid, 'view_private_data')
+      else false
+    end
+  );
+
 revoke all on public.application_intake_tokens from anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
 
--- Explicit Data API grants; RLS remains the row-level boundary.
 -- Authenticated clients receive read-only access. All writes flow through
 -- server commands using the service role after explicit Bower authorization.
 grant select on public.rental_applications, public.application_applicants,
@@ -750,7 +718,6 @@ grant select on public.rental_applications, public.application_applicants,
   public.application_offers, public.application_events, public.application_access_grants,
   public.unit_reservations, public.tenancies, public.tenancy_occupants
 to authenticated;
-
 grant all on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
@@ -768,89 +735,6 @@ revoke all on function private.validate_rental_application_scope() from public, 
 revoke all on function private.guard_rental_application_state() from public, anon, authenticated;
 revoke all on function private.guard_application_offer_state() from public, anon, authenticated;
 revoke all on function private.guard_application_tenant_identity_link() from public, anon, authenticated;
-revoke all on function private.guard_application_access_grant() from public, anon, authenticated;
-revoke all on function private.guard_unit_reservation() from public, anon, authenticated;
-revoke all on function private.reject_application_event_mutation() from public, anon, authenticated;
-
-notify pgrst, 'reload schema';
-
-    and private.has_application_permission(((storage.foldername(name))[1])::uuid, 'view_private_data')
-  );
-
-create policy application_documents_object_upload on storage.objects
-  for insert to authenticated
-  with check (
-    bucket_id = 'application-documents'
-    and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
-revoke all on public.application_intake_tokens from anon, authenticated;
-grant all on public.application_intake_tokens to service_role;
-
--- Explicit Data API grants; RLS remains the row-level boundary.
-grant select, insert, update on public.rental_applications to authenticated;
-grant select, insert, update on public.application_applicants to authenticated;
-grant select, insert, update, delete on public.application_references to authenticated;
-grant select, insert, update, delete on public.application_screenings to authenticated;
-grant select, insert, update, delete on public.application_documents to authenticated;
-grant select, insert, update, delete on public.application_offers to authenticated;
-grant select on public.application_events to authenticated;
-grant select on public.application_access_grants to authenticated;
-grant select, insert, update, delete on public.unit_reservations to authenticated;
-grant select on public.tenancies, public.tenancy_occupants to authenticated;
-
-grant all on public.rental_applications, public.application_applicants,
-  public.application_references, public.application_screenings, public.application_documents,
-  public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies, public.tenancy_occupants
-to service_role;
-
-revoke all on function private.can_access_rental_application(uuid) from public, anon;
-revoke all on function private.can_manage_rental_application(uuid) from public, anon;
-revoke all on function private.has_application_permission(uuid, text) from public, anon;
-grant execute on function private.can_access_rental_application(uuid) to authenticated, service_role;
-grant execute on function private.can_manage_rental_application(uuid) to authenticated, service_role;
-grant execute on function private.has_application_permission(uuid, text) to authenticated, service_role;
-
-revoke all on function private.validate_rental_application_scope() from public, anon, authenticated;
-revoke all on function private.guard_application_access_grant() from public, anon, authenticated;
-revoke all on function private.guard_unit_reservation() from public, anon, authenticated;
-revoke all on function private.reject_application_event_mutation() from public, anon, authenticated;
-
-notify pgrst, 'reload schema';
-
-    and private.has_application_permission(((storage.foldername(name))[1])::uuid, 'view_private_data')
-  );
-
--- Intake tokens have no authenticated or anonymous policies. Only the
--- server-side service role may create, validate, revoke or consume them.
-revoke all on public.application_intake_tokens from anon, authenticated;
-grant all on public.application_intake_tokens to service_role;
-
--- Explicit Data API grants; RLS remains the row-level boundary.
-grant select, insert, update on public.rental_applications to authenticated;
-grant select, insert, update on public.application_applicants to authenticated;
-grant select, insert, update, delete on public.application_references to authenticated;
-grant select, insert, update, delete on public.application_screenings to authenticated;
-grant select, insert, update, delete on public.application_documents to authenticated;
-grant select, insert, update, delete on public.application_offers to authenticated;
-grant select on public.application_events to authenticated;
-grant select on public.application_access_grants to authenticated;
-grant select, insert, update, delete on public.unit_reservations to authenticated;
-grant select on public.tenancies, public.tenancy_occupants to authenticated;
-
-grant all on public.rental_applications, public.application_applicants,
-  public.application_references, public.application_screenings, public.application_documents,
-  public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies, public.tenancy_occupants
-to service_role;
-
-revoke all on function private.can_access_rental_application(uuid) from public, anon;
-revoke all on function private.can_manage_rental_application(uuid) from public, anon;
-revoke all on function private.has_application_permission(uuid, text) from public, anon;
-grant execute on function private.can_access_rental_application(uuid) to authenticated, service_role;
-grant execute on function private.can_manage_rental_application(uuid) to authenticated, service_role;
-grant execute on function private.has_application_permission(uuid, text) to authenticated, service_role;
-
-revoke all on function private.validate_rental_application_scope() from public, anon, authenticated;
 revoke all on function private.guard_application_access_grant() from public, anon, authenticated;
 revoke all on function private.guard_unit_reservation() from public, anon, authenticated;
 revoke all on function private.reject_application_event_mutation() from public, anon, authenticated;
