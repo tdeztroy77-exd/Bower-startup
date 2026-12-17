@@ -106,7 +106,7 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
       submitted_at: row.submitted_at,
       created_at: row.created_at,
       identity: canViewPrivate && !row.consent_withdrawn_at && row.identity_payload_ciphertext
-        ? JSON.parse(decryptField(row.identity_payload_ciphertext, { context: "application_applicants.identity_payload_ciphertext" }))
+        ? JSON.parse(decryptField(row.identity_payload_ciphertext, { context: "application_applicants.identity_payload" }))
         : null,
     }))
     const response = successResponse({ data: visible, private_data_visible: canViewPrivate })
