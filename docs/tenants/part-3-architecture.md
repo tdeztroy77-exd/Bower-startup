@@ -277,3 +277,15 @@ Application documents use an opaque object path of `application_id/document_id`,
 
 
 Migration 73 completes the evidence boundary: applicant and referee consent withdrawals are recorded independently; encrypted payload sizes are bounded; and the private storage bucket and document table share one supported MIME allowlist (PDF, JPEG, PNG and WebP). The unused tenant identifier blind-index index is removed until canonical normalization is designed.
+
+
+## Reference, screening and document APIs
+
+- `GET/POST /api/applications/:id/references`: authorized reference register and applicant-consent-backed request creation. The raw response token is returned once as a canonical Bower URL; only its SHA-256 hash is stored.
+- `POST /api/public/application-references/respond`: same-origin public response endpoint. It accepts a single-use token, records the referee's consent decision and encrypts the response before persistence.
+- `GET/POST /api/applications/:id/screenings` and `PATCH /api/applications/:id/screenings/:screeningId`: consent-aware screening creation and encrypted outcomes/notes.
+- `GET/POST /api/applications/:id/documents`: private document register and server-side upload. File signatures, extensions, size, category and MIME are checked; the filename is encrypted.
+- `GET /api/applications/:id/documents/:documentId/download`: checks access, records an audit event and issues a 60-second signed download URL.
+- `PATCH /api/applications/:id/documents/:documentId/review`: scoped accept/reject command with encrypted reviewer notes.
+
+The application-documents bucket has no authenticated direct-read policy after migration 75. Storage reads flow through the permission-checked, audited server route. The upload and download paths use the service role only on the server.
