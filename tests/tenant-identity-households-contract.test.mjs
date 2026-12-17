@@ -136,3 +136,14 @@ test("tenant deletion endpoint archives former tenants instead of cascading dele
   assert.match(deleteHandler, /\.eq\("status", "inactive"\)/)
   assert.doesNotMatch(deleteHandler, /\.delete\(/)
 })
+
+test("tenant SECURITY DEFINER trigger function uses a pinned search path and is not directly executable", () => {
+  const triggerFunction = hardening.slice(
+    hardening.indexOf("create or replace function public.enforce_tenant_workspace_relationship"),
+    hardening.indexOf("$$;", hardening.indexOf("create or replace function public.enforce_tenant_workspace_relationship")) + 3,
+  )
+  assert.match(triggerFunction, /security definer/i)
+  assert.match(triggerFunction, /set search_path = pg_catalog/i)
+  assert.match(hardening, /revoke all on function public\\.enforce_tenant_workspace_relationship\\(\\) from public, anon, authenticated, service_role/)
+  assert.doesNotMatch(hardening, /grant execute on function public\\.enforce_tenant_workspace_relationship\\(\\) to authenticated/)
+})
