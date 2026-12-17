@@ -591,6 +591,7 @@ drop policy if exists tenants_delete_property_service on public.tenants;
 
 -- Contact channels have an explicit remove action in the UI. Other identity,
 -- emergency-contact, household and occupancy records retain their history.
+drop policy if exists tenant_contacts_workspace_delete on public.tenant_contacts;
 create policy tenant_contacts_workspace_delete
 on public.tenant_contacts for delete to authenticated
 using (
