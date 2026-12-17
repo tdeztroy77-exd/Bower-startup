@@ -66,7 +66,7 @@ export default function HouseholdDetailPage() {
         .eq("id", params.id).maybeSingle(),
       supabase.from("household_members")
         .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
-        .eq("household_id", params.id).order("created_at"),
+        .eq("household_id", params.id).order("created_at", { ascending: false }),
       supabase.from("tenants").select("id,full_name,email,phone,company_id").order("full_name"),
       supabase.from("properties").select("id,name,company_id").order("name"),
     ])
@@ -207,8 +207,8 @@ export default function HouseholdDetailPage() {
     const now = new Date().toISOString()
     const { error: updateError } = await supabase.from("household_members").update({
       occupancy_status: status,
-      approved_by: status === "approved" ? user.id : null,
-      approved_at: status === "approved" ? now : null,
+      approved_by: status === "approved" ? user.id : member.approved_by,
+      approved_at: status === "approved" ? (member.approved_at || now) : member.approved_at,
       occupancy_start: status === "approved" ? (member.occupancy_start || now.slice(0, 10)) : member.occupancy_start,
       occupancy_end: status === "moved_out" ? now.slice(0, 10) : null,
       updated_at: now,
