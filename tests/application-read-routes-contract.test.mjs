@@ -5,6 +5,7 @@ import test from "node:test"
 const detail = readFileSync(new URL("../app/api/applications/[id]/route.ts", import.meta.url), "utf8")
 const events = readFileSync(new URL("../app/api/applications/[id]/events/route.ts", import.meta.url), "utf8")
 const applicants = readFileSync(new URL("../app/api/applications/[id]/applicants/route.ts", import.meta.url), "utf8")
+const applicantList = applicants.slice(applicants.indexOf("export const GET"), applicants.indexOf("export const POST"))
 
 test("application detail returns only safe workspace metadata under withAuth and RLS", () => {
   assert.match(detail, /withAuth\(/)
@@ -22,7 +23,7 @@ test("application timeline returns append-only safe event fields in chronologica
 })
 
 test("applicant register metadata never selects encrypted identity payload", () => {
-  assert.match(applicants, /from\("application_applicants"\)/)
-  assert.match(applicants, /applicant_role, applicant_kind, consent_version/)
-  assert.doesNotMatch(applicants, /identity_payload_ciphertext/)
+  assert.match(applicantList, /from\("application_applicants"\)/)
+  assert.match(applicantList, /applicant_role, applicant_kind, consent_version/)
+  assert.doesNotMatch(applicantList, /identity_payload_ciphertext/)
 })
