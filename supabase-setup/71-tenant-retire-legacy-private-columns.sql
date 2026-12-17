@@ -5,6 +5,7 @@
 -- these legacy plaintext columns are removed.
 
 alter table public.tenants
+  drop column if exists national_id,
   drop column if exists legal_name,
   drop column if exists middle_name,
   drop column if exists preferred_name,
