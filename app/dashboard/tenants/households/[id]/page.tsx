@@ -80,18 +80,23 @@ export default function HouseholdDetailPage() {
       setHousehold(householdResult.data as Household)
       setHouseholdName(householdResult.data.household_name)
       setHouseholdPropertyId(householdResult.data.property_id || "none")
-      if (!householdResult.data.company_id) {
-        setCanManage(true)
-      } else {
-        const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: householdResult.data.company_id })
-        setCanManage(!permissionError && allowed === true)
-      }
+      const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_household", { p_household_id: params.id })
+      setCanManage(!permissionError && allowed === true)
       setError(null)
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
     if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter((tenant: { company_id: string | null }) => tenant.company_id === householdResult.data?.company_id) as TenantOption[])
-    if (!propertyResult.error) setPropertyOptions(propertyResult.data || [])
+    if (!propertyResult.error) {
+      const availableProperties = propertyResult.data || []
+      const permissionResults = await Promise.all(availableProperties.map(async (property: { id: string; company_id: string | null }) => {
+        if (!property.company_id) return property.id
+        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_property", { p_property_id: property.id })
+        return !permissionError && allowed === true ? property.id : null
+      }))
+      const manageablePropertyIds = new Set(permissionResults.filter((id): id is string => Boolean(id)))
+      setPropertyOptions(availableProperties.filter((property: { id: string; company_id: string | null }) => !property.company_id || manageablePropertyIds.has(property.id)))
+    }
     setLoading(false)
   }, [params.id])
 
