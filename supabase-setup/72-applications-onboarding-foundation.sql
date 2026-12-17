@@ -248,17 +248,6 @@ create index if not exists tenancies_property_status_idx on public.tenancies(pro
 create unique index if not exists tenancies_one_active_per_unit_idx
   on public.tenancies(unit_id) where status = 'active' and unit_id is not null;
 
-create table if not exists public.tenancy_occupants (
-  id uuid primary key default gen_random_uuid(),
-  tenancy_id uuid not null references public.tenancies(id) on delete cascade,
-  tenant_id uuid not null references public.tenants(id) on delete restrict,
-  occupant_role text not null
-    check (occupant_role in ('primary_tenant','co_tenant','approved_occupant','dependant','authorised_visitor')),
-  is_contracting_party boolean not null default false,
-  created_at timestamptz not null default now(),
-  unique (tenancy_id, tenant_id)
-);
-
 alter table public.rental_applications
   add constraint rental_applications_converted_tenancy_fk
   foreign key (converted_tenancy_id) references public.tenancies(id) on delete set null;
@@ -653,7 +642,6 @@ alter table public.application_access_grants enable row level security;
 alter table public.application_intake_tokens enable row level security;
 alter table public.unit_reservations enable row level security;
 alter table public.tenancies enable row level security;
-alter table public.tenancy_occupants enable row level security;
 
 create policy rental_applications_read on public.rental_applications
   for select to authenticated using (private.can_access_rental_application(id));
@@ -675,12 +663,6 @@ create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy tenancies_read on public.tenancies
   for select to authenticated using (private.can_access_rental_application(application_id));
-create policy tenancy_occupants_read on public.tenancy_occupants
-  for select to authenticated using (
-    exists (select 1 from public.tenancies t where t.id = tenancy_id
-      and private.can_access_rental_application(t.application_id))
-  );
-
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'application-documents',
@@ -730,12 +712,12 @@ grant all on public.application_intake_tokens to service_role;
 grant select on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies, public.tenancy_occupants
+  public.unit_reservations, public.tenancies
 to authenticated;
 grant all on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies, public.tenancy_occupants
+  public.unit_reservations, public.tenancies
 to service_role;
 
 revoke all on function private.can_access_rental_application(uuid) from public, anon;
