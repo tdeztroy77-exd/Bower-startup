@@ -1,0 +1,184 @@
+/**
+ * One-time migration helper for tenant private profile and contact data.
+ *
+ * Run AFTER migration 70 and migration 65, but BEFORE migration 71:
+ *   pnpm db:tenant-private-backfill                 # dry run
+ *   pnpm db:tenant-private-backfill -- --apply      # write encrypted values
+ *
+ * The default is read-only. Output contains counts only, never PII.
+ */
+import { createClient } from "@supabase/supabase-js"
+import { decryptField, encryptField, isEncryptedField } from "@/lib/crypto/field-encryption"
+
+const PRIVATE_FIELDS = [
+  "middle_name",
+  "legal_name",
+  "preferred_name",
+  "date_of_birth",
+  "nationality",
+  "organisation_registration_number",
+  "organisation_registration_country",
+  "postal_address",
+  "city",
+  "county",
+  "country",
+] as const
+
+const BATCH_SIZE = 250
+const apply = process.argv.includes("--apply")
+
+function hasValue(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0
+}
+
+async function columnExists(client: ReturnType<typeof createClient>, table: string, column: string) {
+  const { error } = await client.from(table).select(column).limit(0)
+  if (!error) return true
+  if (["42703", "PGRST204", "PGRST205", "42P01"].includes(error.code || "")) return false
+  throw new Error(`Could not inspect ${table}.${column}: ${error.message}`)
+}
+
+async function main() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !serviceKey) throw new Error("Supabase URL and SUPABASE_SERVICE_ROLE_KEY are required.")
+
+  const client = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+
+  const availableFields: string[] = []
+  for (const field of PRIVATE_FIELDS) {
+    if (await columnExists(client, "tenants", field)) availableFields.push(field)
+  }
+
+  let tenantsScanned = 0
+  let privateRowsWritten = 0
+  let privateRowsSkipped = 0
+  let contactValuesEncrypted = 0
+  let emergencyValuesEncrypted = 0
+
+  let lastId = "00000000-0000-0000-0000-000000000000"
+  for (;;) {
+    const selectFields = ["id", "user_id", "company_id", ...availableFields].join(",")
+    const { data: tenants, error } = await client.from("tenants")
+      .select(selectFields)
+      .gt("id", lastId)
+      .order("id", { ascending: true })
+      .limit(BATCH_SIZE)
+    if (error) throw new Error(`Could not scan tenant private fields: ${error.message}`)
+    if (!tenants?.length) break
+
+    for (const tenant of tenants as Array<Record<string, unknown>>) {
+      tenantsScanned += 1
+      lastId = String(tenant.id)
+      const legacyPayload: Record<string, string> = {}
+      for (const field of availableFields) {
+        if (hasValue(tenant[field])) legacyPayload[field] = tenant[field].trim()
+      }
+      if (Object.keys(legacyPayload).length === 0) {
+        privateRowsSkipped += 1
+        continue
+      }
+
+      const { data: existing, error: existingError } = await client
+        .from("tenant_private_details")
+        .select("payload_ciphertext")
+        .eq("tenant_id", tenant.id)
+        .maybeSingle()
+      if (existingError) throw new Error(`Could not inspect encrypted tenant details: ${existingError.message}`)
+
+      if (existing?.payload_ciphertext) {
+        if (!apply) {
+          privateRowsSkipped += 1
+          continue
+        }
+        const decoded = decryptField(existing.payload_ciphertext, {
+          context: "tenant_private_details.payload_ciphertext",
+        })
+        const parsed = JSON.parse(decoded) as Record<string, string>
+        Object.assign(parsed, legacyPayload)
+        const payloadCiphertext = encryptField(JSON.stringify(parsed), {
+          context: "tenant_private_details.payload_ciphertext",
+        })
+        const { error: updateError } = await client.from("tenant_private_details")
+          .update({ payload_ciphertext: payloadCiphertext, updated_at: new Date().toISOString() })
+          .eq("tenant_id", tenant.id)
+        if (updateError) throw new Error(`Could not merge encrypted tenant details: ${updateError.message}`)
+      } else if (apply) {
+        const payloadCiphertext = encryptField(JSON.stringify(legacyPayload), {
+          context: "tenant_private_details.payload_ciphertext",
+        })
+        const { error: insertError } = await client.from("tenant_private_details").insert({
+          tenant_id: tenant.id,
+          user_id: tenant.user_id,
+          company_id: tenant.company_id,
+          payload_ciphertext: payloadCiphertext,
+        })
+        if (insertError) throw new Error(`Could not write encrypted tenant details: ${insertError.message}`)
+      }
+      privateRowsWritten += 1
+    }
+
+    if (tenants.length < BATCH_SIZE) break
+  }
+
+  for (const [table, fields, contextPrefix] of [
+    ["tenant_contacts", ["contact_value"], "tenant_contacts"],
+    ["tenant_emergency_contacts", ["full_name", "phone", "email"], "tenant_emergency_contacts"],
+  ] as const) {
+    const present: string[] = []
+    for (const field of fields) {
+      if (await columnExists(client, table, field)) present.push(field)
+    }
+    if (present.length === 0) continue
+
+    let tableLastId = "00000000-0000-0000-0000-000000000000"
+    for (;;) {
+      const { data: rows, error } = await client.from(table)
+        .select(["id", ...present].join(","))
+        .gt("id", tableLastId)
+        .order("id", { ascending: true })
+        .limit(BATCH_SIZE)
+      if (error) throw new Error(`Could not scan ${table}: ${error.message}`)
+      if (!rows?.length) break
+
+      for (const row of rows as Array<Record<string, unknown>>) {
+        tableLastId = String(row.id)
+        const updates: Record<string, string> = {}
+        for (const field of present) {
+          const value = row[field]
+          if (!hasValue(value) || isEncryptedField(value)) continue
+          if (apply) {
+            const encrypted = encryptField(value, { context: `${contextPrefix}.${field}` })
+            if (encrypted) updates[field] = encrypted
+          }
+          if (table === "tenant_contacts") contactValuesEncrypted += 1
+          else emergencyValuesEncrypted += 1
+        }
+        if (apply && Object.keys(updates).length > 0) {
+          const { error: updateError } = await client.from(table).update({
+            ...updates,
+            updated_at: new Date().toISOString(),
+          }).eq("id", row.id)
+          if (updateError) throw new Error(`Could not encrypt a ${table} record: ${updateError.message}`)
+        }
+      }
+
+      if (rows.length < BATCH_SIZE) break
+    }
+  }
+
+  console.log(`Tenant private-data backfill: ${apply ? "APPLY" : "DRY RUN"}`)
+  console.log(`  tenant rows scanned: ${tenantsScanned}`)
+  console.log(`  private detail rows ${apply ? "written/merged" : "to create/merge"}: ${privateRowsWritten}`)
+  console.log(`  private detail rows skipped: ${privateRowsSkipped}`)
+  console.log(`  alternate contact values ${apply ? "encrypted" : "to encrypt"}: ${contactValuesEncrypted}`)
+  console.log(`  emergency contact values ${apply ? "encrypted" : "to encrypt"}: ${emergencyValuesEncrypted}`)
+  if (!apply) console.log("  No database values were changed. Re-run with --apply only after reviewing the dry-run counts.")
+}
+
+main().catch((error) => {
+  console.error(`Tenant private-data backfill failed: ${error instanceof Error ? error.message : "unknown error"}`)
+  process.exitCode = 1
+})
