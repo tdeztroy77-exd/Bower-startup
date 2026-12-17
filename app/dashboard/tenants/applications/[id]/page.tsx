@@ -349,7 +349,7 @@ export default function ApplicationWorkspacePage() {
               <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"><th className="px-3 py-2.5">Applicant</th><th className="px-3 py-2.5">Role</th><th className="px-3 py-2.5">Consent</th><th className="px-3 py-2.5">Added</th></tr></thead>
               <tbody>{sections.applicants.map((applicant) => {
                 const person = applicant.identity || {}
-                const personName = person.legal_name || person.organisation_name || (applicant.consent_withdrawn_at ? "Consent withdrawn" : "Private details restricted")
+                const personName = person.legal_name || person.organisation_name || (applicant.consent_withdrawn_at ? "Consent withdrawn" : applicant.identity_unavailable ? "Private identity unavailable" : "Private details restricted")
                 return <tr key={applicant.id} className="border-b border-border/50 last:border-0">
                   <td className="px-3 py-3"><p className="text-[13px] font-medium">{personName}</p><p className="mt-0.5 text-xs text-muted-foreground">{person.email || person.phone || label(applicant.applicant_kind)}</p></td>
                   <td className="px-3 py-3 text-xs capitalize">{label(applicant.applicant_role)}</td>

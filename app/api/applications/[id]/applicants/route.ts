@@ -95,8 +95,19 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
     .order("created_at", { ascending: true })
 
   if (error) return dbError("applications/list-applicants", error, 503)
-  try {
-    const visible = (data ?? []).map((row: Record<string, any>) => ({
+  const visible = (data ?? []).map((row: Record<string, any>) => {
+    let identity: Record<string, unknown> | null = null
+    let identityUnavailable = false
+    if (canViewPrivate && !row.consent_withdrawn_at && row.identity_payload_ciphertext) {
+      try {
+        identity = JSON.parse(decryptField(row.identity_payload_ciphertext, {
+          context: "application_applicants.identity_payload",
+        }))
+      } catch {
+        identityUnavailable = true
+      }
+    }
+    return {
       id: row.id,
       applicant_role: row.applicant_role,
       applicant_kind: row.applicant_kind,
@@ -105,17 +116,13 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
       consent_withdrawn_at: row.consent_withdrawn_at,
       submitted_at: row.submitted_at,
       created_at: row.created_at,
-      identity: canViewPrivate && !row.consent_withdrawn_at && row.identity_payload_ciphertext
-        ? JSON.parse(decryptField(row.identity_payload_ciphertext, { context: "application_applicants.identity_payload" }))
-        : null,
-    }))
-    const response = successResponse({ data: visible, private_data_visible: canViewPrivate })
-    response.headers.set("Cache-Control", "no-store, max-age=0")
-    return response
-  } catch (error) {
-    if (error instanceof FieldEncryptionError) return errorResponse("Applicant details cannot be decrypted with the configured encryption keys.", 503)
-    return errorResponse("Applicant details could not be read securely.", 503)
-  }
+      identity,
+      identity_unavailable: identityUnavailable,
+    }
+  })
+  const response = successResponse({ data: visible, private_data_visible: canViewPrivate })
+  response.headers.set("Cache-Control", "no-store, max-age=0")
+  return response
 })
 
 /**
