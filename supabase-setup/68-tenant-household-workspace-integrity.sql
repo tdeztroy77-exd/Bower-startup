@@ -8,7 +8,7 @@ create or replace function public.enforce_tenant_workspace_relationship()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog
 as $$
 declare
   v_parent_user_id uuid;
