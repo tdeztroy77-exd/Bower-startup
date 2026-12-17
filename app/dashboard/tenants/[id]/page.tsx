@@ -171,7 +171,7 @@ export default function TenantPage() {
             <StatusPill tone={statusTone(tenant.status)} dot>{tenant.status || "unknown"}</StatusPill>
             {leaseExpiringSoon ? <StatusPill tone="danger"><AlertTriangle className="size-3" />Lease ends in {daysUntilExpiry} days</StatusPill> : null}
             <Button asChild size="sm" variant="outline" className="rounded-lg">
-              <Link href={`/dashboard/tenants/${tenant.id}/personal`}><Pencil className="mr-1.5 size-3.5" />Edit details</Link>
+              <Link href={`/dashboard/tenants/${tenant.id}/personal`}><Pencil className="mr-1.5 size-3.5" />Personal details</Link>
             </Button>
             <MpesaPayButton
               tenantId={tenant.id}
@@ -211,7 +211,7 @@ export default function TenantPage() {
       </Section>
 
       <Section title="Contact details" description="Primary communication details. Sensitive identity information stays in Personal details." action={
-        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}/personal`}>Manage contacts</Link></Button>
+        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}/personal`}>Contact details</Link></Button>
       }>
         <dl>
           <DetailRow label="Email">{tenant.email ? <a href={`mailto:${tenant.email}`} className="text-primary hover:underline break-all">{tenant.email}</a> : "Not provided"}</DetailRow>
