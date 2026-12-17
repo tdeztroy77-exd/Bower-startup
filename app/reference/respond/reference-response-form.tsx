@@ -2,10 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 
-type Props = { token: string }
+type Props = { token?: string }
 type Consent = "undecided" | "yes" | "no"
 
-export default function ReferenceResponseForm({ token }: Props) {
+export default function ReferenceResponseForm({ token = "" }: Props) {
+  const [activeToken, setActiveToken] = useState(token)
   const [consent, setConsent] = useState<Consent>("undecided")
   const [relationshipConfirmed, setRelationshipConfirmed] = useState<"yes" | "no" | "">("")
   const [relationshipDuration, setRelationshipDuration] = useState("")
@@ -18,14 +19,17 @@ export default function ReferenceResponseForm({ token }: Props) {
   const [complete, setComplete] = useState(false)
 
   useEffect(() => {
-    // The bearer token remains only in component memory after initial page load.
+    // The bearer token is carried in the URL fragment, never sent to the server,
+    // then removed from the address bar and kept only in component memory.
+    const fragment = window.location.hash.slice(1)
+    if (fragment) setActiveToken(fragment)
     window.history.replaceState(null, "", window.location.pathname)
   }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMessage("")
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(activeToken)) {
       setMessage("This reference link is invalid or has expired.")
       return
     }
@@ -45,7 +49,7 @@ export default function ReferenceResponseForm({ token }: Props) {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          token,
+          token: activeToken,
           consent: consent === "yes",
           consent_version: "reference-response-v1",
           ...(consent === "yes" ? {
@@ -89,7 +93,7 @@ export default function ReferenceResponseForm({ token }: Props) {
             Your decision is recorded securely.
           </p>
 
-          {!token ? (
+          {!activeToken ? (
             <div className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-700" role="alert">
               This reference link is invalid or has expired.
             </div>
