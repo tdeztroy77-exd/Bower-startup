@@ -1,5 +1,6 @@
 "use client"
 
+import type React from "react"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -12,7 +13,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
 
 type Member = {id:string;full_name:string;email:string|null;phone:string|null;role:string;relationship:string|null;occupancy_status:string;occupancy_start:string|null;occupancy_end:string|null}
-type Household = {id:string;household_name:string;status:string;property_id:string|null;properties?:{name:string}|null}
+type Household = {id:string;household_name:string;status:string;property_id:string|null;company_id:string|null;properties?:{name:string}|null}
 
 export default function HouseholdDetailPage(){
  const params=useParams<{id:string}>()
@@ -29,7 +30,7 @@ export default function HouseholdDetailPage(){
  const load=async()=>{
   const supabase=createClient()
   const [h,m]=await Promise.all([
-   supabase.from("tenant_households").select("id,household_name,status,property_id,properties(name)").eq("id",params.id).maybeSingle(),
+   supabase.from("tenant_households").select("id,household_name,status,property_id,company_id,properties(name)").eq("id",params.id).maybeSingle(),
    supabase.from("household_members").select("id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end").eq("household_id",params.id).order("created_at")
   ])
   if(h.error||!h.data)setError(h.error?.message||"Household not found.")
@@ -45,7 +46,7 @@ export default function HouseholdDetailPage(){
   const {data:{user}}=await supabase.auth.getUser()
   if(!user||!household){setError("Your session has expired or the household is unavailable.");setSaving(false);return}
   const {error:insertError}=await supabase.from("household_members").insert({
-   user_id:user.id,company_id:null,household_id:household.id,full_name:name.trim(),
+   user_id:user.id,company_id:household.company_id,household_id:household.id,full_name:name.trim(),
    role,relationship:relationship.trim()||null,occupancy_status:role==="guarantor"?"pending":"pending"
   })
   if(insertError)setError(insertError.message)
@@ -75,7 +76,7 @@ export default function HouseholdDetailPage(){
   </form>:null}
   <div className="overflow-x-auto border-y border-border/70">
    <table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-3 py-3">Person</th><th className="px-3 py-3">Role</th><th className="px-3 py-3">Relationship</th><th className="px-3 py-3">Occupancy</th><th className="px-3 py-3 text-right">Action</th></tr></thead>
-    <tbody>{members.length===0?<tr><td colSpan={5} className="px-3 py-12 text-center text-muted-foreground"><Users className="mx-auto mb-2 size-5"/><p>No household members yet</p></td></tr>:members.map(member=><tr key={member.id} className="border-b border-border/50 last:border-0"><td className="px-3 py-3"><p className="font-medium">{member.full_name}</p><p className="text-xs text-muted-foreground">{member.email||member.phone||"No contact added"}</p></td><td className="px-3 py-3 text-xs capitalize text-muted-foreground">{member.role.replaceAll("_"," ")}</td><td className="px-3 py-3 text-xs text-muted-foreground">{member.relationship||"—"}</td><td className="px-3 py-3"><span className="text-xs capitalize text-muted-foreground">{member.occupancy_status}</span></td><td className="px-3 py-3 text-right">{member.occupancy_status==="pending"&&member.role!=="guarantor"&&member.role!=="emergency_contact"?<Button size="xs" variant="outline" onClick={()=>void updateStatus(member,"approved")}>Approve occupant</Button>:member.occupancy_status==="approved"?<Button size="xs" variant="ghost" onClick={()=>void updateStatus(member,"moved_out")}>Mark moved out</Button>:null}</td></tr>)}</tbody>
+    <tbody>{members.length===0?<tr><td colSpan={5} className="px-3 py-12 text-center text-muted-foreground"><Users className="mx-auto mb-2 size-5"/><p>No household members yet</p></td></tr>:members.map(member=><tr key={member.id} className="border-b border-border/50 last:border-0"><td className="px-3 py-3"><p className="font-medium">{member.full_name}</p><p className="text-xs text-muted-foreground">{member.email||member.phone||"No contact added"}</p></td><td className="px-3 py-3 text-xs capitalize text-muted-foreground">{member.role.replaceAll("_"," ")}</td><td className="px-3 py-3 text-xs text-muted-foreground">{member.relationship||"—"}</td><td className="px-3 py-3"><span className="text-xs capitalize text-muted-foreground">{member.occupancy_status}</span></td><td className="px-3 py-3 text-right">{member.occupancy_status==="pending"&&member.role!=="guarantor"&&member.role!=="emergency_contact"?<Button size="sm" variant="outline" onClick={()=>void updateStatus(member,"approved")}>Approve occupant</Button>:member.occupancy_status==="approved"?<Button size="xs" variant="ghost" onClick={()=>void updateStatus(member,"moved_out")}>Mark moved out</Button>:null}</td></tr>)}</tbody>
    </table>
   </div>
  </div>

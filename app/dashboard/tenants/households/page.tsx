@@ -1,5 +1,6 @@
 "use client"
 
+import type React from "react"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { House, Loader2, Plus, Search, Users } from "lucide-react"
@@ -14,7 +15,7 @@ type Household = { id: string; household_name: string; status: string; property_
 
 export default function HouseholdsPage() {
   const [rows,setRows] = useState<Household[]>([])
-  const [properties,setProperties] = useState<{id:string;name:string}[]>([])
+  const [properties,setProperties] = useState<{id:string;name:string;company_id:string|null}[]>([])
   const [loading,setLoading] = useState(true)
   const [saving,setSaving] = useState(false)
   const [query,setQuery] = useState("")
@@ -27,7 +28,7 @@ export default function HouseholdsPage() {
     const supabase=createClient()
     const [households,propertyRows]=await Promise.all([
       supabase.from("tenant_households").select("id,household_name,status,property_id,primary_tenant_id,created_at,properties(name),household_members(id,occupancy_status)").order("created_at",{ascending:false}),
-      supabase.from("properties").select("id,name").order("name")
+      supabase.from("properties").select("id,name,company_id").order("name")
     ])
     if(households.error) setError(households.error.message)
     else setRows((households.data||[]) as Household[])
@@ -41,10 +42,9 @@ export default function HouseholdsPage() {
     const supabase=createClient()
     const {data:{user}}=await supabase.auth.getUser()
     if(!user){setError("Your session has expired. Sign in again.");setSaving(false);return}
-    const selected=properties.find(p=>p.id===propertyId)
     const {error:insertError}=await supabase.from("tenant_households").insert({
       user_id:user.id, property_id:propertyId==="none"?null:propertyId,
-      household_name:name.trim(), company_id:null, status:"active"
+      household_name:name.trim(), company_id:properties.find(p=>p.id===propertyId)?.company_id || null, status:"active"
     })
     if(insertError) setError(insertError.message)
     else {setName("");setPropertyId("none");setShowCreate(false);await load()}
