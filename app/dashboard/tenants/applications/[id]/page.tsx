@@ -181,9 +181,13 @@ export default function ApplicationWorkspacePage() {
 
   async function addApplicant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSavingApplicant(true)
     setError(null)
     const identityPayload = Object.fromEntries(Object.entries(identity).filter(([, value]) => value.trim()))
+    if (!identityPayload.email && !identityPayload.phone) {
+      setError("Add an email address or phone number for the applicant.")
+      return
+    }
+    setSavingApplicant(true)
     try {
       const response = await fetch(`/api/applications/${id}/applicants`, {
         method: "POST",
@@ -339,7 +343,7 @@ export default function ApplicationWorkspacePage() {
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">Applicants</h2>
           {application.status === "draft" && (permissions.view_private_data || permissions.make_decisions) ? (
-            <Button size="sm" variant="outline" onClick={() => setShowApplicantForm((value) => !value)}><Plus className="size-3.5" />Add applicant</Button>
+            <Button size="sm" variant="outline" onClick={() => { setApplicantRole(primaryApplicantExists ? "co_applicant" : "primary"); setShowApplicantForm((value) => !value) }}><Plus className="size-3.5" />Add applicant</Button>
           ) : null}
         </div>
         {sectionErrors.applicants ? <p className="text-xs text-muted-foreground">{sectionErrors.applicants}</p> : null}
@@ -366,7 +370,7 @@ export default function ApplicationWorkspacePage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <label className={labelClass}>Applicant role
                 <select value={applicantRole} onChange={(event) => setApplicantRole(event.target.value)} className={fieldClass}>
-                  <option value="primary">Primary applicant</option><option value="co_applicant">Co-applicant</option><option value="guarantor">Guarantor</option>
+                  {!primaryApplicantExists ? <option value="primary">Primary applicant</option> : null}<option value="co_applicant">Co-applicant</option><option value="guarantor">Guarantor</option>
                 </select>
               </label>
               <label className={labelClass}>Applicant type
