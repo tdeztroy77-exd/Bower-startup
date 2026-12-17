@@ -129,3 +129,5 @@ revoke all on function public.withdraw_application_reference_consent(uuid, uuid,
   from public, anon;
 grant execute on function public.withdraw_application_reference_consent(uuid, uuid, text)
   to authenticated;
+
+notify pgrst, 'reload schema';
