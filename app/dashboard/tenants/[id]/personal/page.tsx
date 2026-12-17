@@ -234,10 +234,7 @@ export default function TenantPersonalDetailsPage() {
 
   const endEmergencyContact = async (contactId: string) => {
     const supabase = createClient()
-    const now = new Date().toISOString()
-    const { error: endError } = await supabase.from("tenant_emergency_contacts").update({
-      is_primary: false, ended_at: now, updated_at: now,
-    }).eq("id", contactId)
+    const { error: endError } = await supabase.rpc("end_tenant_emergency_contact", { p_contact_id: contactId })
     if (endError) setError(endError.message)
     else await refreshEmergencyContacts()
   }
