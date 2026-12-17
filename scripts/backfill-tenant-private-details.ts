@@ -57,6 +57,7 @@ async function main() {
   let tenantsScanned = 0
   let privateRowsWritten = 0
   let privateRowsSkipped = 0
+  let nationalIdentifierRowsMigrated = 0
   let contactValuesEncrypted = 0
   let emergencyValuesEncrypted = 0
   let addressValuesEncrypted = 0
@@ -138,6 +139,7 @@ async function main() {
         if (identifierLookupError) throw new Error(`Could not inspect tenant identifier record: ${identifierLookupError.message}`)
 
         if (!existingIdentifier?.encrypted_value || !isEncryptedField(existingIdentifier.encrypted_value)) {
+          nationalIdentifierRowsMigrated += 1
           const encryptedIdentifier = encryptField(nationalId, {
             context: "tenant_identifiers.encrypted_value",
           })
@@ -220,6 +222,7 @@ async function main() {
   console.log(`  tenant rows scanned: ${tenantsScanned}`)
   console.log(`  private detail rows ${apply ? "written/merged" : "to create/merge"}: ${privateRowsWritten}`)
   console.log(`  private detail rows skipped: ${privateRowsSkipped}`)
+  console.log(`  national identifiers ${apply ? "migrated" : "to migrate"}: ${nationalIdentifierRowsMigrated}`)
   console.log(`  alternate contact values ${apply ? "encrypted" : "to encrypt"}: ${contactValuesEncrypted}`)
   console.log(`  emergency contact values ${apply ? "encrypted" : "to encrypt"}: ${emergencyValuesEncrypted}`)
   console.log(`  address values ${apply ? "encrypted" : "to encrypt"}: ${addressValuesEncrypted}`)
