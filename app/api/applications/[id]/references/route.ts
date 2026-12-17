@@ -32,9 +32,15 @@ async function permission(supabase: any, applicationId: string, permissionName: 
 
 export const GET = withAuth(async (_request: NextRequest, { supabase }, params) => {
   if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)
-  const access = await permission(supabase, params.id, "view_private_data")
-  if (access.error) return dbError("applications/references-permission", access.error, 503)
-  if (!access.allowed) return errorResponse("You do not have permission to view application references.", 403)
+  const [privateAccess, manageAccess] = await Promise.all([
+    permission(supabase, params.id, "view_private_data"),
+    permission(supabase, params.id, "manage_references"),
+  ])
+  if (privateAccess.error) return dbError("applications/references-private-permission", privateAccess.error, 503)
+  if (manageAccess.error) return dbError("applications/references-manage-permission", manageAccess.error, 503)
+  if (!privateAccess.allowed && !manageAccess.allowed) {
+    return errorResponse("You do not have permission to view application references.", 403)
+  }
 
   const { data, error } = await supabase
     .from("application_references")
