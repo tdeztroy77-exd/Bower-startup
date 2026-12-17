@@ -144,6 +144,6 @@ test("tenant SECURITY DEFINER trigger function uses a pinned search path and is 
   )
   assert.match(triggerFunction, /security definer/i)
   assert.match(triggerFunction, /set search_path = pg_catalog/i)
-  assert.match(hardening, /revoke all on function public\\.enforce_tenant_workspace_relationship\\(\\) from public, anon, authenticated, service_role/)
-  assert.doesNotMatch(hardening, /grant execute on function public\\.enforce_tenant_workspace_relationship\\(\\) to authenticated/)
+  assert.ok(hardening.includes("revoke all on function public.enforce_tenant_workspace_relationship() from public, anon, authenticated, service_role;"))
+  assert.ok(!hardening.includes("grant execute on function public.enforce_tenant_workspace_relationship() to authenticated;"))
 })
