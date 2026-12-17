@@ -589,8 +589,7 @@ notify pgrst, 'reload schema';
   );
 end;
 $function$;
-revoke all on function public.create_application_reference_request(uuid, uuid, text, text, text, timestamptz, text, timestamptz) from public, anon;
-grant execute on function public.create_application_reference_request(uuid, uuid, text, text, text, timestamptz, text, timestamptz) to authenticated;
+
 
 
 create or replace function public.submit_application_reference_response(
