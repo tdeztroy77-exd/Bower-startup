@@ -173,5 +173,5 @@ test("offer and tenancy financial terms require explicit financial permission", 
 })
 
 test("draft creation rejects a null source explicitly", () => {
-  assert.match(migration, /if p_source is null or p_source not in \\('staff','public_link','property_listing','referral','other'\\) then/i)
+  assert.ok(migration.includes("if p_source is null or p_source not in ('staff','public_link','property_listing','referral','other') then"))
 })
