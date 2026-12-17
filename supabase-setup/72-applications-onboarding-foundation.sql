@@ -463,6 +463,13 @@ as $function$
               and tm.user_id = private.current_bower_user_id()
               and tm.status = 'active' and tm.accepted_at is not null
          )
+         or a.assigned_reviewer_id is null
+         or exists (
+           select 1 from public.team_members reviewer
+            where reviewer.id = a.assigned_reviewer_id
+              and reviewer.user_id = private.current_bower_user_id()
+              and reviewer.status = 'active' and reviewer.accepted_at is not null
+         )
        )
   );
 $function$;
@@ -492,6 +499,13 @@ as $function$
             where tm.id = coalesce(ma.assigned_member_id, ma.lead_member_id)
               and tm.user_id = private.current_bower_user_id()
               and tm.status = 'active' and tm.accepted_at is not null
+         )
+         or a.assigned_reviewer_id is null
+         or exists (
+           select 1 from public.team_members reviewer
+            where reviewer.id = a.assigned_reviewer_id
+              and reviewer.user_id = private.current_bower_user_id()
+              and reviewer.status = 'active' and reviewer.accepted_at is not null
          )
        )
   );
