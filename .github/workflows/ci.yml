@@ -47,6 +47,7 @@ jobs:
       - run: pnpm test:application-read-routes
       - run: pnpm test:application-reference-screening
       - run: pnpm test:application-document-routes
+      - run: pnpm test:application-reference-withdrawal
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |
           ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib
