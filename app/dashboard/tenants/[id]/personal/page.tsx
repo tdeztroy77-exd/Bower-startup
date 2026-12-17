@@ -124,25 +124,29 @@ export default function TenantPersonalDetailsPage() {
       email: emergencyEmail.trim() || null,
       updated_at: new Date().toISOString(),
     }
-    const result = editingEmergencyId
-      ? await supabase.from("tenant_emergency_contacts").update(values).eq("id", editingEmergencyId)
-      : await supabase.from("tenant_emergency_contacts").insert({
-          ...values,
-          user_id: user.id,
-          company_id: companyId,
-          tenant_id: params.id,
-          is_primary: false,
-        })
-    if (result.error) {
-      setError(result.error.message)
+    let writeError: { message: string } | null = null
+    let insertedId: string | null = null
+    if (editingEmergencyId) {
+      const { error: updateError } = await supabase.from("tenant_emergency_contacts").update(values).eq("id", editingEmergencyId)
+      writeError = updateError
     } else {
-      if (!editingEmergencyId && emergencyContacts.length === 0) {
-        const { data: inserted } = await supabase.from("tenant_emergency_contacts")
-          .select("id").eq("tenant_id", params.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
-        if (inserted?.id) {
-          const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: inserted.id })
-          if (primaryError) setError(primaryError.message)
-        }
+      const { data: inserted, error: insertError } = await supabase.from("tenant_emergency_contacts").insert({
+        ...values,
+        user_id: user.id,
+        company_id: companyId,
+        tenant_id: params.id,
+        is_primary: false,
+      }).select("id").single()
+      writeError = insertError
+      insertedId = inserted?.id || null
+    }
+    if (writeError) {
+      setError(writeError.message)
+    } else {
+      const hasActiveContacts = emergencyContacts.some(contact => !contact.ended_at)
+      if (insertedId && !hasActiveContacts) {
+        const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: insertedId })
+        if (primaryError) setError(primaryError.message)
       }
       setEmergencyName("")
       setEmergencyRelationship("")
