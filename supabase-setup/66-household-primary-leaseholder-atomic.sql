@@ -8,7 +8,7 @@ create or replace function public.set_household_primary_leaseholder(
 )
 returns void
 language plpgsql
-set search_path = public
+set search_path = pg_catalog
 as $$
 declare
   v_household_id uuid;
