@@ -67,7 +67,7 @@ export default function HouseholdDetailPage() {
       supabase.from("household_members")
         .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
         .eq("household_id", params.id).order("created_at"),
-      supabase.from("tenants").select("id,full_name,email,phone").order("full_name"),
+      supabase.from("tenants").select("id,full_name,email,phone,company_id").order("full_name"),
       supabase.from("properties").select("id,name,company_id").order("name"),
     ])
 
@@ -82,7 +82,7 @@ export default function HouseholdDetailPage() {
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
-    if (!tenantResult.error) setTenantOptions((tenantResult.data || []) as TenantOption[])
+    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter(tenant => tenant.company_id === householdResult.data?.company_id) as TenantOption[])
     if (!propertyResult.error) setPropertyOptions(propertyResult.data || [])
     setLoading(false)
   }, [params.id])
@@ -95,7 +95,12 @@ export default function HouseholdDetailPage() {
     setHouseholdSaving(true)
     setError(null)
     const selectedProperty = propertyOptions.find(property => property.id === householdPropertyId)
-    const nextCompanyId = selectedProperty ? selectedProperty.company_id : household.company_id
+    if (selectedProperty && selectedProperty.company_id !== household.company_id) {
+      setError("A household cannot be moved between personal and company workspaces. Choose a property in the existing workspace.")
+      setHouseholdSaving(false)
+      return
+    }
+    const nextCompanyId = household.company_id
     const supabase = createClient()
     const { error: updateError } = await supabase.from("tenant_households").update({
       household_name: householdName.trim(),
@@ -230,7 +235,7 @@ export default function HouseholdDetailPage() {
       {editingHousehold ? (
         <form onSubmit={saveHousehold} className="grid gap-3 border-y border-border/70 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div className="space-y-1.5"><Label htmlFor="household-edit-name">Household name</Label><Input id="household-edit-name" value={householdName} onChange={event => setHouseholdName(event.target.value)} required /></div>
-          <div className="space-y-1.5"><Label>Associated property</Label><Select value={householdPropertyId} onValueChange={setHouseholdPropertyId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{propertyOptions.map(property => <SelectItem key={property.id} value={property.id}>{property.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1.5"><Label>Associated property</Label><Select value={householdPropertyId} onValueChange={setHouseholdPropertyId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Not assigned</SelectItem>{propertyOptions.filter(property => property.company_id === household.company_id).map(property => <SelectItem key={property.id} value={property.id}>{property.name}</SelectItem>)}</SelectContent></Select></div>
           <div className="flex gap-2"><Button type="submit" size="sm" disabled={householdSaving || !householdName.trim()}>{householdSaving ? "Saving…" : "Save changes"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => { setEditingHousehold(false); setHouseholdName(household.household_name); setHouseholdPropertyId(household.property_id || "none") }}>Cancel</Button></div>
         </form>
       ) : null}
