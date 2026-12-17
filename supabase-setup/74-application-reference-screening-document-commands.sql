@@ -771,8 +771,7 @@ begin
   return jsonb_build_object('screening_id', v_screening_id, 'status', 'pending');
 end;
 $function$;
-revoke all on function public.create_application_screening(uuid, uuid, text, text, text, text) from public, anon;
-grant execute on function public.create_application_screening(uuid, uuid, text, text, text, text) to authenticated;
+
 
 
 create or replace function public.complete_application_screening(
