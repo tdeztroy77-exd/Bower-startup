@@ -1160,7 +1160,7 @@ create policy application_documents_object_upload on storage.objects
 revoke all on public.application_intake_tokens from anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
 
--- Authenticated clients receive read-only table access. Writes flow through
+-- Authenticated clients receive read-only access to tables. Writes flow through
 -- narrowly scoped SECURITY DEFINER commands after explicit Bower authorization.
 grant select on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
