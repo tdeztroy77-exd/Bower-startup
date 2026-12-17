@@ -22,6 +22,7 @@ test("database status transitions follow the shared application lifecycle", () =
 
 test("submission requires a primary applicant and recorded consent", () => {
   assert.ok(migration.includes("primary_applicant_and_consent_required_before_submission"))
+  assert.ok(migration.includes("a.consent_withdrawn_at is null"))
   assert.ok(migration.includes("decision_reason_code = case when p_to_status in ('rejected','withdrawn') then p_reason_code"))
   assert.ok(migration.includes("p_reason_code is null or p_reason_code not in"))
   assert.ok(migration.includes("application_status_changed"))
@@ -34,6 +35,7 @@ test("offer issuance requires manage_offers and encrypted terms", () => {
   assert.ok(migration.includes("private.has_application_permission(p_application_id, 'manage_offers')"))
   assert.ok(migration.includes("p_terms_ciphertext !~"))
   assert.ok(migration.includes("application_offer_terms_or_dates_invalid"))
+  assert.ok(migration.includes("case when coalesce(fee.value ->> 'amount','') ~"))
   assert.ok(migration.includes("status = 'issued'"))
   assert.ok(migration.includes("offer_issued"))
 })
@@ -52,6 +54,7 @@ test("unit reservations serialize on the unit and protect pending tenancies", ()
   assert.ok(migration.includes("tenancies_one_pending_or_active_per_unit_idx"))
   assert.ok(migration.includes("unit_has_pending_or_active_tenancy"))
   assert.ok(migration.includes("interval '48 hours'"))
+  assert.ok(migration.includes("get diagnostics v_reservation_rows = row_count"))
   assert.ok(migration.includes("unit_reservations"))
 })
 
