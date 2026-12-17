@@ -35,13 +35,13 @@ export default function HouseholdsPage() {
     else setRows((households.data||[]) as Household[])
     if(!propertyRows.error) {
       const availableProperties = (propertyRows.data || []) as HouseholdProperty[]
-      const companyIds = [...new Set(availableProperties.map(property => property.company_id).filter((id): id is string => Boolean(id)))]
-      const permissions = await Promise.all(companyIds.map(async companyId => {
-        const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: companyId })
-        return !permissionError && allowed === true ? companyId : null
+      const permissions = await Promise.all(availableProperties.map(async property => {
+        if (!property.company_id) return property.id
+        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_property", { p_property_id: property.id })
+        return !permissionError && allowed === true ? property.id : null
       }))
-      const manageableCompanies = new Set(permissions.filter((id): id is string => Boolean(id)))
-      setProperties(availableProperties.filter(property => !property.company_id || manageableCompanies.has(property.company_id)))
+      const manageablePropertyIds = new Set(permissions.filter((id): id is string => Boolean(id)))
+      setProperties(availableProperties.filter(property => !property.company_id || manageablePropertyIds.has(property.id)))
     }
     setLoading(false)
   }
