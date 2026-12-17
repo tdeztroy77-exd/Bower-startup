@@ -184,7 +184,7 @@ create table if not exists public.application_access_grants (
   application_id uuid not null references public.rental_applications(id) on delete cascade,
   member_id uuid not null references public.team_members(id) on delete cascade,
   permissions text[] not null default '{}'
-    check (permissions <@ array['view_private_data','review_screening','manage_offers','make_decisions','convert']::text[]),
+    check (permissions <@ array['view_private_data','review_screening','view_financial_terms','manage_offers','make_decisions','convert']::text[]),
   granted_by uuid not null references auth.users(id) on delete restrict,
   granted_at timestamptz not null default now(),
   revoked_at timestamptz,
@@ -1102,7 +1102,7 @@ create policy application_screenings_read_private on public.application_screenin
 create policy application_documents_read_private on public.application_documents
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
 create policy application_offers_read on public.application_offers
-  for select to authenticated using (private.can_access_rental_application(application_id));
+  for select to authenticated using (private.has_application_permission(application_id, 'view_financial_terms'));
 create policy application_events_read on public.application_events
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy application_access_grants_read on public.application_access_grants
@@ -1110,7 +1110,7 @@ create policy application_access_grants_read on public.application_access_grants
 create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy tenancies_read on public.tenancies
-  for select to authenticated using (private.can_access_rental_application(application_id));
+  for select to authenticated using (private.has_application_permission(application_id, 'view_financial_terms'));
 create policy tenancy_occupants_read on public.tenancy_occupants
   for select to authenticated using (
     exists (select 1 from public.tenancies t where t.id = tenancy_id
