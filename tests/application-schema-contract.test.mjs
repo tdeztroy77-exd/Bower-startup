@@ -181,3 +181,9 @@ test("accountants can read financial terms only within rent-collection or accoun
   assert.ok(migration.includes("array['rent_collection','accounting']::text[]"))
   assert.ok(migration.includes("required_permission = 'view_financial_terms'"))
 })
+
+test("held reservations must be future-dated and cannot outlive their offer", () => {
+  assert.ok(migration.includes("if new.expires_at <= now() then"))
+  assert.ok(migration.includes("new.expires_at > v_offer_expires_at"))
+  assert.ok(migration.includes("reservation_expiry_must_be_future"))
+})
