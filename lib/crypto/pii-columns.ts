@@ -152,6 +152,64 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
       "Looked up by phone in the M-Pesa C2B validation path (app/api/mpesa/c2b/validation/route.ts:75-80) and compared in memory by the reconciliation engine (lib/reconcile.ts). Encrypted plus a blind index, or the public validation endpoint silently stops matching tenants (CRYPTO-002).",
   },
 
+  /* ------------------------------------------------------- tenant addresses */
+  {
+    table: "tenant_addresses",
+    column: "address_line_1",
+    mode: "randomised",
+    context: "tenant_addresses.address_line_1",
+    lookup: "none",
+    rationale: "Tenant residential, postal or registered address line. Stored encrypted and accessed through trusted server workflows.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "address_line_2",
+    mode: "randomised",
+    context: "tenant_addresses.address_line_2",
+    lookup: "none",
+    rationale: "Secondary tenant address line. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "city",
+    mode: "randomised",
+    context: "tenant_addresses.city",
+    lookup: "none",
+    rationale: "Tenant address locality. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "county",
+    mode: "randomised",
+    context: "tenant_addresses.county",
+    lookup: "none",
+    rationale: "Tenant address county or region. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "postal_code",
+    mode: "randomised",
+    context: "tenant_addresses.postal_code",
+    lookup: "none",
+    rationale: "Tenant address postal code. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "country",
+    mode: "randomised",
+    context: "tenant_addresses.country",
+    lookup: "none",
+    rationale: "Tenant address country. Stored encrypted.",
+  },
+  {
+    table: "tenant_identifiers",
+    column: "encrypted_value",
+    mode: "randomised",
+    context: "tenant_identifiers.encrypted_value",
+    lookup: "none",
+    rationale: "Government or business identifier. Stored as application-encrypted ciphertext; last-four metadata is the only display aid.",
+  },
+
   /* ---------------------------------------------------------- tenant contacts */
   {
     table: "tenant_contacts",
