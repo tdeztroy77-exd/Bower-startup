@@ -66,3 +66,13 @@ Before writing the application SQL migration:
 4. Write migration tests against a disposable schema snapshot, including cross-workspace and concurrency cases.
 
 No live migration is applied by this work.
+
+
+## Live database reconciliation — 2026-12-17
+
+A separate read-only inspection of the live Bower Supabase project confirmed:
+- no `tenant_households`, `rental_applications`, `application_*`, `unit_reservations`, `tenancies`, or `tenancy_occupants` tables currently exist in the live public schema;
+- `tenants` and `tenant_users` do exist, with the legacy `tenants.user_id` owner/workspace semantics and active-tenant-driven unit occupancy;
+- the latest recorded live migration is `20261212204559`.
+
+See `part-3-live-database-compatibility.md` for the full columns, policies, storage and helper-function compatibility map. The Part 3 additive SQL foundation is authored in `supabase-setup/72-applications-onboarding-foundation.sql`, but is not applied. It does not create tenant records or change occupancy. The tenant identity/household rollout must be reconciled before conversion code is implemented.
