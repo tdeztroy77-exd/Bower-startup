@@ -13,7 +13,7 @@ const referenceForm = readFileSync(new URL("../app/reference/respond/reference-r
 test("reference request requires applicant consent, permission and encrypted contact details", () => {
   assert.match(references, /applicant_contact_consent !== true/)
   assert.match(references, /applicant_consent_version/)
-  assert.doesNotMatch(references, /body\\.applicant_consented_at|p_applicant_consented_at/)
+  assert.doesNotMatch(references, /body\.applicant_consented_at|p_applicant_consented_at/)
   assert.match(references, /application_has_permission/)
   assert.match(references, /manage_references/)
   assert.match(references, /encryptField/)
@@ -46,7 +46,7 @@ test("screening creation requires recorded consent and the screening permission"
   assert.match(screenings, /review_screening/)
   assert.match(screenings, /create_application_screening/)
   assert.match(screenings, /consent_version/)
-  assert.doesNotMatch(screenings, /body\\.consented_at|p_consented_at/)
+  assert.doesNotMatch(screenings, /body\.consented_at|p_consented_at/)
 })
 
 test("screening results and reviewer notes are encrypted before the SQL command", () => {
@@ -59,7 +59,7 @@ test("screening results and reviewer notes are encrypted before the SQL command"
 
 test("reference, screening and document commands are scoped and do not grant anonymous table writes", () => {
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'manage_references'\)/)
-  assert.match(commands, /p_applicant_consent_version, now\\(\\)/)
+  assert.ok(commands.includes("p_applicant_consent_version, now()"))
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'review_screening'\)/)
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'manage_documents'\)/)
   assert.match(commands, /grant execute on function public\.submit_application_reference_response\(text, boolean, text, text\) to service_role/)
@@ -87,7 +87,7 @@ test("migration 74 has one complete definition per command and server-generated 
     assert.equal(commands.split("create or replace function public." + fn + "(").length - 1, 1)
   }
   assert.doesNotMatch(commands, /p_applicant_consent_version !~ '[^']* is null/)
-  assert.match(commands, /p_applicant_consent_version, now\\(\\)/)
-  assert.match(commands, /p_consent_version, now\\(\\)/)
+  assert.ok(commands.includes("p_applicant_consent_version, now()"))
+  assert.ok(commands.includes("p_consent_version, now()"))
   assert.doesNotMatch(commands, /p_applicant_consented_at|p_consented_at/)
 })

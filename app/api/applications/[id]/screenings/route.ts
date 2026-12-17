@@ -22,7 +22,7 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
 
   const { data, error } = await supabase
     .from("application_screenings")
-    .select("id, applicant_id, screening_type, method, status, result_classification, consent_version, consented_at, requested_at, completed_at, created_at")
+    .select("id, applicant_id, screening_type, method, status, result_classification, consent_version, consented_at, consent_withdrawn_at, requested_at, completed_at, created_at")
     .eq("application_id", params.id)
     .order("created_at", { ascending: false })
   if (error) return dbError("applications/list-screenings", error, 503)
