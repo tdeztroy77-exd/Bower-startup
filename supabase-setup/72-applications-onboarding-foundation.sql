@@ -214,12 +214,15 @@ create table if not exists public.unit_reservations (
   created_at timestamptz not null default now(),
   check (expires_at > starts_at)
 );
+-- Reservation creation and lifecycle changes are server-only; commands lock
+-- the unit and re-check offer expiry/availability in one transaction.
 create unique index if not exists unit_reservations_one_held_per_unit_idx
   on public.unit_reservations(unit_id) where status = 'held';
 create index if not exists unit_reservations_expiry_idx
   on public.unit_reservations(expires_at) where status = 'held';
 
--- Minimum tenancy conversion seam. No trigger here changes property_units.status.
+-- Minimum tenancy conversion seam. Tenancy rows are server-written and remain
+-- pending_activation until Part 4; no trigger here changes property_units.status.
 create table if not exists public.tenancies (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null unique references public.rental_applications(id) on delete restrict,
