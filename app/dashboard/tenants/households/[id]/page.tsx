@@ -305,7 +305,7 @@ export default function HouseholdDetailPage() {
           <tbody>
             {members.length === 0 ? <tr><td colSpan={7} className="px-3 py-12 text-center text-muted-foreground"><Users className="mx-auto mb-2 size-5" /><p>No household members yet</p></td></tr> :
               members.map(member => <tr key={member.id} className="border-b border-border/50 last:border-0">
-                <td className="px-3 py-3"><p className="font-medium">{member.full_name}</p><p className="text-xs text-muted-foreground">{member.email || member.phone || "No contact added"}</p></td>
+                <td className="px-3 py-3"><p className="font-medium">{member.tenant_id ? <Link href={`/dashboard/tenants/${member.tenant_id}`} className="hover:text-primary hover:underline">{member.full_name}</Link> : member.full_name}</p><p className="text-xs text-muted-foreground">{member.email || member.phone || "No contact added"}</p></td>
                 <td className="px-3 py-3 text-xs capitalize text-muted-foreground">{member.role.replaceAll("_", " ")}</td>
                 <td className="px-3 py-3 text-xs text-muted-foreground">{member.relationship || "—"}</td>
                 <td className="px-3 py-3"><span className="text-xs capitalize text-muted-foreground">{member.occupancy_status}</span></td>
