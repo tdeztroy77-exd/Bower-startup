@@ -450,27 +450,9 @@ create unique index if not exists household_members_one_primary_tenant_active_id
     and role = 'primary_leaseholder'
     and occupancy_status in ('pending','approved');
 
--- A household has one primary leaseholder at a time. The earlier index above
--- prevents the same tenant being primary in two households; this index closes
--- the separate race where two different tenants become primary in one household.
-do $
-begin
-  if exists (
-    select household_id
-    from public.household_members
-    where role = 'primary_leaseholder'
-      and occupancy_status in ('pending','approved')
-    group by household_id
-    having count(*) > 1
-  ) then
-    raise exception 'Multiple active primary leaseholders exist in one household. Resolve these memberships before applying migration 69.';
-  end if;
-end $;
-
-create unique index if not exists household_members_one_active_primary_per_household_idx
-  on public.household_members (household_id)
-  where role = 'primary_leaseholder'
-    and occupancy_status in ('pending','approved');
+-- Migration 64 already installs the unique household_id index. This
+-- command adds an explicit transition guard; the existing index remains the
+-- database-level concurrency backstop.
 
 -- Serialize primary-contact changes by tenant, not by the selected child row.
 -- Advisory transaction locks avoid deadlocks between two different contacts
