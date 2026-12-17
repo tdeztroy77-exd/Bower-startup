@@ -68,7 +68,7 @@ export default function HouseholdsPage() {
       <table className="w-full min-w-[650px] text-left text-sm">
         <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-3 py-3">Household</th><th className="px-3 py-3">Property</th><th className="px-3 py-3">Members</th><th className="px-3 py-3">Status</th><th className="px-3 py-3 text-right">Created</th></tr></thead>
         <tbody>
-          {loading?<tr><td colSpan={5} className="px-3 py-12 text-center text-muted-foreground"><Loader2 className="mx-auto size-4 animate-spin"/>Loading households…</td></tr>
+          {loading?<tr><td colSpan={5} role="status" aria-live="polite" className="px-3 py-8 text-center text-xs text-muted-foreground">Loading households…</td></tr>
           :filtered.length===0?<tr><td colSpan={5} className="px-3 py-12 text-center"><House className="mx-auto mb-2 size-5 text-muted-foreground"/><p className="font-medium">No households found</p><p className="mt-1 text-xs text-muted-foreground">Create a household to begin organising leaseholders and occupants.</p></td></tr>
           :filtered.map(row=><tr key={row.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30">
             <td className="px-3 py-3"><Link className="font-medium text-foreground hover:text-primary" href={`/dashboard/tenants/households/${row.id}`}>{row.household_name}</Link><p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{row.id.slice(0,8).toUpperCase()}</p></td>
