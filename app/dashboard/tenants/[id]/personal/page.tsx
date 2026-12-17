@@ -3,7 +3,7 @@
 import type React from "react"
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Loader2, Save, ShieldCheck, UserRound } from "lucide-react"
+import { Save, ShieldCheck, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -117,7 +117,7 @@ export default function TenantPersonalDetailsPage() {
     router.refresh()
   }
 
-  if (loading) return <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Loading personal details…</div>
+  if (loading) return <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading personal details…</p>
 
   return <div className="space-y-5">
     <PageHeader eyebrow="Tenant workspace" title="Personal details" description="Identity and contact information, kept separate from tenancy terms." />
