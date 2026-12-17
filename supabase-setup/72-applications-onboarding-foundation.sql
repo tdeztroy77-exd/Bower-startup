@@ -225,6 +225,7 @@ create table if not exists public.tenancies (
   application_id uuid not null unique references public.rental_applications(id) on delete restrict,
   accepted_offer_id uuid not null unique references public.application_offers(id) on delete restrict,
   primary_tenant_id uuid not null references public.tenants(id) on delete restrict,
+  household_id uuid references public.tenant_households(id) on delete restrict,
   property_id uuid not null references public.properties(id) on delete restrict,
   unit_id uuid references public.property_units(id) on delete restrict,
   management_arrangement_id uuid references public.property_management_arrangements(id) on delete set null,
@@ -248,9 +249,120 @@ create index if not exists tenancies_property_status_idx on public.tenancies(pro
 create unique index if not exists tenancies_one_active_per_unit_idx
   on public.tenancies(unit_id) where status = 'active' and unit_id is not null;
 
+create table if not exists public.tenancy_occupants (
+  id uuid primary key default gen_random_uuid(),
+  tenancy_id uuid not null references public.tenancies(id) on delete cascade,
+  household_member_id uuid not null references public.household_members(id) on delete restrict,
+  occupant_role text not null
+    check (occupant_role in ('primary_leaseholder','co_tenant','approved_occupant','dependant','authorised_visitor')),
+  is_contracting_party boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (tenancy_id, household_member_id)
+);
+create unique index if not exists tenancy_occupants_one_primary_idx
+  on public.tenancy_occupants(tenancy_id) where occupant_role = 'primary_leaseholder';
+
 alter table public.rental_applications
   add constraint rental_applications_converted_tenancy_fk
   foreign key (converted_tenancy_id) references public.tenancies(id) on delete set null;
+
+
+-- The household/member model comes from Part 1–2 migrations 63–71. Require
+-- an explicitly selected household for residential unit tenancies, and keep
+-- the household's property/company/primary tenant aligned with the tenancy.
+create or replace function private.validate_tenancy_household_scope()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_household_property_id uuid;
+  v_household_company_id uuid;
+  v_household_primary_tenant_id uuid;
+  v_unit_type text;
+begin
+  if new.household_id is null then
+    if new.unit_id is not null then
+      select unit_type into v_unit_type from public.property_units where id = new.unit_id;
+      if v_unit_type = 'residential' then
+        raise exception 'residential_tenancy_requires_explicit_household' using errcode = '23514';
+      end if;
+    end if;
+    return new;
+  end if;
+
+  select h.property_id, h.company_id, h.primary_tenant_id
+    into v_household_property_id, v_household_company_id, v_household_primary_tenant_id
+    from public.tenant_households h where h.id = new.household_id;
+  if not found
+     or v_household_property_id is distinct from new.property_id
+     or v_household_company_id is distinct from new.company_id
+     or v_household_primary_tenant_id is distinct from new.primary_tenant_id then
+    raise exception 'tenancy_household_workspace_or_primary_tenant_mismatch' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists tenancies_household_scope_guard on public.tenancies;
+create trigger tenancies_household_scope_guard
+before insert or update of household_id, property_id, company_id, primary_tenant_id, unit_id
+on public.tenancies
+for each row execute function private.validate_tenancy_household_scope();
+
+create or replace function private.validate_tenancy_occupant_scope()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_household_id uuid;
+  v_property_id uuid;
+  v_company_id uuid;
+  v_primary_tenant_id uuid;
+  v_member_household_id uuid;
+  v_member_tenant_id uuid;
+  v_member_role text;
+  v_member_status text;
+begin
+  select t.household_id, t.property_id, t.company_id, t.primary_tenant_id
+    into v_household_id, v_property_id, v_company_id, v_primary_tenant_id
+    from public.tenancies t where t.id = new.tenancy_id;
+  if not found or v_household_id is null then
+    raise exception 'tenancy_occupant_requires_linked_household' using errcode = '23514';
+  end if;
+
+  select hm.household_id, hm.tenant_id, hm.role, hm.occupancy_status
+    into v_member_household_id, v_member_tenant_id, v_member_role, v_member_status
+    from public.household_members hm where hm.id = new.household_member_id;
+  if not found
+     or v_member_household_id <> v_household_id
+     or v_member_role <> new.occupant_role
+     or v_member_status <> 'approved' then
+    raise exception 'tenancy_occupant_must_be_approved_member_of_selected_household' using errcode = '23514';
+  end if;
+
+  if new.occupant_role in ('primary_leaseholder','co_tenant') and v_member_tenant_id is null then
+    raise exception 'contracting_household_member_requires_tenant_identity' using errcode = '23514';
+  end if;
+  if new.occupant_role = 'primary_leaseholder'
+     and v_member_tenant_id is distinct from v_primary_tenant_id then
+    raise exception 'tenancy_primary_leaseholder_must_match_primary_tenant' using errcode = '23514';
+  end if;
+  if new.occupant_role in ('primary_leaseholder','co_tenant')
+     and not new.is_contracting_party then
+    raise exception 'leaseholder_and_co_tenant_must_be_contracting_parties' using errcode = '23514';
+  end if;
+  if new.occupant_role in ('approved_occupant','dependant','authorised_visitor')
+     and new.is_contracting_party then
+    raise exception 'non_contracting_occupant_cannot_be_contracting_party' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists tenancy_occupants_scope_guard on public.tenancy_occupants;
+create trigger tenancy_occupants_scope_guard
+before insert or update on public.tenancy_occupants
+for each row execute function private.validate_tenancy_occupant_scope();
 
 create or replace function private.validate_rental_application_scope()
 returns trigger
@@ -642,6 +754,7 @@ alter table public.application_access_grants enable row level security;
 alter table public.application_intake_tokens enable row level security;
 alter table public.unit_reservations enable row level security;
 alter table public.tenancies enable row level security;
+alter table public.tenancy_occupants enable row level security;
 
 create policy rental_applications_read on public.rental_applications
   for select to authenticated using (private.can_access_rental_application(id));
@@ -663,6 +776,11 @@ create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy tenancies_read on public.tenancies
   for select to authenticated using (private.can_access_rental_application(application_id));
+create policy tenancy_occupants_read on public.tenancy_occupants
+  for select to authenticated using (
+    exists (select 1 from public.tenancies t where t.id = tenancy_id
+      and private.can_access_rental_application(t.application_id))
+  );
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'application-documents',
@@ -712,12 +830,12 @@ grant all on public.application_intake_tokens to service_role;
 grant select on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies
+  public.unit_reservations, public.tenancies, public.tenancy_occupants
 to authenticated;
 grant all on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
-  public.unit_reservations, public.tenancies
+  public.unit_reservations, public.tenancies, public.tenancy_occupants
 to service_role;
 
 revoke all on function private.can_access_rental_application(uuid) from public, anon;
@@ -728,6 +846,8 @@ grant execute on function private.can_manage_rental_application(uuid) to authent
 grant execute on function private.has_application_permission(uuid, text) to authenticated, service_role;
 
 revoke all on function private.validate_rental_application_scope() from public, anon, authenticated;
+revoke all on function private.validate_tenancy_household_scope() from public, anon, authenticated;
+revoke all on function private.validate_tenancy_occupant_scope() from public, anon, authenticated;
 revoke all on function private.guard_rental_application_state() from public, anon, authenticated;
 revoke all on function private.guard_application_offer_state() from public, anon, authenticated;
 revoke all on function private.guard_application_tenant_identity_link() from public, anon, authenticated;
