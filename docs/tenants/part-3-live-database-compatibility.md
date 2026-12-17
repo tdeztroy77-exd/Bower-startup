@@ -121,3 +121,18 @@ The feature branch already contains the prerequisite tenant identity and househo
 - Migration 71 retires legacy plaintext identity/emergency-contact columns from `tenants`.
 
 Migration 72 is authored after this sequence. It adds `tenancies.household_id` and `tenancy_occupants.household_member_id`; its integrity triggers require approved household members and ensure the household's property/company/primary tenant matches the tenancy. It does not force occupant-only members into `tenants`.
+
+
+## Conversion execution constraint discovered in migration 68
+
+The Parts 1–2 workspace-integrity trigger on `tenant_households` and `household_members` requires `private.current_bower_user_id()` to resolve a signed-in Bower user. A bare service-role write does not provide that user context and must not be used to create household records.
+
+The eventual conversion command must therefore execute inside the authenticated Firebase-backed user context, with a permission-checked server/RPC boundary. It must atomically:
+1. create or explicitly link the primary tenant identity;
+2. persist the encrypted private tenant payload using the server-only `tenant_private_details` contract from migration 70;
+3. create/attach the household and approved primary-leaseholder member under the authenticated actor context;
+4. link the applicant to the tenant identity;
+5. create the `pending_activation` tenancy and its household-member occupant links;
+6. append the conversion event and mark the application converted.
+
+Do not split these writes into unrelated client requests. The tenant/household/tenancy conversion must roll back as one transaction if any step fails. Part 4 remains responsible for activation and unit occupancy.
