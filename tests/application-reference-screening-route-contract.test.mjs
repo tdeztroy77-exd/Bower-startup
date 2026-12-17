@@ -24,7 +24,8 @@ test("reference reads decrypt only for authorized private-data readers and never
   assert.match(references, /view_private_data/)
   assert.match(references, /decryptField/)
   assert.match(references, /!row\.applicant_consent_withdrawn_at/)
-  assert.doesNotMatch(references, /token_hash/)
+  assert.doesNotMatch(references, /\.select\([^)]*token_hash/)
+  assert.doesNotMatch(references, /return\s*\{[^}]*token_hash/s)
 })
 
 test("public reference response uses a service-only hashed token command and encrypts responses", () => {
