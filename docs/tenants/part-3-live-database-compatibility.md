@@ -193,4 +193,4 @@ A successful GitHub CI build is not a substitute for these database checks. No l
 The application schema also includes `application_reference_tokens`, a service-role-only table for hashed, expiring, revocable, single-use reference-response tokens. It is not readable by authenticated or anonymous roles.
 
 
-Migration 73 adds separate applicant/referee consent-withdrawal timestamps, bounded encrypted evidence payloads, and a storage/document MIME allowlist restricted to PDF, JPEG, PNG and WebP. It also removes the unused tenant identifier blind-index index until canonical lookup normalization is defined.
+Migration 70 removes the obsolete tenant contact and identifier lookup indexes because ciphertext is randomized and canonical blind-index lookup is not yet implemented. Migration 73 adds separate applicant/referee consent-withdrawal timestamps, bounded encrypted evidence payloads, and a storage/document MIME allowlist restricted to PDF, JPEG, PNG and WebP.
