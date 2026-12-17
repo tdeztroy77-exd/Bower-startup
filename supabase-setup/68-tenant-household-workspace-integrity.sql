@@ -91,6 +91,39 @@ begin
       raise exception 'New households must be attributed to the signed-in user';
     end if;
 
+    if new.primary_tenant_id is not null then
+      select user_id, company_id
+        into v_parent_user_id, v_parent_company_id
+      from public.tenants
+      where id = new.primary_tenant_id;
+
+      if not found then
+        raise exception 'Primary tenant identity does not exist';
+      end if;
+
+      if v_parent_company_id is distinct from new.company_id then
+        raise exception 'Primary tenant and household must belong to the same workspace';
+      end if;
+
+      if v_parent_company_id is null and v_parent_user_id <> auth.uid() then
+        raise exception 'You cannot assign another user's tenant as primary leaseholder';
+      elsif v_parent_company_id is not null
+        and not public.is_company_member(v_parent_company_id, auth.uid()) then
+        raise exception 'You are not a member of the primary tenant workspace';
+      end if;
+
+      if not exists (
+        select 1
+        from public.household_members hm
+        where hm.household_id = new.id
+          and hm.tenant_id = new.primary_tenant_id
+          and hm.role = 'primary_leaseholder'
+          and hm.occupancy_status = 'approved'
+      ) then
+        raise exception 'Primary tenant must have an approved primary leaseholder membership';
+      end if;
+    end if;
+
     return new;
   end if;
 
