@@ -756,8 +756,8 @@ create or replace function public.enforce_tenant_workspace_relationship()
 returns trigger
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth
-as $$
+set search_path = pg_catalog
+as $
 declare
   v_parent_user_id uuid;
   v_parent_company_id uuid;
@@ -1006,7 +1006,7 @@ revoke all on function public.set_tenant_contact_primary(uuid) from public;
 revoke all on function public.set_tenant_emergency_contact_primary(uuid) from public;
 revoke all on function public.end_tenant_emergency_contact(uuid) from public;
 revoke all on function public.set_household_primary_leaseholder(uuid, text) from public;
-revoke all on function public.enforce_tenant_workspace_relationship() from public;
+revoke all on function public.enforce_tenant_workspace_relationship() from public, anon, authenticated, service_role;
 
 grant execute on function public.set_tenant_contact_primary(uuid) to authenticated;
 grant execute on function public.set_tenant_emergency_contact_primary(uuid) to authenticated;
