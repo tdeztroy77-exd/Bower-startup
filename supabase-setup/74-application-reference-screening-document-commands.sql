@@ -7,7 +7,6 @@ create or replace function public.create_application_reference_request(
   p_relationship text,
   p_contact_payload_ciphertext text,
   p_applicant_consent_version text,
-  p_applicant_consented_at timestamptz,
   p_response_token_hash text,
   p_token_expires_at timestamptz
 )
@@ -71,7 +70,7 @@ begin
   )
   values (
     p_application_id, p_applicant_id, btrim(p_relationship), p_contact_payload_ciphertext,
-    p_applicant_consent_version, p_applicant_consented_at,
+    p_applicant_consent_version, now(),
     'pending', 'requested', v_actor, now()
   )
   returning id into v_reference_id;
@@ -97,8 +96,8 @@ begin
   );
 end;
 $function$;
-revoke all on function public.create_application_reference_request(uuid, uuid, text, text, text, timestamptz, text, timestamptz) from public, anon;
-grant execute on function public.create_application_reference_request(uuid, uuid, text, text, text, timestamptz, text, timestamptz) to authenticated;
+revoke all on function public.create_application_reference_request(uuid, uuid, text, text, text, text, timestamptz) from public, anon;
+grant execute on function public.create_application_reference_request(uuid, uuid, text, text, text, text, timestamptz) to authenticated;
 
 
 create or replace function public.submit_application_reference_response(
@@ -519,9 +518,6 @@ grant execute on function public.review_application_document(uuid, text, text) t
 
 notify pgrst, 'reload schema';
 
-     or p_applicant_consented_at is null
-     or p_applicant_consented_at > now()
-     or p_applicant_consented_at < now() - interval '365 days'
      or p_response_token_hash is null
      or p_response_token_hash !~ '^[a-f0-9]{64}$'
      or p_token_expires_at is null
