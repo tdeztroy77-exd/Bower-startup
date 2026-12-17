@@ -96,3 +96,6 @@ No migration is applied to the live Bower database as part of branch implementat
 - Rent schedules, deposits accounting, arrears and payment allocation beyond the accepted offer handoff.
 - Full tenant portal redesign.
 - Third-party credit bureau or background-check integrations unless separately approved; Part 3 supports a secure manual/provider-neutral screening record.
+
+
+Part 3 migration sequence currently prepared through `supabase-setup/75-application-document-access-audit.sql`. Migrations 63–75 are still pending application to the live Supabase project; apply them only after isolated PostgreSQL/Supabase validation and explicit release approval.
