@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Loader2, Plus, Search, Users } from "lucide-react"
+import { Plus, Search, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
@@ -92,7 +92,7 @@ export default function TenantsPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Loading people</div>
+        <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading people…</p>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center border-y border-border/70 py-16 text-center">
           <Users className="mb-3 size-6 text-muted-foreground"/>
