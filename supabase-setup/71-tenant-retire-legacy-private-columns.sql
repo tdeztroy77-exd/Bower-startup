@@ -6,27 +6,10 @@
 
 -- Fail closed if the encryption/backfill prerequisites were skipped. This
 -- preflight intentionally runs before any legacy column is removed.
-do $
+do $migration71$
 declare
   v_envelope_pattern constant text :=
-    '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}  drop column if exists national_id,
-  drop column if exists legal_name,
-  drop column if exists middle_name,
-  drop column if exists preferred_name,
-  drop column if exists date_of_birth,
-  drop column if exists nationality,
-  drop column if exists organisation_registration_number,
-  drop column if exists organisation_registration_country,
-  drop column if exists postal_address,
-  drop column if exists city,
-  drop column if exists county,
-  drop column if exists country,
-  drop column if exists emergency_contact_name,
-  drop column if exists emergency_contact_phone,
-  drop column if exists emergency_contact_email;
-
-notify pgrst, 'reload schema';
-;
+    '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$';
 begin
   if to_regclass('public.tenant_private_details') is null
      or to_regclass('public.tenant_identifiers') is null
@@ -139,8 +122,11 @@ begin
   ) then
     raise exception 'Legacy private tenant profile values have not all been migrated to tenant_private_details';
   end if;
-end $;
+end;
+$migration71$;
 
+-- No CASCADE: any unreviewed dependent view, function or constraint must stop
+-- this migration instead of being silently removed.
 alter table public.tenants
   drop column if exists national_id,
   drop column if exists legal_name,
