@@ -69,6 +69,8 @@ test("public reference page is no-index, no-referrer and strips the bearer token
   assert.match(referencePage, /index: false, follow: false/)
   assert.match(referencePage, /referrer: "no-referrer"/)
   assert.match(referenceForm, /history\.replaceState/)
+  assert.match(referenceForm, /window\.location\.hash/)
+  assert.match(references, /responseUrl\.hash = rawToken/)
   assert.match(referenceForm, /api\/public\/application-references\/respond/)
   assert.doesNotMatch(referenceForm, /localStorage|sessionStorage/)
 })
