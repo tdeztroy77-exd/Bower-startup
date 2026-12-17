@@ -103,7 +103,9 @@ export default function TenantPage() {
           supabase
             .from("tenants")
             .select(`
-              *,
+              id, tenant_type, first_name, last_name, full_name, email, phone,
+              status, lease_start_date, lease_end_date, monthly_rent,
+              deposit_amount, created_at, notes,
               properties (id, name, address, rent_amount, monthly_rent),
               property_units (unit_code, name)
             `)
