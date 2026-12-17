@@ -12,7 +12,7 @@ Read [the database operations guide](../db/README.md) before changing schema.
    name as the project identity.
 2. Inspect the live tables, columns, constraints, indexes, triggers, grants,
    RLS policies and existing records affected by the change.
-3. Add a new numbered SQL file. The current tenant/application review sequence extends through migration 77. Never edit or rename a migration already
+3. Add a new numbered SQL file. The current tenant/application review sequence extends through migration 78. Never edit or rename a migration already
    applied to a live environment.
 4. Test the SQL against the current schema in a transaction and verify the
    expected result before applying it.

@@ -30,3 +30,9 @@ test("consent withdrawal can erase encrypted payloads while retaining non-PII au
   assert.match(erasure, /application_references_referee_withdrawal_payload_check/)
   assert.match(erasure, /response_payload_ciphertext is null/)
 })
+
+test("payload-erasure prerequisites execute before the withdrawal function", () => {
+  assert.ok(migration.indexOf("alter column contact_payload_ciphertext drop not null") < migration.indexOf("create or replace function public.withdraw_application_reference_consent"))
+  assert.ok(migration.indexOf("application_references_received_metadata_check") < migration.indexOf("create or replace function public.withdraw_application_reference_consent"))
+  assert.match(migration, /status = case when status in \('not_requested','requested'\) then 'withdrawn'/)
+})

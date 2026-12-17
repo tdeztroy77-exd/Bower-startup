@@ -122,3 +122,4 @@ The live project currently has 20 tenant rows. Legacy emergency-contact names an
 The current live database still uses the existing tenant-to-unit occupancy triggers. The application migration introduces `pending_activation` tenancies and does not replace or alter those occupancy triggers. Part 4 must own activation and the eventual occupancy transition.
 
 No SQL from migrations 63–77 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
+| 78 | Permission-checked screening consent withdrawal and cancellation | Not applied |
