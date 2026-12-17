@@ -154,7 +154,7 @@ The live project was rechecked after the Part 3 branch changes. This was inspect
 
 1. Apply migration 63 before 64–69. It creates the tenant identity and household tables referenced by later scripts.
 2. Migration 65 copies legacy emergency-contact data into `tenant_emergency_contacts`. It now preserves phone/email-only records too, using a non-empty fallback display name where the legacy name is absent.
-3. Apply migrations 66–69. Migration 64 already enforces one active/pending primary leaseholder per household with a partial unique index. Migration 69 additionally prevents one tenant from being primary in multiple households; its approval command locks the household and requires the existing primary to be explicitly moved out before replacement. The duplicate household-level index was removed from migration 69.
+3. Apply migrations 66–69. Migration 64 already enforces one active/pending primary leaseholder per household with a partial unique index. Migration 69 additionally prevents one tenant from being primary in multiple households; its approval command locks the household and requires the existing primary to be explicitly moved out before replacement. The duplicate household-level index was removed from migration 69. Migration 64 remains the household-level uniqueness backstop; migration 69 adds the cross-household tenant uniqueness rule.
 4. Apply migration 70 to create the encrypted private-details table and restrict direct browser-role access to sensitive tables.
 5. Configure the encryption key registry before running the private-data backfill. Run the dry-run, inspect count-only output, then run `--apply`; confirm all rows are encrypted and decryptable.
 6. Migration 71 now has a database-side preflight before dropping legacy columns. It refuses to proceed if emergency contacts were not copied, any protected child-table values remain plaintext/invalid, legacy national IDs lack encrypted replacements, or private profile payloads are missing.
@@ -175,7 +175,7 @@ The current project issue scan reported warnings that predate this unapplied seq
 - multiple permissive RLS policies are reported across existing tables;
 - `pg_trgm` is installed in the public schema.
 
-These are existing project-wide findings, not proof that migrations 63–72 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
+These are existing project-wide findings, not proof that migrations 63–73 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
 
 ### Remaining migration validation gates
 
@@ -191,3 +191,6 @@ A successful GitHub CI build is not a substitute for these database checks. No l
 
 
 The application schema also includes `application_reference_tokens`, a service-role-only table for hashed, expiring, revocable, single-use reference-response tokens. It is not readable by authenticated or anonymous roles.
+
+
+Migration 73 adds separate applicant/referee consent-withdrawal timestamps, bounded encrypted evidence payloads, and a storage/document MIME allowlist restricted to PDF, JPEG, PNG and WebP. It also removes the unused tenant identifier blind-index index until canonical lookup normalization is defined.
