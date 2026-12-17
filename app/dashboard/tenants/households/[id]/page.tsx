@@ -135,8 +135,20 @@ export default function HouseholdDetailPage() {
       setError("Your session has expired. Sign in again.")
       return
     }
-    if (status === "approved" && member.role === "primary_leaseholder" && !member.tenant_id) {
-      setError("A primary leaseholder must be linked to a tenant identity.")
+    if (member.role === "primary_leaseholder") {
+      if (!member.tenant_id) {
+        setError("A primary leaseholder must be linked to a tenant identity.")
+        return
+      }
+      const { error: primaryError } = await supabase.rpc("set_household_primary_leaseholder", {
+        p_member_id: member.id,
+        p_status: status,
+      })
+      if (primaryError) {
+        setError(primaryError.message)
+        return
+      }
+      await load()
       return
     }
 
@@ -153,17 +165,6 @@ export default function HouseholdDetailPage() {
     if (updateError) {
       setError(updateError.message)
       return
-    }
-
-    if (member.role === "primary_leaseholder" && member.tenant_id && household) {
-      const { error: householdError } = await supabase.from("tenant_households").update({
-        primary_tenant_id: status === "approved" ? member.tenant_id : null,
-        updated_at: now,
-      }).eq("id", household.id)
-      if (householdError) {
-        setError(householdError.message)
-        return
-      }
     }
     await load()
   }
@@ -226,14 +227,15 @@ export default function HouseholdDetailPage() {
       ) : null}
       <div className="overflow-x-auto border-y border-border/70">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-3 py-3">Person</th><th className="px-3 py-3">Role</th><th className="px-3 py-3">Relationship</th><th className="px-3 py-3">Occupancy</th><th className="px-3 py-3 text-right">Action</th></tr></thead>
+          <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-3 py-3">Person</th><th className="px-3 py-3">Role</th><th className="px-3 py-3">Relationship</th><th className="px-3 py-3">Occupancy</th><th className="px-3 py-3">Occupancy period</th><th className="px-3 py-3 text-right">Action</th></tr></thead>
           <tbody>
-            {members.length === 0 ? <tr><td colSpan={5} className="px-3 py-12 text-center text-muted-foreground"><Users className="mx-auto mb-2 size-5" /><p>No household members yet</p></td></tr> :
+            {members.length === 0 ? <tr><td colSpan={6} className="px-3 py-12 text-center text-muted-foreground"><Users className="mx-auto mb-2 size-5" /><p>No household members yet</p></td></tr> :
               members.map(member => <tr key={member.id} className="border-b border-border/50 last:border-0">
                 <td className="px-3 py-3"><p className="font-medium">{member.full_name}</p><p className="text-xs text-muted-foreground">{member.email || member.phone || "No contact added"}</p></td>
                 <td className="px-3 py-3 text-xs capitalize text-muted-foreground">{member.role.replaceAll("_", " ")}</td>
                 <td className="px-3 py-3 text-xs text-muted-foreground">{member.relationship || "—"}</td>
                 <td className="px-3 py-3"><span className="text-xs capitalize text-muted-foreground">{member.occupancy_status}</span></td>
+                <td className="px-3 py-3 text-xs tabular-nums text-muted-foreground">{member.occupancy_start || "—"}{member.occupancy_end ? ` – ${member.occupancy_end}` : member.occupancy_start ? " – Current" : ""}</td>
                 <td className="px-3 py-3 text-right">
                   {member.occupancy_status === "pending" ? <Button size="sm" variant="outline" onClick={() => void updateStatus(member, "approved")}>Approve occupant</Button> :
                     member.occupancy_status === "approved" ? <Button size="sm" variant="ghost" onClick={() => void updateStatus(member, "moved_out")}>Mark moved out</Button> : null}
