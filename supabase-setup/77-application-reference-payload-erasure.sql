@@ -3,6 +3,16 @@
 alter table public.application_references
   alter column contact_payload_ciphertext drop not null;
 
+-- Redact any rows already marked withdrawn before enforcing the new checks.
+update public.application_references
+   set contact_payload_ciphertext = null,
+       response_payload_ciphertext = null
+ where applicant_consent_withdrawn_at is not null;
+
+update public.application_references
+   set response_payload_ciphertext = null
+ where referee_consent_status = 'withdrawn';
+
 alter table public.application_references
   drop constraint if exists application_references_received_metadata_check;
 alter table public.application_references
