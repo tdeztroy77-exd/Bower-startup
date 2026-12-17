@@ -10,6 +10,8 @@
 import { createClient } from "@supabase/supabase-js"
 import { decryptField, encryptField, isEncryptedField } from "@/lib/crypto/field-encryption"
 
+type BackfillClient = ReturnType<typeof createClient<any>>
+
 const PRIVATE_FIELDS = [
   "middle_name",
   "legal_name",
@@ -31,7 +33,7 @@ function hasValue(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0
 }
 
-async function columnExists(client: ReturnType<typeof createClient>, table: string, column: string) {
+async function columnExists(client: BackfillClient, table: string, column: string) {
   const { error } = await client.from(table).select(column).limit(0)
   if (!error) return true
   if (["42703", "PGRST204", "PGRST205", "42P01"].includes(error.code || "")) return false
@@ -75,7 +77,7 @@ async function main() {
     if (error) throw new Error(`Could not scan tenant private fields: ${error.message}`)
     if (!tenants?.length) break
 
-    for (const tenant of tenants as Array<Record<string, unknown>>) {
+    for (const tenant of tenants as unknown as Array<Record<string, unknown>>) {
       tenantsScanned += 1
       lastId = String(tenant.id)
       const legacyPayload: Record<string, string> = {}
@@ -195,7 +197,7 @@ async function main() {
       if (error) throw new Error(`Could not scan ${table}: ${error.message}`)
       if (!rows?.length) break
 
-      for (const row of rows as Array<Record<string, unknown>>) {
+      for (const row of rows as unknown as Array<Record<string, unknown>>) {
         tableLastId = String(row.id)
         const updates: Record<string, string> = {}
         for (const field of present) {
