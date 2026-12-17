@@ -80,7 +80,7 @@ export const GET = withAuth(async (request: NextRequest, { supabase }) => {
   let query = supabase
     .from("rental_applications")
     .select(
-      "id, application_reference, status, source, property_id, unit_id, requested_move_in_date, assigned_reviewer_id, submitted_at, created_at, updated_at",
+      "id, application_reference, status, source, property_id, unit_id, requested_move_in_date, assigned_reviewer_id, submitted_at, created_at, updated_at, property:properties(name,address,city,county), unit:property_units(unit_code,name)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -94,12 +94,14 @@ export const GET = withAuth(async (request: NextRequest, { supabase }) => {
   const { data, error, count } = await query
   if (error) return dbError("applications/list", error, 503)
 
-  return successResponse({
+  const response = successResponse({
     data: data ?? [],
     page,
     page_size: pageSize,
     total: count ?? 0,
   })
+  response.headers.set("Cache-Control", "no-store, max-age=0")
+  return response
 })
 
 /** Create an unsubmitted draft through the Firebase-authenticated SQL command. */

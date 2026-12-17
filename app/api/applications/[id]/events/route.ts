@@ -31,5 +31,7 @@ export const GET = withAuth(async (request: NextRequest, { supabase }, params) =
     .range((page - 1) * pageSize, page * pageSize - 1)
 
   if (error) return dbError("applications/events", error, 503)
-  return successResponse({ data: data ?? [], page, page_size: pageSize, total: count ?? 0 })
+  const response = successResponse({ data: data ?? [], page, page_size: pageSize, total: count ?? 0 })
+  response.headers.set("Cache-Control", "no-store, max-age=0")
+  return response
 })

@@ -1,4 +1,4 @@
-import { FieldEncryptionError, encryptField } from "@/lib/crypto/field-encryption"
+import { FieldEncryptionError, decryptField, encryptField } from "@/lib/crypto/field-encryption"
 import {
   dbError,
   errorResponse,
@@ -78,14 +78,44 @@ function cleanIdentity(value: unknown, kind: (typeof APPLICANT_KINDS)[number]) {
 export const GET = withAuth(async (_request: NextRequest, { supabase }, params) => {
   if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)
 
+  const access = await supabase.rpc("application_has_permission", {
+    p_application_id: params.id,
+    p_permission: "view_private_data",
+  })
+  if (access.error) return dbError("applications/applicants-private-permission", access.error, 503)
+  const canViewPrivate = access.data === true
+  const columns = canViewPrivate
+    ? "id, applicant_role, applicant_kind, consent_version, consented_at, consent_withdrawn_at, submitted_at, created_at, identity_payload_ciphertext"
+    : "id, applicant_role, applicant_kind, consent_version, consented_at, consent_withdrawn_at, submitted_at, created_at"
+
   const { data, error } = await supabase
     .from("application_applicants")
-    .select("id, applicant_role, applicant_kind, consent_version, consented_at, submitted_at, created_at")
+    .select(columns)
     .eq("application_id", params.id)
     .order("created_at", { ascending: true })
 
   if (error) return dbError("applications/list-applicants", error, 503)
-  return successResponse({ data: data ?? [] })
+  try {
+    const visible = (data ?? []).map((row: Record<string, any>) => ({
+      id: row.id,
+      applicant_role: row.applicant_role,
+      applicant_kind: row.applicant_kind,
+      consent_version: row.consent_version,
+      consented_at: row.consented_at,
+      consent_withdrawn_at: row.consent_withdrawn_at,
+      submitted_at: row.submitted_at,
+      created_at: row.created_at,
+      identity: canViewPrivate && !row.consent_withdrawn_at && row.identity_payload_ciphertext
+        ? JSON.parse(decryptField(row.identity_payload_ciphertext, { context: "application_applicants.identity_payload_ciphertext" }))
+        : null,
+    }))
+    const response = successResponse({ data: visible, private_data_visible: canViewPrivate })
+    response.headers.set("Cache-Control", "no-store, max-age=0")
+    return response
+  } catch (error) {
+    if (error instanceof FieldEncryptionError) return errorResponse("Applicant details cannot be decrypted with the configured encryption keys.", 503)
+    return errorResponse("Applicant details could not be read securely.", 503)
+  }
 })
 
 /**
