@@ -68,10 +68,13 @@ export default function TenantPersonalDetailsPage() {
     let active = true
     const load = async () => {
       const supabase = createClient()
-      const [tenantResult, emergencyResult] = await Promise.all([
+      const [tenantResult, contactsResult, emergencyResult] = await Promise.all([
         supabase.from("tenants")
           .select("company_id,tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,organisation_registration_number,organisation_registration_country,emergency_contact_name,emergency_contact_phone,emergency_contact_email,postal_address,city,county,country")
           .eq("id", params.id).maybeSingle(),
+        supabase.from("tenant_contacts")
+          .select("id,contact_type,contact_value,label,is_primary,is_verified")
+          .eq("tenant_id", params.id).order("created_at", { ascending: true }),
         supabase.from("tenant_emergency_contacts")
           .select("id,full_name,relationship,phone,email,is_primary,ended_at,created_at")
           .eq("tenant_id", params.id).order("created_at", { ascending: false }),
@@ -83,6 +86,8 @@ export default function TenantPersonalDetailsPage() {
         setCompanyId(tenantResult.data.company_id || null)
         setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(tenantResult.data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
       }
+      if (contactsResult.error) setError(contactsResult.error.message)
+      else setContacts((contactsResult.data || []) as ContactRecord[])
       if (emergencyResult.error) setError(emergencyResult.error.message)
       else setEmergencyContacts((emergencyResult.data || []) as EmergencyContactRecord[])
       setLoading(false)
@@ -94,6 +99,61 @@ export default function TenantPersonalDetailsPage() {
   const set = (key: keyof FormState, value: string) => {
     setForm(current => ({ ...current, [key]: value }))
     setSaved(false)
+  }
+
+  const refreshContacts = async () => {
+    const supabase = createClient()
+    const { data, error: refreshError } = await supabase.from("tenant_contacts")
+      .select("id,contact_type,contact_value,label,is_primary,is_verified")
+      .eq("tenant_id", params.id).order("created_at", { ascending: true })
+    if (refreshError) setError(refreshError.message)
+    else setContacts((data || []) as ContactRecord[])
+  }
+
+  const addContact = async () => {
+    if (!contactValue.trim()) return
+    setContactSaving(true)
+    setError(null)
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setError("Your session has expired. Sign in again.")
+      setContactSaving(false)
+      return
+    }
+    const { error: insertError } = await supabase.from("tenant_contacts").insert({
+      user_id: user.id,
+      company_id: companyId,
+      tenant_id: params.id,
+      contact_type: contactType,
+      contact_value: contactValue.trim(),
+      label: contactLabel.trim() || null,
+    })
+    if (insertError) setError(insertError.message)
+    else {
+      setContactValue("")
+      setContactLabel("")
+      await refreshContacts()
+    }
+    setContactSaving(false)
+  }
+
+  const makeContactPrimary = async (contactId: string) => {
+    setContactSaving(true)
+    const supabase = createClient()
+    const { error: primaryError } = await supabase.rpc("set_tenant_contact_primary", { p_contact_id: contactId })
+    if (primaryError) setError(primaryError.message)
+    else await refreshContacts()
+    setContactSaving(false)
+  }
+
+  const removeContact = async (contactId: string) => {
+    setContactSaving(true)
+    const supabase = createClient()
+    const { error: deleteError } = await supabase.from("tenant_contacts").delete().eq("id", contactId)
+    if (deleteError) setError(deleteError.message)
+    else await refreshContacts()
+    setContactSaving(false)
   }
 
   const refreshEmergencyContacts = async () => {
@@ -245,7 +305,7 @@ export default function TenantPersonalDetailsPage() {
         <Field label="Registration number (optional)"><Input value={form.organisation_registration_number} onChange={e=>set("organisation_registration_number",e.target.value)} /></Field>
         <Field label="Registration country"><Input value={form.organisation_registration_country} onChange={e=>set("organisation_registration_country",e.target.value)} placeholder="e.g. Kenya" /></Field>
       </Section>}
-      <Section title="Contact channels" description="Primary contact details. Additional channels can be recorded separately as the contacts workflow is expanded.">
+      <Section title="Contact channels" description="Primary contact details and additional channels. Choose a primary value for each contact type.">
         <Field label="Email"><Input type="email" value={form.email} onChange={e=>set("email",e.target.value)} /></Field>
         <Field label="Phone"><Input value={form.phone} onChange={e=>set("phone",e.target.value)} /></Field>
         <Field label="Preferred contact method"><Select value={form.preferred_contact_method || "unset"} onValueChange={v=>set("preferred_contact_method",v==="unset"?"":v)}><SelectTrigger><SelectValue placeholder="Choose a channel"/></SelectTrigger><SelectContent><SelectItem value="unset">Not specified</SelectItem><SelectItem value="phone">Phone</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="sms">SMS</SelectItem><SelectItem value="whatsapp">WhatsApp</SelectItem></SelectContent></Select></Field>
@@ -257,9 +317,9 @@ export default function TenantPersonalDetailsPage() {
             <Select value={contactType} onValueChange={setContactType}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="email">Email</SelectItem><SelectItem value="phone">Phone</SelectItem><SelectItem value="whatsapp">WhatsApp</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select>
             <Input value={contactValue} onChange={e=>setContactValue(e.target.value)} placeholder="Contact value"/>
             <Input value={contactLabel} onChange={e=>setContactLabel(e.target.value)} placeholder="Label (optional)"/>
-            <Button type="button" size="sm" variant="outline" disabled={contactSaving||!contactValue.trim()} onClick={async()=>{setContactSaving(true);setError(null);const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();const {data:tenant}=await supabase.from("tenants").select("company_id").eq("id",params.id).maybeSingle();if(!user||!tenant){setError("Could not verify tenant workspace.");setContactSaving(false);return;}const {error:insertError}=await supabase.from("tenant_contacts").insert({user_id:user.id,company_id:tenant.company_id,tenant_id:params.id,contact_type:contactType,contact_value:contactValue.trim(),label:contactLabel.trim()||null});if(insertError)setError(insertError.message);else{setContactValue("");setContactLabel("");const {data:rows}=await supabase.from("tenant_contacts").select("id,contact_type,contact_value,label,is_primary,is_verified").eq("tenant_id",params.id).order("created_at");setContacts((rows||[]) as ContactRecord[]);}setContactSaving(false);}}>Add channel</Button>
+            <Button type="button" size="sm" variant="outline" disabled={contactSaving||!contactValue.trim()} onClick={() => void addContact()}>Add channel</Button>
           </div>
-          <div className="overflow-x-auto border-y border-border/60"><table className="w-full text-left text-xs"><thead><tr className="text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-2 py-2">Type</th><th className="px-2 py-2">Contact</th><th className="px-2 py-2">Label</th><th className="px-2 py-2">Verification</th><th className="px-2 py-2 text-right"> </th></tr></thead><tbody>{contacts.length===0?<tr><td colSpan={5} className="px-2 py-4 text-muted-foreground">No additional contact channels recorded.</td></tr>:contacts.map(contact=><tr key={contact.id} className="border-t border-border/50"><td className="px-2 py-2 capitalize">{contact.contact_type}</td><td className="px-2 py-2 font-medium">{contact.contact_value}</td><td className="px-2 py-2 text-muted-foreground">{contact.label||"—"}</td><td className="px-2 py-2 text-muted-foreground">{contact.is_verified?"Verified":"Unverified"}</td><td className="px-2 py-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-destructive" onClick={async()=>{const supabase=createClient();const {error:deleteError}=await supabase.from("tenant_contacts").delete().eq("id",contact.id);if(deleteError)setError(deleteError.message);else setContacts(current=>current.filter(item=>item.id!==contact.id));}}>Remove</Button></td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto border-y border-border/60"><table className="w-full text-left text-xs"><thead><tr className="text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-2 py-2">Type</th><th className="px-2 py-2">Contact</th><th className="px-2 py-2">Label</th><th className="px-2 py-2">Verification</th><th className="px-2 py-2 text-right"> </th></tr></thead><tbody>{contacts.length===0?<tr><td colSpan={5} className="px-2 py-4 text-muted-foreground">No additional contact channels recorded.</td></tr>:contacts.map(contact=><tr key={contact.id} className="border-t border-border/50"><td className="px-2 py-2 capitalize">{contact.contact_type}</td><td className="px-2 py-2 font-medium">{contact.contact_value}{contact.is_primary ? <span className="ml-2 text-[10px] font-semibold text-primary">Primary</span> : null}</td><td className="px-2 py-2 text-muted-foreground">{contact.label||"—"}</td><td className="px-2 py-2 text-muted-foreground">{contact.is_verified?"Verified":"Unverified"}</td><td className="px-2 py-2 text-right"><div className="flex justify-end gap-1">{!contact.is_primary ? <Button type="button" size="sm" variant="ghost" className="h-7 px-2" disabled={contactSaving} onClick={() => void makeContactPrimary(contact.id)}>Make primary</Button> : null}<Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-destructive" disabled={contactSaving} onClick={() => void removeContact(contact.id)}>Remove</Button></div></td></tr>)}</tbody></table></div>
         </div>
       </Section>
       <Section title="Emergency contacts" description="Manage more than one trusted contact. Ending a contact keeps it in the tenant's history rather than deleting the record.">
