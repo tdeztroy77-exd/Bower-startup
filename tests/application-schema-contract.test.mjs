@@ -54,7 +54,7 @@ test("application access uses Bower identity and property-service authorization"
 test("intake tokens are server-only and events are append-only", () => {
   assert.match(migration, /revoke all on public\.application_intake_tokens from anon, authenticated/i)
   assert.match(migration, /application_events_are_append_only/i)
-  assert.match(migration, /grant select on public\.application_events to authenticated/i)
+  assert.match(migration, /grant select on public\.rental_applications,[\s\S]*public\.application_events,[\s\S]*to authenticated/i)
   assert.doesNotMatch(migration, /grant .*application_events.*insert.*authenticated/i)
 })
 
