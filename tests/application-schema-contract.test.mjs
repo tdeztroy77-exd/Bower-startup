@@ -1,0 +1,95 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+
+const migration = await readFile(
+  new URL("../supabase-setup/72-applications-onboarding-foundation.sql", import.meta.url),
+  "utf8",
+)
+
+test("Part 3 foundation creates separate application and tenancy aggregates", () => {
+  for (const table of [
+    "rental_applications",
+    "application_applicants",
+    "application_references",
+    "application_screenings",
+    "application_documents",
+    "application_offers",
+    "application_events",
+    "application_access_grants",
+    "application_intake_tokens",
+    "unit_reservations",
+    "tenancies",
+    "tenancy_occupants",
+  ]) {
+    assert.match(migration, new RegExp(`create table if not exists public\\.${table}\\b`, "i"))
+  }
+})
+
+test("applicant identity, references, screening and document evidence are not stored as plaintext payloads", () => {
+  for (const column of [
+    "identity_payload_ciphertext",
+    "contact_payload_ciphertext",
+    "response_payload_ciphertext",
+    "result_payload_ciphertext",
+    "reviewer_note_ciphertext",
+  ]) {
+    assert.match(migration, new RegExp(column, "i"))
+  }
+  assert.match(migration, /storage_object_path text not null/i)
+  assert.doesNotMatch(migration, /public_url|document_bytes|identity_payload jsonb/i)
+})
+
+test("application access uses Bower identity and property-service authorization", () => {
+  assert.match(migration, /private\.current_bower_user_id\(\)/i)
+  assert.match(migration, /private\.can_access_property_service\(/i)
+  assert.match(migration, /private\.can_manage_property_service\(/i)
+  assert.match(migration, /application_access_grants/i)
+  assert.match(migration, /review_screening/i)
+  assert.match(migration, /manage_offers/i)
+  assert.match(migration, /view_private_data/i)
+  assert.doesNotMatch(migration, /auth\.uid\(\)/i)
+})
+
+test("intake tokens are server-only and events are append-only", () => {
+  assert.match(migration, /revoke all on public\.application_intake_tokens from anon, authenticated/i)
+  assert.match(migration, /application_events_are_append_only/i)
+  assert.match(migration, /grant select on public\.application_events to authenticated/i)
+  assert.doesNotMatch(migration, /grant .*application_events.*insert.*authenticated/i)
+})
+
+test("unit reservations serialize by unit and preserve occupancy semantics", () => {
+  assert.match(migration, /select status into v_unit_status[\s\S]*for update/i)
+  assert.match(migration, /unit_reservations_one_held_per_unit_idx/i)
+  assert.match(migration, /expires_at <= now\(\)/i)
+  assert.match(migration, /unit_not_available_for_reservation/i)
+  assert.doesNotMatch(migration, /drop trigger[^;]*tenants_refresh_unit_occupancy/i)
+  assert.doesNotMatch(migration, /update public\.property_units[\s\S]{0,300}set status/i)
+})
+
+test("accepted applications convert only to pending activation without touching legacy tenant/payment systems", () => {
+  assert.match(migration, /status text not null default 'pending_activation'/i)
+  assert.match(migration, /'pending_activation','active','ended','cancelled'/i)
+  assert.doesNotMatch(migration, /insert into public\.tenants/i)
+  assert.doesNotMatch(migration, /insert into public\.(rent_payments|mpesa_transactions|tenant_portal_tokens|esign_requests)/i)
+  assert.match(migration, /server-only until part 4/i)
+})
+
+test("all application and tenancy tables have row-level security enabled", () => {
+  for (const table of [
+    "rental_applications",
+    "application_applicants",
+    "application_references",
+    "application_screenings",
+    "application_documents",
+    "application_offers",
+    "application_events",
+    "application_access_grants",
+    "application_intake_tokens",
+    "unit_reservations",
+    "tenancies",
+    "tenancy_occupants",
+  ]) {
+    assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"))
+  }
+})
