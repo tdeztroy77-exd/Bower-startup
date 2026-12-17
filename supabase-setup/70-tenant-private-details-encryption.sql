@@ -66,6 +66,15 @@ for each row execute function public.enforce_tenant_private_details_workspace();
 
 revoke all on function public.enforce_tenant_private_details_workspace() from public, anon, authenticated;
 
+-- Government identifiers and address rows also remain server-only. Their
+-- sensitive values are encrypted by the maintenance backfill before use.
+alter table public.tenant_identifiers enable row level security;
+alter table public.tenant_addresses enable row level security;
+revoke all on table public.tenant_identifiers from public, anon, authenticated;
+revoke all on table public.tenant_addresses from public, anon, authenticated;
+grant all on table public.tenant_identifiers to service_role;
+grant all on table public.tenant_addresses to service_role;
+
 -- Contact values are ciphertext in storage and are only served through the
 -- authenticated, permission-checked server API. Metadata actions continue
 -- through narrowly scoped server-side RPC calls.
