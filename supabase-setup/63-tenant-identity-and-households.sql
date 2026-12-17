@@ -178,11 +178,11 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_workspace_access', t);
     execute format(
       'create policy %I on public.%I for all to authenticated using (
-        user_id = auth.uid()
-        or (company_id is not null and public.is_company_member(company_id, auth.uid()))
+        user_id = private.current_bower_user_id()
+        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
       ) with check (
-        user_id = auth.uid()
-        or (company_id is not null and public.is_company_member(company_id, auth.uid()))
+        user_id = private.current_bower_user_id()
+        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
       )',
       t || '_workspace_access', t
     );
