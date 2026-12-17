@@ -3,11 +3,12 @@
 import type React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ContactRound, House, Users, UserRoundPlus, ChevronRight } from "lucide-react"
+import { ContactRound, House, Users, UserRoundPlus, ClipboardList, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const items = [
   { label: "Tenant directory", href: "/dashboard/tenants", icon: Users },
+  { label: "Applications", href: "/dashboard/tenants/applications", icon: ClipboardList },
   { label: "Households & occupants", href: "/dashboard/tenants/households", icon: House },
   { label: "Add tenant", href: "/dashboard/tenants/new", icon: UserRoundPlus },
 ]
@@ -15,7 +16,7 @@ const items = [
 export default function TenantsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const tenantMatch = pathname.match(/^\/dashboard\/tenants\/([^/]+)/)
-  const tenantId = tenantMatch?.[1] && !["new", "households"].includes(tenantMatch[1])
+  const tenantId = tenantMatch?.[1] && !["new", "households", "applications"].includes(tenantMatch[1])
     ? tenantMatch[1]
     : null
 
