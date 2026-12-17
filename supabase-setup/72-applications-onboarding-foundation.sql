@@ -770,6 +770,32 @@ as $function$
   );
 $function$;
 
+create or replace function public.application_has_permission(
+  p_application_id uuid,
+  p_permission text
+)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select coalesce(
+    p_permission = any(array[
+      'view_private_data',
+      'review_screening',
+      'view_financial_terms',
+      'manage_offers',
+      'make_decisions',
+      'convert'
+    ]::text[])
+    and private.has_application_permission(p_application_id, p_permission),
+    false
+  );
+$function$;
+revoke all on function public.application_has_permission(uuid, text) from public, anon;
+grant execute on function public.application_has_permission(uuid, text) to authenticated;
+
 create or replace function private.guard_application_access_grant()
 returns trigger
 language plpgsql
@@ -1165,16 +1191,9 @@ create policy application_documents_object_read on storage.objects
       else false
     end
   );
-create policy application_documents_object_upload on storage.objects
-  for insert to authenticated
-  with check (
-    bucket_id = 'application-documents'
-    and case
-      when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
-      then private.has_application_permission(((storage.foldername(name))[1])::uuid, 'view_private_data')
-      else false
-    end
-  );
+-- Direct authenticated uploads are intentionally not enabled. The Node API
+-- validates file signatures and permissions before service-role storage writes.
+
 
 revoke all on public.application_intake_tokens from anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
