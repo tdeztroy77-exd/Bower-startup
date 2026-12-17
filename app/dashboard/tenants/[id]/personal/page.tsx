@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
 
 type ContactRecord = { id: string; contact_type: string; contact_value: string; label: string | null; is_primary: boolean; is_verified: boolean }
+type EmergencyContactRecord = { id: string; full_name: string; relationship: string | null; phone: string | null; email: string | null; is_primary: boolean; ended_at: string | null; created_at: string }
 
 type FormState = {
   tenant_type: string; first_name: string; middle_name: string; last_name: string
@@ -54,18 +55,36 @@ export default function TenantPersonalDetailsPage() {
   const [contactValue, setContactValue] = useState("")
   const [contactLabel, setContactLabel] = useState("")
   const [contactSaving, setContactSaving] = useState(false)
+  const [companyId, setCompanyId] = useState<string | null>(null)
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContactRecord[]>([])
+  const [emergencyName, setEmergencyName] = useState("")
+  const [emergencyRelationship, setEmergencyRelationship] = useState("")
+  const [emergencyPhone, setEmergencyPhone] = useState("")
+  const [emergencyEmail, setEmergencyEmail] = useState("")
+  const [editingEmergencyId, setEditingEmergencyId] = useState<string | null>(null)
+  const [emergencySaving, setEmergencySaving] = useState(false)
 
   useEffect(() => {
     let active = true
     const load = async () => {
       const supabase = createClient()
-      const { data, error: loadError } = await supabase.from("tenants")
-        .select("company_id,tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,organisation_registration_number,organisation_registration_country,emergency_contact_name,emergency_contact_phone,emergency_contact_email,postal_address,city,county,country")
-        .eq("id", params.id).maybeSingle()
+      const [tenantResult, emergencyResult] = await Promise.all([
+        supabase.from("tenants")
+          .select("company_id,tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,organisation_registration_number,organisation_registration_country,emergency_contact_name,emergency_contact_phone,emergency_contact_email,postal_address,city,county,country")
+          .eq("id", params.id).maybeSingle(),
+        supabase.from("tenant_emergency_contacts")
+          .select("id,full_name,relationship,phone,email,is_primary,ended_at,created_at")
+          .eq("tenant_id", params.id).order("created_at", { ascending: false }),
+      ])
       if (!active) return
-      if (loadError) setError(loadError.message)
-      else if (!data) setError("Tenant record not found.")
-      else setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
+      if (tenantResult.error) setError(tenantResult.error.message)
+      else if (!tenantResult.data) setError("Tenant record not found.")
+      else {
+        setCompanyId(tenantResult.data.company_id || null)
+        setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(tenantResult.data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
+      }
+      if (emergencyResult.error) setError(emergencyResult.error.message)
+      else setEmergencyContacts((emergencyResult.data || []) as EmergencyContactRecord[])
       setLoading(false)
     }
     if (params.id) void load()
@@ -75,6 +94,89 @@ export default function TenantPersonalDetailsPage() {
   const set = (key: keyof FormState, value: string) => {
     setForm(current => ({ ...current, [key]: value }))
     setSaved(false)
+  }
+
+  const refreshEmergencyContacts = async () => {
+    const supabase = createClient()
+    const { data, error: refreshError } = await supabase.from("tenant_emergency_contacts")
+      .select("id,full_name,relationship,phone,email,is_primary,ended_at,created_at")
+      .eq("tenant_id", params.id).order("created_at", { ascending: false })
+    if (refreshError) setError(refreshError.message)
+    else setEmergencyContacts((data || []) as EmergencyContactRecord[])
+  }
+
+  const saveEmergencyContact = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!emergencyName.trim()) return
+    setEmergencySaving(true)
+    setError(null)
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setError("Your session has expired. Sign in again.")
+      setEmergencySaving(false)
+      return
+    }
+    const values = {
+      full_name: emergencyName.trim(),
+      relationship: emergencyRelationship.trim() || null,
+      phone: emergencyPhone.trim() || null,
+      email: emergencyEmail.trim() || null,
+      updated_at: new Date().toISOString(),
+    }
+    const result = editingEmergencyId
+      ? await supabase.from("tenant_emergency_contacts").update(values).eq("id", editingEmergencyId)
+      : await supabase.from("tenant_emergency_contacts").insert({
+          ...values,
+          user_id: user.id,
+          company_id: companyId,
+          tenant_id: params.id,
+          is_primary: false,
+        })
+    if (result.error) {
+      setError(result.error.message)
+    } else {
+      if (!editingEmergencyId && emergencyContacts.length === 0) {
+        const { data: inserted } = await supabase.from("tenant_emergency_contacts")
+          .select("id").eq("tenant_id", params.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
+        if (inserted?.id) {
+          const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: inserted.id })
+          if (primaryError) setError(primaryError.message)
+        }
+      }
+      setEmergencyName("")
+      setEmergencyRelationship("")
+      setEmergencyPhone("")
+      setEmergencyEmail("")
+      setEditingEmergencyId(null)
+      await refreshEmergencyContacts()
+    }
+    setEmergencySaving(false)
+  }
+
+  const editEmergencyContact = (contact: EmergencyContactRecord) => {
+    setEditingEmergencyId(contact.id)
+    setEmergencyName(contact.full_name)
+    setEmergencyRelationship(contact.relationship || "")
+    setEmergencyPhone(contact.phone || "")
+    setEmergencyEmail(contact.email || "")
+  }
+
+  const makeEmergencyPrimary = async (contactId: string) => {
+    const supabase = createClient()
+    const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: contactId })
+    if (primaryError) setError(primaryError.message)
+    else await refreshEmergencyContacts()
+  }
+
+  const endEmergencyContact = async (contactId: string) => {
+    const supabase = createClient()
+    const now = new Date().toISOString()
+    const { error: endError } = await supabase.from("tenant_emergency_contacts").update({
+      is_primary: false, ended_at: now, updated_at: now,
+    }).eq("id", contactId)
+    if (endError) setError(endError.message)
+    else await refreshEmergencyContacts()
   }
 
   const save = async (event: React.FormEvent) => {
@@ -157,10 +259,43 @@ export default function TenantPersonalDetailsPage() {
           <div className="overflow-x-auto border-y border-border/60"><table className="w-full text-left text-xs"><thead><tr className="text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-2 py-2">Type</th><th className="px-2 py-2">Contact</th><th className="px-2 py-2">Label</th><th className="px-2 py-2">Verification</th><th className="px-2 py-2 text-right"> </th></tr></thead><tbody>{contacts.length===0?<tr><td colSpan={5} className="px-2 py-4 text-muted-foreground">No additional contact channels recorded.</td></tr>:contacts.map(contact=><tr key={contact.id} className="border-t border-border/50"><td className="px-2 py-2 capitalize">{contact.contact_type}</td><td className="px-2 py-2 font-medium">{contact.contact_value}</td><td className="px-2 py-2 text-muted-foreground">{contact.label||"—"}</td><td className="px-2 py-2 text-muted-foreground">{contact.is_verified?"Verified":"Unverified"}</td><td className="px-2 py-2 text-right"><Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-destructive" onClick={async()=>{const supabase=createClient();const {error:deleteError}=await supabase.from("tenant_contacts").delete().eq("id",contact.id);if(deleteError)setError(deleteError.message);else setContacts(current=>current.filter(item=>item.id!==contact.id));}}>Remove</Button></td></tr>)}</tbody></table></div>
         </div>
       </Section>
-      <Section title="Emergency contact" description="A person to contact when an urgent situation requires it. This person is not automatically a tenant or leaseholder.">
-        <Field label="Contact name"><Input value={form.emergency_contact_name} onChange={e=>set("emergency_contact_name",e.target.value)} /></Field>
-        <Field label="Phone"><Input value={form.emergency_contact_phone} onChange={e=>set("emergency_contact_phone",e.target.value)} /></Field>
-        <Field label="Email (optional)"><Input type="email" value={form.emergency_contact_email} onChange={e=>set("emergency_contact_email",e.target.value)} /></Field>
+      <Section title="Emergency contacts" description="Manage more than one trusted contact. Ending a contact keeps it in the tenant's history rather than deleting the record.">
+        <div className="sm:col-span-2 space-y-4">
+          <form onSubmit={saveEmergencyContact} className="grid gap-3 border-b border-border/60 pb-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Contact name"><Input value={emergencyName} onChange={event => setEmergencyName(event.target.value)} required placeholder="Full name" /></Field>
+            <Field label="Relationship"><Input value={emergencyRelationship} onChange={event => setEmergencyRelationship(event.target.value)} placeholder="e.g. spouse, sibling" /></Field>
+            <Field label="Phone"><Input value={emergencyPhone} onChange={event => setEmergencyPhone(event.target.value)} placeholder="+254…" /></Field>
+            <Field label="Email"><Input type="email" value={emergencyEmail} onChange={event => setEmergencyEmail(event.target.value)} placeholder="name@example.com" /></Field>
+            <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+              <Button type="submit" size="sm" disabled={emergencySaving || !emergencyName.trim()}>{emergencySaving ? "Saving…" : editingEmergencyId ? "Save contact" : "Add emergency contact"}</Button>
+              {editingEmergencyId ? <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingEmergencyId(null); setEmergencyName(""); setEmergencyRelationship(""); setEmergencyPhone(""); setEmergencyEmail("") }}>Cancel edit</Button> : null}
+            </div>
+          </form>
+          <div className="overflow-x-auto border-y border-border/60">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead><tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-2 py-2.5">Contact</th><th className="px-2 py-2.5">Relationship</th><th className="px-2 py-2.5">Phone / email</th><th className="px-2 py-2.5">Record</th><th className="px-2 py-2.5 text-right">Actions</th></tr></thead>
+              <tbody>
+                {emergencyContacts.length === 0 ? <tr><td colSpan={5} className="px-2 py-5 text-muted-foreground">No emergency contacts recorded yet.</td></tr> : emergencyContacts.map(contact => (
+                  <tr key={contact.id} className="border-t border-border/50">
+                    <td className="px-2 py-3 font-medium">{contact.full_name}{contact.is_primary && !contact.ended_at ? <span className="ml-2 text-[10px] font-semibold text-primary">Primary</span> : null}</td>
+                    <td className="px-2 py-3 text-muted-foreground">{contact.relationship || "—"}</td>
+                    <td className="px-2 py-3 text-muted-foreground">{contact.phone || contact.email || "—"}{contact.phone && contact.email ? <span className="block">{contact.email}</span> : null}</td>
+                    <td className="px-2 py-3 text-muted-foreground">{contact.ended_at ? `Ended ${new Date(contact.ended_at).toLocaleDateString()}` : "Active"}</td>
+                    <td className="px-2 py-3 text-right">
+                      <div className="flex justify-end gap-1">
+                        {!contact.ended_at ? <>
+                          {!contact.is_primary ? <Button type="button" size="sm" variant="ghost" className="h-7 px-2" onClick={() => void makeEmergencyPrimary(contact.id)}>Make primary</Button> : null}
+                          <Button type="button" size="sm" variant="ghost" className="h-7 px-2" onClick={() => editEmergencyContact(contact)}>Edit</Button>
+                          <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-destructive" onClick={() => void endEmergencyContact(contact.id)}>End</Button>
+                        </> : <span className="px-2 text-[11px] text-muted-foreground">History</span>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </Section>
       <Section title="Postal address" description="Optional correspondence address. This is not assumed to be the rental property's address.">
         <Field label="Address"><Textarea value={form.postal_address} onChange={e=>set("postal_address",e.target.value)} rows={2}/></Field>
