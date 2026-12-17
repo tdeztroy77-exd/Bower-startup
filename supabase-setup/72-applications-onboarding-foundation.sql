@@ -816,6 +816,10 @@ begin
     return new;
   end if;
 
+  if new.expires_at <= now() then
+    raise exception 'reservation_expiry_must_be_future' using errcode = '23514';
+  end if;
+
   select status into v_unit_status
     from public.property_units where id = new.unit_id for update;
   if not found or v_unit_status <> 'vacant' then
@@ -841,7 +845,8 @@ begin
     from public.application_offers where id = new.offer_id;
   if not found or v_offer_application_id <> new.application_id
      or v_offer_status not in ('issued','accepted')
-     or (v_offer_expires_at is not null and v_offer_expires_at <= now()) then
+     or (v_offer_expires_at is not null and v_offer_expires_at <= now())
+     or (v_offer_expires_at is not null and new.expires_at > v_offer_expires_at) then
     raise exception 'reservation_offer_application_mismatch_or_expired' using errcode = '23514';
   end if;
   return new;
