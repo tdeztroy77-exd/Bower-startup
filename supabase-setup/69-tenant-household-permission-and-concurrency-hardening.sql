@@ -53,13 +53,6 @@ begin
       t || '_workspace_update', t
     );
 
-    execute format(
-      'create policy %I on public.%I for delete to authenticated using (
-        (company_id is null and user_id = private.current_bower_user_id())
-        or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
-      )',
-      t || '_workspace_delete', t
-    );
   end loop;
 end $$;
 
@@ -588,5 +581,21 @@ grant execute on function public.set_tenant_contact_primary(uuid) to authenticat
 grant execute on function public.set_tenant_emergency_contact_primary(uuid) to authenticated;
 grant execute on function public.end_tenant_emergency_contact(uuid) to authenticated;
 grant execute on function public.set_household_primary_leaseholder(uuid, text) to authenticated;
+
+
+-- Tenant, household and verification history must be archived or ended,
+-- not hard-deleted through the Data API. Tenant deletion cascades into
+-- rent_payments, M-Pesa transactions, portal tokens and e-signature records.
+drop policy if exists "Users can delete their own tenants" on public.tenants;
+drop policy if exists tenants_delete_property_service on public.tenants;
+
+-- Contact channels have an explicit remove action in the UI. Other identity,
+-- emergency-contact, household and occupancy records retain their history.
+create policy tenant_contacts_workspace_delete
+on public.tenant_contacts for delete to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
+);
 
 notify pgrst, 'reload schema';
