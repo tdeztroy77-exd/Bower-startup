@@ -154,7 +154,8 @@ begin
   update public.unit_reservations
      set status = 'expired', released_at = now()
    where unit_id = new.unit_id and status = 'held'
-     and expires_at <= now() and id <> coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid);
+     and expires_at <= now() and id <> coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid)
+     and exists (select 1 from public.application_offers o where o.id = unit_reservations.offer_id and o.status = 'issued');
 
   if exists (
     select 1 from public.tenancies t
@@ -765,45 +766,81 @@ set search_path = pg_catalog
 as $function$
 declare
   v_application_id uuid;
+  v_application_status text;
   v_offer public.application_offers%rowtype;
+  v_reason_code text;
   v_count integer := 0;
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'service_role_required' using errcode = '42501';
   end if;
 
-  -- Lock applications first to match issue/respond lock order.
+  -- Lock applications first to match issue/respond lock order. Issued offers
+  -- expire at their response deadline; accepted offers expire if their 48-hour
+  -- held reservation window has elapsed or the reservation is missing.
   for v_application_id in
     select a.id
       from public.rental_applications a
-     where a.status = 'offer_pending'
+     where (
+       a.status = 'offer_pending'
        and exists (
          select 1 from public.application_offers o
           where o.application_id = a.id
             and o.status = 'issued'
             and o.expires_at <= now()
        )
+     ) or (
+       a.status = 'offer_accepted'
+       and exists (
+         select 1 from public.application_offers o
+          where o.application_id = a.id
+            and o.status = 'accepted'
+            and not exists (
+              select 1 from public.unit_reservations r
+               where r.offer_id = o.id
+                 and r.status = 'held'
+                 and r.expires_at > now()
+            )
+       )
+     )
      order by a.id
      for update of a skip locked
   loop
+    select status into v_application_status
+      from public.rental_applications
+     where id = v_application_id;
+
     select * into v_offer
-      from public.application_offers
-     where application_id = v_application_id
-       and status = 'issued'
-       and expires_at <= now()
-     order by expires_at
+      from public.application_offers o
+     where o.application_id = v_application_id
+       and (
+         (v_application_status = 'offer_pending' and o.status = 'issued' and o.expires_at <= now())
+         or
+         (v_application_status = 'offer_accepted' and o.status = 'accepted' and not exists (
+           select 1 from public.unit_reservations r
+            where r.offer_id = o.id
+              and r.status = 'held'
+              and r.expires_at > now()
+         ))
+       )
+     order by o.version desc
      limit 1
      for update;
     if not found then
       continue;
     end if;
 
+    v_reason_code := case
+      when v_application_status = 'offer_accepted' then 'conversion_window_expired'
+      else 'offer_expired'
+    end;
+
     update public.application_offers
        set status = 'expired', updated_at = now()
      where id = v_offer.id;
     update public.rental_applications
-       set status = 'expired', decided_at = now(), decision_reason_code = 'offer_expired', updated_at = now()
-     where id = v_application_id and status = 'offer_pending';
+       set status = 'expired', decided_at = now(), decision_reason_code = v_reason_code, updated_at = now()
+     where id = v_application_id;
     update public.unit_reservations
        set status = 'expired', released_at = now()
      where offer_id = v_offer.id and status = 'held';
@@ -814,7 +851,7 @@ begin
       application_id, actor_type, event_type, from_status, to_status, reason_code, safe_metadata
     )
     values (
-      v_application_id, 'system', 'offer_expired', 'offer_pending', 'expired', 'offer_expired',
+      v_application_id, 'system', 'offer_expired', v_application_status, 'expired', v_reason_code,
       jsonb_build_object('offer_id', v_offer.id)
     );
     v_count := v_count + 1;

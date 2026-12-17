@@ -22,7 +22,7 @@ export const APPLICATION_TRANSITIONS: Readonly<Record<ApplicationStatus, readonl
   information_required: ["in_review", "withdrawn"],
   screening: ["in_review", "offer_pending", "rejected", "withdrawn"],
   offer_pending: ["offer_accepted", "offer_declined", "expired"],
-  offer_accepted: ["converted"],
+  offer_accepted: ["converted", "expired"],
   offer_declined: [],
   rejected: [],
   withdrawn: [],

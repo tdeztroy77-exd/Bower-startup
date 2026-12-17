@@ -79,6 +79,8 @@ test("public offer response protects and removes the bearer token from the URL",
 
 test("service-only offer expiry command is available for scheduled maintenance", () => {
   assert.ok(migration.includes("expire_stale_application_offers"))
+  assert.ok(migration.includes("conversion_window_expired"))
+  assert.ok(migration.includes("a.status = 'offer_accepted'"))
   assert.ok(migration.includes("grant execute on function public.expire_stale_application_offers() to service_role"))
 })
 

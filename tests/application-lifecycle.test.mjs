@@ -27,6 +27,7 @@ test("normal review and offer transitions are explicitly allowed", () => {
     ["screening", "offer_pending"],
     ["offer_pending", "offer_accepted"],
     ["offer_accepted", "converted"],
+    ["offer_accepted", "expired"],
   ]) {
     assert.equal(evaluateApplicationTransition(from, to).allowed, true, `${from} -> ${to}`)
   }
