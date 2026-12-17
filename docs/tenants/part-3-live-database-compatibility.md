@@ -175,7 +175,7 @@ The current project issue scan reported warnings that predate this unapplied seq
 - multiple permissive RLS policies are reported across existing tables;
 - `pg_trgm` is installed in the public schema.
 
-These are existing project-wide findings, not proof that migrations 63–73 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
+These are existing project-wide findings, not proof that migrations 63–75 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
 
 ### Remaining migration validation gates
 
@@ -194,3 +194,6 @@ The application schema also includes `application_reference_tokens`, a service-r
 
 
 Migration 70 removes the obsolete tenant contact and identifier lookup indexes because ciphertext is randomized and canonical blind-index lookup is not yet implemented. Migration 73 adds separate applicant/referee consent-withdrawal timestamps, bounded encrypted evidence payloads, and a storage/document MIME allowlist restricted to PDF, JPEG, PNG and WebP.
+
+
+Migration 74 adds server-only database commands for reference request creation and single-use responses, consent-aware screening records, and document metadata/review operations. Migration 75 removes direct authenticated reads from the application-documents bucket, adds audited download events, and scopes document review to the application id in the route. Downloads are now short-lived signed URLs issued by the server.
