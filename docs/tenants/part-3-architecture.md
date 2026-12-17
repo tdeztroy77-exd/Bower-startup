@@ -235,7 +235,7 @@ A. Schema discovery: completed against the live Bower database. See `part-3-live
 
 B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, sequenced after Parts 1–2 migrations 63–71. It adds scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks, tenancy/household-member links and the authenticated draft-creation RPC. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
 
-C. Server domain layer: first command/query slice is implemented (`GET/POST /api/applications`). Remaining work: typed applicant payload validation/encryption, detail and event queries, lifecycle commands, idempotency and applicant token service.
+C. Server domain layer: `GET/POST /api/applications` and `POST /api/applications/:id/applicants` are implemented. Applicant intake uses strict individual/organisation field allowlists, explicit consent version, Node-only AES-256-GCM encryption with stable AAD (`application_applicants.identity_payload`), and a draft-only authenticated SQL command. The RPC rejects plaintext-shaped payloads even when called directly, locks the parent application, checks leasing scope, and appends a PII-free event. Missing encryption keys fail closed; no applicant data is written. Email/phone blind indexes are intentionally deferred until canonical normalisation rules are established. Remaining work: authorized detail and event queries, lifecycle commands, idempotency and applicant token service.
 
 D. Read APIs and UI: inbox, workspace, intake and detail sections.
 
