@@ -21,6 +21,7 @@ as $function$
         or (
           t.company_id is not null
           and t.property_id is not null
+          and public.is_company_admin(t.company_id, private.current_bower_user_id())
           and private.can_manage_property_service(
             t.property_id,
             t.unit_id,
@@ -47,6 +48,7 @@ as $function$
         or (
           h.company_id is not null
           and h.property_id is not null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
           and private.can_manage_property_service(
             h.property_id,
             null,
@@ -69,12 +71,23 @@ stable
 security invoker
 set search_path = pg_catalog
 as $function$
-  select p_property_id is not null
-    and private.can_manage_property_service(
-      p_property_id,
-      null,
-      array['leasing','tenant_relations']::text[]
-    );
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = p_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.is_company_admin(p.company_id, private.current_bower_user_id())
+          and private.can_manage_property_service(
+            p.id,
+            null,
+            array['leasing','tenant_relations']::text[]
+          )
+        )
+      )
+  );
 $function$;
 
 revoke all on function public.can_manage_tenant_identity(uuid) from public, anon;
