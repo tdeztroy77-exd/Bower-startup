@@ -189,8 +189,9 @@ The actual Bower role and service-scope helper functions must be discovered from
 
 Queries:
 - GET /api/applications — implemented paginated inbox; safe application metadata only, with RLS scope applied server-side.
-- GET /api/applications/:id — authorized application workspace summary.
-- GET /api/applications/:id/events — paginated safe audit timeline.
+- GET /api/applications/:id — implemented safe application workspace summary under RLS.
+- GET /api/applications/:id/events — implemented paginated safe audit timeline, chronological and append-only.
+- GET /api/applications/:id/applicants — implemented applicant register metadata only; encrypted identity payload is never selected or returned.
 - GET /api/applications/:id/documents — metadata only; download via short-lived authorized route.
 - Applicant self-service endpoints return only the caller's own application.
 
@@ -235,7 +236,7 @@ A. Schema discovery: completed against the live Bower database. See `part-3-live
 
 B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, sequenced after Parts 1–2 migrations 63–71. It adds scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks, tenancy/household-member links and the authenticated draft-creation RPC. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
 
-C. Server domain layer: `GET/POST /api/applications` and `POST /api/applications/:id/applicants` are implemented. Applicant intake uses strict individual/organisation field allowlists, explicit consent version, Node-only AES-256-GCM encryption with stable AAD (`application_applicants.identity_payload`), and a draft-only authenticated SQL command. The RPC rejects plaintext-shaped payloads even when called directly, locks the parent application, checks leasing scope, and appends a PII-free event. Missing encryption keys fail closed; no applicant data is written. Email/phone blind indexes are intentionally deferred until canonical normalisation rules are established. Remaining work: authorized detail and event queries, lifecycle commands, idempotency and applicant token service.
+C. Server domain layer: `GET/POST /api/applications`, `GET /api/applications/:id`, `GET /api/applications/:id/events`, `GET/POST /api/applications/:id/applicants` are implemented. Applicant intake uses strict individual/organisation field allowlists, explicit consent version, Node-only AES-256-GCM encryption with stable AAD (`application_applicants.identity_payload`), and a draft-only authenticated SQL command. The RPC rejects plaintext-shaped payloads even when called directly, locks the parent application, checks leasing scope, and appends a PII-free event. Missing encryption keys fail closed; no applicant data is written. Email/phone blind indexes are intentionally deferred until canonical normalisation rules are established. Remaining work: authorized detail and event queries, lifecycle commands, idempotency and applicant token service.
 
 D. Read APIs and UI: inbox, workspace, intake and detail sections.
 
