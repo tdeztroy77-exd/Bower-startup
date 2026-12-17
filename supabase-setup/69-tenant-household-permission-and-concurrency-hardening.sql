@@ -2,20 +2,95 @@
 -- Final integrity pass for tenant identity and household workflows.
 -- This migration tightens the additive schema introduced in 63-68.
 
--- Company members may read the tenant workspace, but only company admins
--- (owner/manager as resolved by is_company_admin) may write its records.
--- Personal workspaces remain writable by their own user.
+-- Tenant identity and household permissions follow the same property and
+-- service scopes as the existing tenants table. Unit-scoped arrangements can
+-- manage an individual tenant identity; household records remain property-scoped.
+create or replace function public.can_manage_tenant_identity(p_tenant_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.tenants t
+    where t.id = p_tenant_id
+      and (
+        (t.company_id is null and t.user_id = private.current_bower_user_id())
+        or (
+          t.company_id is not null
+          and t.property_id is not null
+          and private.can_manage_property_service(
+            t.property_id,
+            t.unit_id,
+            array['leasing','tenant_relations']::text[]
+          )
+        )
+      )
+  );
+$function$;
+
+create or replace function public.can_manage_tenant_household(p_household_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.tenant_households h
+    where h.id = p_household_id
+      and (
+        (h.company_id is null and h.user_id = private.current_bower_user_id())
+        or (
+          h.company_id is not null
+          and h.property_id is not null
+          and private.can_manage_property_service(
+            h.property_id,
+            null,
+            array['leasing','tenant_relations']::text[]
+          )
+        )
+        or (
+          h.company_id is not null
+          and h.property_id is null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
+        )
+      )
+  );
+$function$;
+
+create or replace function public.can_manage_tenant_property(p_property_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog
+as $function$
+  select p_property_id is not null
+    and private.can_manage_property_service(
+      p_property_id,
+      null,
+      array['leasing','tenant_relations']::text[]
+    );
+$function$;
+
+revoke all on function public.can_manage_tenant_identity(uuid) from public, anon;
+revoke all on function public.can_manage_tenant_household(uuid) from public, anon;
+revoke all on function public.can_manage_tenant_property(uuid) from public, anon;
+grant execute on function public.can_manage_tenant_identity(uuid) to authenticated;
+grant execute on function public.can_manage_tenant_household(uuid) to authenticated;
+grant execute on function public.can_manage_tenant_property(uuid) to authenticated;
+
 do $$
 declare
   t text;
 begin
   foreach t in array array[
-    'tenant_contacts',
-    'tenant_addresses',
-    'tenant_identifiers',
-    'tenant_emergency_contacts',
-    'tenant_households',
-    'household_members'
+    'tenant_contacts','tenant_addresses','tenant_identifiers',
+    'tenant_emergency_contacts','tenant_households','household_members'
   ]
   loop
     execute format('drop policy if exists %I on public.%I', t || '_workspace_access', t);
@@ -23,38 +98,290 @@ begin
     execute format('drop policy if exists %I on public.%I', t || '_workspace_insert', t);
     execute format('drop policy if exists %I on public.%I', t || '_workspace_update', t);
     execute format('drop policy if exists %I on public.%I', t || '_workspace_delete', t);
-
-    execute format(
-      'create policy %I on public.%I for select to authenticated using (
-        (company_id is null and user_id = private.current_bower_user_id())
-        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
-      )',
-      t || '_workspace_select', t
-    );
-
-    execute format(
-      'create policy %I on public.%I for insert to authenticated with check (
-        user_id = private.current_bower_user_id()
-        and (company_id is null or public.is_company_admin(company_id, private.current_bower_user_id()))
-      )',
-      t || '_workspace_insert', t
-    );
-
-    execute format(
-      'create policy %I on public.%I for update to authenticated
-       using (
-         (company_id is null and user_id = private.current_bower_user_id())
-         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
-       )
-       with check (
-         (company_id is null and user_id = private.current_bower_user_id())
-         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
-       )',
-      t || '_workspace_update', t
-    );
-
   end loop;
 end $$;
+
+create policy tenant_contacts_workspace_select
+on public.tenant_contacts for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    company_id is not null
+    and exists (
+      select 1 from public.tenants t
+      where t.id = tenant_id
+        and private.can_access_property_service(
+          t.property_id,t.unit_id,
+          array['leasing','tenant_relations','rent_collection']::text[]
+        )
+    )
+  )
+);
+create policy tenant_contacts_workspace_insert
+on public.tenant_contacts for insert to authenticated
+with check (user_id = private.current_bower_user_id() and public.can_manage_tenant_identity(tenant_id));
+create policy tenant_contacts_workspace_update
+on public.tenant_contacts for update to authenticated
+using (public.can_manage_tenant_identity(tenant_id))
+with check (public.can_manage_tenant_identity(tenant_id));
+
+-- Postal addresses and government identifiers are restricted to personal
+-- workspace owners or company administrators/managers with tenant scope.
+create policy tenant_addresses_workspace_select
+on public.tenant_addresses for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and exists (
+      select 1 from public.tenants t
+      where t.id = tenant_id
+        and private.can_access_property_service(
+          t.property_id,t.unit_id,array['leasing','tenant_relations']::text[]
+        )
+    )
+  )
+);
+create policy tenant_addresses_workspace_insert
+on public.tenant_addresses for insert to authenticated
+with check (
+  user_id = private.current_bower_user_id()
+  and (
+    (company_id is null and public.can_manage_tenant_identity(tenant_id))
+    or (
+      company_id is not null
+      and public.is_company_admin(company_id, private.current_bower_user_id())
+      and public.can_manage_tenant_identity(tenant_id)
+    )
+  )
+);
+create policy tenant_addresses_workspace_update
+on public.tenant_addresses for update to authenticated
+using (
+  (company_id is null and public.can_manage_tenant_identity(tenant_id))
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and public.can_manage_tenant_identity(tenant_id)
+  )
+)
+with check (
+  (company_id is null and public.can_manage_tenant_identity(tenant_id))
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and public.can_manage_tenant_identity(tenant_id)
+  )
+);
+
+create policy tenant_identifiers_workspace_select
+on public.tenant_identifiers for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and public.can_manage_tenant_identity(tenant_id)
+  )
+);
+create policy tenant_identifiers_workspace_insert
+on public.tenant_identifiers for insert to authenticated
+with check (
+  user_id = private.current_bower_user_id()
+  and (
+    (company_id is null and public.can_manage_tenant_identity(tenant_id))
+    or (
+      company_id is not null
+      and public.is_company_admin(company_id, private.current_bower_user_id())
+      and public.can_manage_tenant_identity(tenant_id)
+    )
+  )
+);
+create policy tenant_identifiers_workspace_update
+on public.tenant_identifiers for update to authenticated
+using (
+  (company_id is null and public.can_manage_tenant_identity(tenant_id))
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and public.can_manage_tenant_identity(tenant_id)
+  )
+)
+with check (
+  (company_id is null and public.can_manage_tenant_identity(tenant_id))
+  or (
+    company_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+    and public.can_manage_tenant_identity(tenant_id)
+  )
+);
+
+create policy tenant_emergency_contacts_workspace_select
+on public.tenant_emergency_contacts for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    company_id is not null
+    and exists (
+      select 1 from public.tenants t
+      where t.id = tenant_id
+        and private.can_access_property_service(
+          t.property_id,t.unit_id,array['leasing','tenant_relations']::text[]
+        )
+    )
+  )
+);
+create policy tenant_emergency_contacts_workspace_insert
+on public.tenant_emergency_contacts for insert to authenticated
+with check (user_id = private.current_bower_user_id() and public.can_manage_tenant_identity(tenant_id));
+create policy tenant_emergency_contacts_workspace_update
+on public.tenant_emergency_contacts for update to authenticated
+using (public.can_manage_tenant_identity(tenant_id))
+with check (public.can_manage_tenant_identity(tenant_id));
+
+create policy tenant_households_workspace_select
+on public.tenant_households for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    property_id is not null
+    and private.can_access_property_service(
+      property_id,null,array['leasing','tenant_relations']::text[]
+    )
+  )
+  or (
+    company_id is not null
+    and property_id is null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+  )
+);
+create policy tenant_households_workspace_insert
+on public.tenant_households for insert to authenticated
+with check (
+  user_id = private.current_bower_user_id()
+  and (
+    company_id is null
+    or (
+      property_id is not null
+      and private.can_manage_property_service(
+        property_id,null,array['leasing','tenant_relations']::text[]
+      )
+    )
+    or (
+      company_id is not null
+      and property_id is null
+      and public.is_company_admin(company_id, private.current_bower_user_id())
+    )
+  )
+);
+create policy tenant_households_workspace_update
+on public.tenant_households for update to authenticated
+using (public.can_manage_tenant_household(id))
+with check (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or (
+    company_id is not null
+    and property_id is not null
+    and private.can_manage_property_service(
+      property_id,null,array['leasing','tenant_relations']::text[]
+    )
+  )
+  or (
+    company_id is not null
+    and property_id is null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
+  )
+);
+
+create policy household_members_workspace_select
+on public.household_members for select to authenticated
+using (
+  (company_id is null and user_id = private.current_bower_user_id())
+  or exists (
+    select 1 from public.tenant_households h
+    where h.id = household_id
+      and (
+        (h.company_id is null and h.user_id = private.current_bower_user_id())
+        or (
+          h.property_id is not null
+          and private.can_access_property_service(
+            h.property_id,null,array['leasing','tenant_relations']::text[]
+          )
+        )
+        or (
+          h.company_id is not null
+          and h.property_id is null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
+        )
+      )
+  )
+);
+create policy household_members_workspace_insert
+on public.household_members for insert to authenticated
+with check (
+  user_id = private.current_bower_user_id()
+  and exists (
+    select 1 from public.tenant_households h
+    where h.id = household_id
+      and (
+        (h.company_id is null and h.user_id = private.current_bower_user_id())
+        or (
+          h.property_id is not null
+          and private.can_manage_property_service(
+            h.property_id,null,array['leasing','tenant_relations']::text[]
+          )
+        )
+        or (
+          h.company_id is not null
+          and h.property_id is null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
+        )
+      )
+  )
+);
+create policy household_members_workspace_update
+on public.household_members for update to authenticated
+using (
+  exists (
+    select 1 from public.tenant_households h
+    where h.id = household_id
+      and (
+        (h.company_id is null and h.user_id = private.current_bower_user_id())
+        or (
+          h.property_id is not null
+          and private.can_manage_property_service(
+            h.property_id,null,array['leasing','tenant_relations']::text[]
+          )
+        )
+        or (
+          h.company_id is not null
+          and h.property_id is null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
+        )
+      )
+  )
+)
+with check (
+  exists (
+    select 1 from public.tenant_households h
+    where h.id = household_id
+      and (
+        (h.company_id is null and h.user_id = private.current_bower_user_id())
+        or (
+          h.property_id is not null
+          and private.can_manage_property_service(
+            h.property_id,null,array['leasing','tenant_relations']::text[]
+          )
+        )
+        or (
+          h.company_id is not null
+          and h.property_id is null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
+        )
+      )
+  )
+);
 
 -- Co-tenants and primary leaseholders must always resolve to a tenant identity.
 -- NOT VALID preserves existing rows while enforcing the rule on new/updated rows.
