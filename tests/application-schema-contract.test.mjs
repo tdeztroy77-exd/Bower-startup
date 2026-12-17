@@ -230,6 +230,5 @@ test("migration 73 hardens evidence consent, encrypted metadata and supported MI
   assert.ok(evidenceMigration.includes("referee_consent_withdrawn_at"))
   assert.ok(evidenceMigration.includes("application_documents_supported_mime_check"))
   assert.ok(evidenceMigration.includes("allowed_mime_types = array['application/pdf','image/jpeg','image/png','image/webp']"))
-  assert.ok(evidenceMigration.includes("allowed_mime_types = array['application/pdf','image/jpeg','image/png','image/webp']"))
   assert.ok(!evidenceMigration.includes("'application/msword'"))
 })
