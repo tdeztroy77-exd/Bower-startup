@@ -26,7 +26,7 @@ grant all on table public.tenant_private_details to service_role;
 create or replace function public.enforce_tenant_private_details_workspace()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_user_id uuid;
