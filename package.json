@@ -48,7 +48,8 @@
     "test:tenant-private-data-security": "node --test tests/tenant-private-data-security.test.mjs",
     "test:application-lifecycle": "node --experimental-strip-types --test tests/application-lifecycle.test.mjs",
     "test:application-schema-contract": "node --test tests/application-schema-contract.test.mjs",
-    "test:application-command-route": "node --test tests/application-command-route-contract.test.mjs"
+    "test:application-command-route": "node --test tests/application-command-route-contract.test.mjs",
+    "test:application-applicant-intake": "node --test tests/application-applicant-intake-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
