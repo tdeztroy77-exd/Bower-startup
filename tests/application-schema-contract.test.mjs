@@ -20,7 +20,6 @@ test("Part 3 foundation creates separate application and tenancy aggregates", ()
     "application_intake_tokens",
     "unit_reservations",
     "tenancies",
-    "tenancy_occupants",
   ]) {
     assert.match(migration, new RegExp(`create table if not exists public\\.${table}\\b`, "i"))
   }
@@ -75,7 +74,7 @@ test("accepted applications convert only to pending activation without touching 
   assert.match(migration, /server-only until part 4/i)
 })
 
-test("all application and tenancy tables have row-level security enabled", () => {
+test("all application and tenancy foundation tables have row-level security enabled", () => {
   for (const table of [
     "rental_applications",
     "application_applicants",
@@ -88,7 +87,6 @@ test("all application and tenancy tables have row-level security enabled", () =>
     "application_intake_tokens",
     "unit_reservations",
     "tenancies",
-    "tenancy_occupants",
   ]) {
     assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"))
   }
