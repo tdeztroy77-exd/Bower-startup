@@ -60,8 +60,8 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
       requested_at: row.requested_at,
       responded_at: row.responded_at,
       created_at: row.created_at,
-      contact: parseEncryptedJson(row.contact_payload_ciphertext, "application_references.contact_payload_ciphertext"),
-      response: row.referee_consent_status === "granted" && !row.referee_consent_withdrawn_at
+      contact: row.applicant_consent_withdrawn_at ? null : parseEncryptedJson(row.contact_payload_ciphertext, "application_references.contact_payload_ciphertext"),
+      response: row.referee_consent_status === "granted" && !row.referee_consent_withdrawn_at && !row.applicant_consent_withdrawn_at
         ? parseEncryptedJson(row.response_payload_ciphertext, "application_references.response_payload_ciphertext")
         : null,
     }))
