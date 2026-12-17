@@ -10,7 +10,7 @@ test("applicant identity uses the same stable encryption context for writes and 
   assert.ok(route.includes('context: "application_applicants.identity_payload"'))
   assert.ok(route.includes("JSON.parse(decryptField(row.identity_payload_ciphertext"))
   assert.ok(route.includes("const canViewPrivate = access.data === true"))
-  assert.ok(route.includes("consent_withdrawn_at ?"))
+  assert.ok(route.includes("!row.consent_withdrawn_at && row.identity_payload_ciphertext"))
 })
 
 test("applicant identity ciphertext is only selected for private-data permission", () => {
