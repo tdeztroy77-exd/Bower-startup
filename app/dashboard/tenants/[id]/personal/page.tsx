@@ -105,8 +105,7 @@ export default function TenantPersonalDetailsPage() {
     else setEmergencyContacts((data || []) as EmergencyContactRecord[])
   }
 
-  const saveEmergencyContact = async (event: React.FormEvent) => {
-    event.preventDefault()
+  const saveEmergencyContact = async () => {
     if (!emergencyName.trim()) return
     setEmergencySaving(true)
     setError(null)
@@ -265,16 +264,16 @@ export default function TenantPersonalDetailsPage() {
       </Section>
       <Section title="Emergency contacts" description="Manage more than one trusted contact. Ending a contact keeps it in the tenant's history rather than deleting the record.">
         <div className="sm:col-span-2 space-y-4">
-          <form onSubmit={saveEmergencyContact} className="grid gap-3 border-b border-border/60 pb-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div role="group" aria-label="Emergency contact details" className="grid gap-3 border-b border-border/60 pb-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Contact name"><Input value={emergencyName} onChange={event => setEmergencyName(event.target.value)} required placeholder="Full name" /></Field>
             <Field label="Relationship"><Input value={emergencyRelationship} onChange={event => setEmergencyRelationship(event.target.value)} placeholder="e.g. spouse, sibling" /></Field>
             <Field label="Phone"><Input value={emergencyPhone} onChange={event => setEmergencyPhone(event.target.value)} placeholder="+254…" /></Field>
             <Field label="Email"><Input type="email" value={emergencyEmail} onChange={event => setEmergencyEmail(event.target.value)} placeholder="name@example.com" /></Field>
             <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
-              <Button type="submit" size="sm" disabled={emergencySaving || !emergencyName.trim()}>{emergencySaving ? "Saving…" : editingEmergencyId ? "Save contact" : "Add emergency contact"}</Button>
+              <Button type="button" size="sm" disabled={emergencySaving || !emergencyName.trim()} onClick={() => void saveEmergencyContact()}>{emergencySaving ? "Saving…" : editingEmergencyId ? "Save contact" : "Add emergency contact"}</Button>
               {editingEmergencyId ? <Button type="button" size="sm" variant="ghost" onClick={() => { setEditingEmergencyId(null); setEmergencyName(""); setEmergencyRelationship(""); setEmergencyPhone(""); setEmergencyEmail("") }}>Cancel edit</Button> : null}
             </div>
-          </form>
+          </div>
           <div className="overflow-x-auto border-y border-border/60">
             <table className="w-full min-w-[680px] text-left text-xs">
               <thead><tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><th className="px-2 py-2.5">Contact</th><th className="px-2 py-2.5">Relationship</th><th className="px-2 py-2.5">Phone / email</th><th className="px-2 py-2.5">Record</th><th className="px-2 py-2.5 text-right">Actions</th></tr></thead>
