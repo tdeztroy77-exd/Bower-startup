@@ -277,6 +277,7 @@ with check (
     company_id is null
     or (
       property_id is not null
+      and public.is_company_admin(company_id, private.current_bower_user_id())
       and private.can_manage_property_service(
         property_id,null,array['leasing','tenant_relations']::text[]
       )
@@ -296,6 +297,7 @@ with check (
   or (
     company_id is not null
     and property_id is not null
+    and public.is_company_admin(company_id, private.current_bower_user_id())
     and private.can_manage_property_service(
       property_id,null,array['leasing','tenant_relations']::text[]
     )
@@ -341,6 +343,7 @@ with check (
         (h.company_id is null and h.user_id = private.current_bower_user_id())
         or (
           h.property_id is not null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
           and private.can_manage_property_service(
             h.property_id,null,array['leasing','tenant_relations']::text[]
           )
@@ -363,6 +366,7 @@ using (
         (h.company_id is null and h.user_id = private.current_bower_user_id())
         or (
           h.property_id is not null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
           and private.can_manage_property_service(
             h.property_id,null,array['leasing','tenant_relations']::text[]
           )
@@ -383,6 +387,7 @@ with check (
         (h.company_id is null and h.user_id = private.current_bower_user_id())
         or (
           h.property_id is not null
+          and public.is_company_admin(h.company_id, private.current_bower_user_id())
           and private.can_manage_property_service(
             h.property_id,null,array['leasing','tenant_relations']::text[]
           )
