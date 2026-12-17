@@ -32,7 +32,16 @@ export default function HouseholdsPage() {
     ])
     if(households.error) setError(households.error.message)
     else setRows((households.data||[]) as Household[])
-    if(!propertyRows.error) setProperties(propertyRows.data||[])
+    if(!propertyRows.error) {
+      const availableProperties = propertyRows.data || []
+      const companyIds = [...new Set(availableProperties.map(property => property.company_id).filter((id): id is string => Boolean(id)))]
+      const permissions = await Promise.all(companyIds.map(async companyId => {
+        const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: companyId })
+        return !permissionError && allowed === true ? companyId : null
+      }))
+      const manageableCompanies = new Set(permissions.filter((id): id is string => Boolean(id)))
+      setProperties(availableProperties.filter(property => !property.company_id || manageableCompanies.has(property.company_id)))
+    }
     setLoading(false)
   }
   useEffect(()=>{void load()},[])
