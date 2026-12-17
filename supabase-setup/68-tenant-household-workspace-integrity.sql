@@ -19,7 +19,7 @@ declare
   v_parent_email text;
   v_parent_phone text;
 begin
-  if auth.uid() is null then
+  if private.current_bower_user_id() is null then
     raise exception 'Authentication is required';
   end if;
 
@@ -43,14 +43,14 @@ begin
     end if;
 
     if v_parent_company_id is null then
-      if v_parent_user_id <> auth.uid() then
+      if v_parent_user_id <> private.current_bower_user_id() then
         raise exception 'You cannot modify another user's tenant identity';
       end if;
-    elsif not public.is_company_member(v_parent_company_id, auth.uid()) then
+    elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this tenant workspace';
     end if;
 
-    if tg_op = 'INSERT' and new.user_id <> auth.uid() then
+    if tg_op = 'INSERT' and new.user_id <> private.current_bower_user_id() then
       raise exception 'New tenant records must be attributed to the signed-in user';
     end if;
 
@@ -73,21 +73,21 @@ begin
       end if;
 
       if v_property_company_id is null then
-        if v_property_user_id <> auth.uid() then
+        if v_property_user_id <> private.current_bower_user_id() then
           raise exception 'You cannot create a household against another user's property';
         end if;
-      elsif not public.is_company_member(v_property_company_id, auth.uid()) then
+      elsif not public.is_company_member(v_property_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of the property's workspace';
       end if;
     elsif new.company_id is null then
-      if new.user_id <> auth.uid() then
+      if new.user_id <> private.current_bower_user_id() then
         raise exception 'Personal households must belong to the signed-in user';
       end if;
-    elsif not public.is_company_member(new.company_id, auth.uid()) then
+    elsif not public.is_company_member(new.company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this household workspace';
     end if;
 
-    if tg_op = 'INSERT' and new.user_id <> auth.uid() then
+    if tg_op = 'INSERT' and new.user_id <> private.current_bower_user_id() then
       raise exception 'New households must be attributed to the signed-in user';
     end if;
 
@@ -105,10 +105,10 @@ begin
         raise exception 'Primary tenant and household must belong to the same workspace';
       end if;
 
-      if v_parent_company_id is null and v_parent_user_id <> auth.uid() then
+      if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
         raise exception 'You cannot assign another user's tenant as primary leaseholder';
       elsif v_parent_company_id is not null
-        and not public.is_company_member(v_parent_company_id, auth.uid()) then
+        and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of the primary tenant workspace';
       end if;
 
@@ -142,14 +142,14 @@ begin
     end if;
 
     if v_parent_company_id is null then
-      if v_parent_user_id <> auth.uid() then
+      if v_parent_user_id <> private.current_bower_user_id() then
         raise exception 'You cannot modify another user's household';
       end if;
-    elsif not public.is_company_member(v_parent_company_id, auth.uid()) then
+    elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this household workspace';
     end if;
 
-    if tg_op = 'INSERT' and new.user_id <> auth.uid() then
+    if tg_op = 'INSERT' and new.user_id <> private.current_bower_user_id() then
       raise exception 'New household members must be attributed to the signed-in user';
     end if;
 
@@ -167,10 +167,10 @@ begin
         raise exception 'Linked tenant identity belongs to a different workspace';
       end if;
 
-      if v_parent_company_id is null and v_parent_user_id <> auth.uid() then
+      if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
         raise exception 'You cannot link another user's tenant identity';
       elsif v_parent_company_id is not null
-        and not public.is_company_member(v_parent_company_id, auth.uid()) then
+        and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of the linked tenant workspace';
       end if;
 
