@@ -17,12 +17,16 @@ select
   t.user_id,
   t.company_id,
   t.id,
-  trim(t.emergency_contact_name),
+  coalesce(nullif(trim(t.emergency_contact_name), ''), 'Emergency contact'),
   nullif(trim(t.emergency_contact_phone), ''),
   nullif(trim(t.emergency_contact_email), ''),
   true
 from public.tenants t
-where nullif(trim(coalesce(t.emergency_contact_name, '')), '') is not null
+where (
+    nullif(trim(coalesce(t.emergency_contact_name, '')), '') is not null
+    or nullif(trim(coalesce(t.emergency_contact_phone, '')), '') is not null
+    or nullif(trim(coalesce(t.emergency_contact_email, '')), '') is not null
+  )
   and not exists (
     select 1
     from public.tenant_emergency_contacts ec
