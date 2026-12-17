@@ -10,6 +10,7 @@ const detailsRoute = readFileSync(new URL("../app/api/public/application-offers/
 const responseRoute = readFileSync(new URL("../app/api/public/application-offers/respond/route.ts", import.meta.url), "utf8")
 const offerPage = readFileSync(new URL("../app/offer/respond/page.tsx", import.meta.url), "utf8")
 const offerForm = readFileSync(new URL("../app/offer/respond/offer-response-form.tsx", import.meta.url), "utf8")
+const expiryCron = readFileSync(new URL("../app/api/cron/expire-application-offers/route.ts", import.meta.url), "utf8")
 
 test("database status transitions follow the shared application lifecycle", () => {
   assert.ok(lifecycle.includes('draft: ["submitted", "withdrawn"]'))
@@ -83,6 +84,9 @@ test("service-only offer expiry command is available for scheduled maintenance",
   assert.ok(migration.includes("a.status = 'offer_accepted'"))
   assert.ok(migration.includes("t.status in ('pending_activation','active')"))
   assert.ok(migration.includes("grant execute on function public.expire_stale_application_offers() to service_role"))
+  assert.ok(expiryCron.includes("process.env.CRON_SECRET"))
+  assert.ok(expiryCron.includes("timingSafeEqual"))
+  assert.ok(expiryCron.includes("expire_stale_application_offers"))
 })
 
 test("migration 79 has one definition per lifecycle command and balanced function bodies", () => {
