@@ -799,6 +799,7 @@ begin
          select 1 from public.application_offers o
           where o.application_id = a.id
             and o.status = 'accepted'
+            and not exists (select 1 from public.tenancies t where t.application_id = a.id and t.status in ('pending_activation','active'))
             and not exists (
               select 1 from public.unit_reservations r
                where r.offer_id = o.id
@@ -820,7 +821,9 @@ begin
        and (
          (v_application_status = 'offer_pending' and o.status = 'issued' and o.expires_at <= now())
          or
-         (v_application_status = 'offer_accepted' and o.status = 'accepted' and not exists (
+         (v_application_status = 'offer_accepted' and o.status = 'accepted'
+          and not exists (select 1 from public.tenancies t where t.application_id = v_application_id and t.status in ('pending_activation','active'))
+          and not exists (
            select 1 from public.unit_reservations r
             where r.offer_id = o.id
               and r.status = 'held'

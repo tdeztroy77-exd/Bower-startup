@@ -121,7 +121,10 @@ export default function OfferResponseForm() {
               <p className="mt-2 text-sm leading-6 text-zinc-600">{message}</p>
             </div>
           ) : !details ? (
-            <div className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-700" role="alert">{message}</div>
+            <div className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-700" role="alert">
+              <p>{message}</p>
+              {token && <button type="button" onClick={() => { setLoading(true); setMessage(""); void loadOffer(token) }} className="mt-4 rounded-md border border-zinc-300 px-4 py-2 font-semibold">Try again</button>}
+            </div>
           ) : (
             <div className="mt-10 space-y-8 border-t border-zinc-200 pt-8">
               <section>
