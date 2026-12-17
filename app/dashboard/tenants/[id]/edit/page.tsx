@@ -25,7 +25,7 @@ export default function EditTenantPage() {
         const supabase = createClient()
         const { data, error } = await supabase
           .from("tenants")
-          .select("*")
+          .select("id, tenant_type, first_name, last_name, full_name, email, phone, property_id, unit_id, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at")
           .eq("id", params.id)
           .maybeSingle()
         if (error) throw error
