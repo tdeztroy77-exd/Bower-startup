@@ -98,10 +98,11 @@ export const DELETE = withAuth(async (_req, { supabase }, params) => {
     .from("tenants")
     .update({ archived_at: now, updated_at: now })
     .eq("id", params.id)
+    .eq("status", "inactive")
     .select("id, archived_at")
     .maybeSingle()
 
   if (error) return dbError("tenants/[id]", error, 400)
-  if (!data) return errorResponse("Tenant not found", 404)
+  if (!data) return errorResponse("Only former tenants can be archived. Mark the tenancy inactive first.", 409)
   return successResponse({ success: true, archived: true, tenant_id: data.id, archived_at: data.archived_at })
 })
