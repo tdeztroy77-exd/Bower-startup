@@ -80,7 +80,7 @@ export function TenantDocuments({ tenant, payments, tenantId }: { tenant: any; p
     const common = {
       landlordName,
       tenantName: tenant?.full_name || [tenant?.first_name, tenant?.last_name].filter(Boolean).join(" "),
-      tenantId: nationalId || tenant?.id_number || "",
+      tenantId: nationalId,
       tenantPhone: tenant?.phone || "",
       propertyName: tenant?.properties?.name || "",
       propertyAddress: tenant?.properties?.address || tenant?.properties?.name || "",
