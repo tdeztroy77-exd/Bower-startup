@@ -31,6 +31,8 @@ test("initial tenant workspace policies are least-privilege from the first migra
   assert.match(identity, /workspace_select/)
   assert.match(identity, /workspace_insert/)
   assert.match(identity, /workspace_update/)
+  assert.match(identity, /is_company_admin\(company_id, private\.current_bower_user_id\(\)\)/)
+  assert.doesNotMatch(identity, /is_company_member/)
   assert.doesNotMatch(identity, /for all to authenticated/i)
 })
 
