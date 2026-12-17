@@ -80,9 +80,6 @@ update storage.buckets
    set allowed_mime_types = array['application/pdf','image/jpeg','image/png','image/webp']::text[]
  where id = 'application-documents';
 
--- Randomized ciphertext cannot support the legacy plaintext lookup indexes.
-drop index if exists public.tenant_contacts_value_lookup_idx;
-drop index if exists public.tenant_identifiers_blind_idx;
 
 comment on column public.application_references.applicant_consent_withdrawn_at is
   'Timestamp when the applicant withdrew consent to contact or retain a reference response.';
