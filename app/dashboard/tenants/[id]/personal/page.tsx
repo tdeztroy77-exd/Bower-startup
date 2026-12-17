@@ -56,6 +56,7 @@ export default function TenantPersonalDetailsPage() {
   const [contactLabel, setContactLabel] = useState("")
   const [contactSaving, setContactSaving] = useState(false)
   const [companyId, setCompanyId] = useState<string | null>(null)
+  const [canManage, setCanManage] = useState(false)
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContactRecord[]>([])
   const [emergencyName, setEmergencyName] = useState("")
   const [emergencyRelationship, setEmergencyRelationship] = useState("")
@@ -83,7 +84,14 @@ export default function TenantPersonalDetailsPage() {
       if (tenantResult.error) setError(tenantResult.error.message)
       else if (!tenantResult.data) setError("Tenant record not found.")
       else {
-        setCompanyId(tenantResult.data.company_id || null)
+        const tenantCompanyId = tenantResult.data.company_id || null
+        setCompanyId(tenantCompanyId)
+        if (tenantCompanyId) {
+          const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: tenantCompanyId })
+          setCanManage(!permissionError && allowed === true)
+        } else {
+          setCanManage(true)
+        }
         setForm({ ...emptyForm, ...Object.fromEntries(Object.entries(tenantResult.data).map(([k,v]) => [k, v == null ? "" : String(v)])) } as FormState)
       }
       if (contactsResult.error) setError(contactsResult.error.message)
@@ -111,7 +119,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const addContact = async () => {
-    if (!contactValue.trim()) return
+    if (!canManage || !contactValue.trim()) return
     setContactSaving(true)
     setError(null)
     const supabase = createClient()
@@ -139,6 +147,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const makeContactPrimary = async (contactId: string) => {
+    if (!canManage) return
     setContactSaving(true)
     const supabase = createClient()
     const { error: primaryError } = await supabase.rpc("set_tenant_contact_primary", { p_contact_id: contactId })
@@ -148,6 +157,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const removeContact = async (contactId: string) => {
+    if (!canManage) return
     setContactSaving(true)
     const supabase = createClient()
     const { error: deleteError } = await supabase.from("tenant_contacts").delete().eq("id", contactId)
@@ -166,7 +176,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const saveEmergencyContact = async () => {
-    if (!emergencyName.trim()) return
+    if (!canManage || !emergencyName.trim()) return
     setEmergencySaving(true)
     setError(null)
     const supabase = createClient()
@@ -218,6 +228,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const editEmergencyContact = (contact: EmergencyContactRecord) => {
+    if (!canManage) return
     setEditingEmergencyId(contact.id)
     setEmergencyName(contact.full_name)
     setEmergencyRelationship(contact.relationship || "")
@@ -226,6 +237,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const makeEmergencyPrimary = async (contactId: string) => {
+    if (!canManage) return
     const supabase = createClient()
     const { error: primaryError } = await supabase.rpc("set_tenant_emergency_contact_primary", { p_contact_id: contactId })
     if (primaryError) setError(primaryError.message)
@@ -233,6 +245,7 @@ export default function TenantPersonalDetailsPage() {
   }
 
   const endEmergencyContact = async (contactId: string) => {
+    if (!canManage) return
     const supabase = createClient()
     const { error: endError } = await supabase.rpc("end_tenant_emergency_contact", { p_contact_id: contactId })
     if (endError) setError(endError.message)
@@ -241,6 +254,7 @@ export default function TenantPersonalDetailsPage() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (!canManage) return
     setSaving(true); setError(null); setSaved(false)
     const supabase = createClient()
     const fullName = form.tenant_type === "individual"
@@ -284,7 +298,9 @@ export default function TenantPersonalDetailsPage() {
   return <div className="space-y-5">
     <PageHeader eyebrow="Tenant workspace" title="Personal details" description="Identity and contact information, kept separate from tenancy terms." />
     {error ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div> : null}
+    {!canManage ? <p className="border-y border-border/60 py-3 text-xs text-muted-foreground">Read-only access: ask a workspace administrator or manager to update this tenant identity.</p> : null}
     <form onSubmit={save} className="rounded-lg border border-border/70 bg-card px-4 sm:px-6">
+      <fieldset disabled={!canManage} className="contents">
       <Section title="Identity type" description="Choose the identity record type. This does not change the tenancy or lease.">
         <Field label="Tenant type"><Select value={form.tenant_type} onValueChange={v => set("tenant_type",v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="individual">Individual</SelectItem><SelectItem value="organisation">Organisation</SelectItem></SelectContent></Select></Field>
         <div className="flex items-end gap-2 text-xs text-muted-foreground"><UserRound className="size-4 shrink-0"/> Identity reference remains attached to the existing tenant record.</div>
@@ -367,6 +383,7 @@ export default function TenantPersonalDetailsPage() {
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4"/>Sensitive identity numbers are not displayed on this page.</p>
         <div className="flex items-center gap-3"><span role="status" className="text-xs text-emerald-600">{saved ? "Changes saved" : ""}</span><Button type="submit" size="sm" disabled={saving}><Save className="mr-2 size-4"/>{saving ? "Saving…" : "Save details"}</Button></div>
       </div>
+      </fieldset>
     </form>
   </div>
 }
