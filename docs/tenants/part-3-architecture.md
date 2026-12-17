@@ -289,3 +289,8 @@ Migration 73 completes the evidence boundary: applicant and referee consent with
 - `PATCH /api/applications/:id/documents/:documentId/review`: scoped accept/reject command with encrypted reviewer notes.
 
 The application-documents bucket has no authenticated direct-read policy after migration 75. Storage reads flow through the permission-checked, audited server route. The upload and download paths use the service role only on the server.
+
+
+## Consent timestamp integrity
+
+Applicant consent to contact a referee and applicant consent to screening are explicit user actions, but the recorded timestamps are assigned by PostgreSQL at command execution. Clients cannot backdate consent or submit a fabricated timestamp. The consent version is retained alongside the database timestamp.

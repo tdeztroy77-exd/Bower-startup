@@ -44,16 +44,13 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   } catch {
     return errorResponse("Invalid JSON request body", 400)
   }
-  const allowed = new Set(["applicant_id", "screening_type", "method", "consent", "consent_version", "consented_at", "consent_reference"])
+  const allowed = new Set(["applicant_id", "screening_type", "method", "consent", "consent_version", "consent_reference"])
   if (Object.keys(body).some((key) => !allowed.has(key))) return errorResponse("Request contains unsupported fields", 400)
   if (typeof body.applicant_id !== "string" || !UUID_PATTERN.test(body.applicant_id)) return errorResponse("A valid applicant_id is required", 400)
   if (typeof body.screening_type !== "string" || body.screening_type.trim().length < 1 || body.screening_type.trim().length > 80) return errorResponse("A valid screening_type is required", 400)
   if (typeof body.method !== "string" || !METHODS.includes(body.method as (typeof METHODS)[number])) return errorResponse("Invalid screening method", 400)
   if (body.consent !== true) return errorResponse("Applicant screening consent is required", 400)
   if (typeof body.consent_version !== "string" || !VERSION_PATTERN.test(body.consent_version)) return errorResponse("A valid consent_version is required", 400)
-  if (typeof body.consented_at !== "string" || !Number.isFinite(Date.parse(body.consented_at)) || Date.parse(body.consented_at) > Date.now() || Date.now() - Date.parse(body.consented_at) > 365 * 24 * 60 * 60 * 1000) {
-    return errorResponse("A valid past consent timestamp is required", 400)
-  }
   if (body.consent_reference !== undefined && (typeof body.consent_reference !== "string" || body.consent_reference.length > 200)) {
     return errorResponse("Invalid consent reference", 400)
   }
@@ -68,7 +65,6 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
     p_screening_type: body.screening_type.trim(),
     p_method: body.method,
     p_consent_version: body.consent_version,
-    p_consented_at: new Date(body.consented_at).toISOString(),
     p_consent_reference: typeof body.consent_reference === "string" ? body.consent_reference.trim() : null,
   })
   if (error) {

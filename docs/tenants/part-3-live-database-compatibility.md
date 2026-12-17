@@ -197,3 +197,6 @@ Migration 70 removes the obsolete tenant contact and identifier lookup indexes b
 
 
 Migration 74 adds server-only database commands for reference request creation and single-use responses, consent-aware screening records, and document metadata/review operations. Migration 75 removes direct authenticated reads from the application-documents bucket, adds audited download events, and scopes document review to the application id in the route. Downloads are now short-lived signed URLs issued by the server.
+
+
+Migration 74 records applicant reference and screening consent timestamps inside PostgreSQL commands. Clients provide the explicit consent action and consent version, not a timestamp. The migration remains unapplied pending isolated SQL execution.
