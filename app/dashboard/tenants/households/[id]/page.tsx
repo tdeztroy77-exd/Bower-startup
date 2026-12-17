@@ -201,9 +201,9 @@ export default function HouseholdDetailPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Full name</Label><Input value={name} onChange={event => setName(event.target.value)} required /></div>
-          <div className="space-y-1.5"><Label>Email (optional)</Label><Input type="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
-          <div className="space-y-1.5"><Label>Phone (optional)</Label><Input value={phone} onChange={event => setPhone(event.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Full name</Label><Input value={name} onChange={event => setName(event.target.value)} required disabled={existingTenantId !== "none"} /></div>
+          <div className="space-y-1.5"><Label>Email (optional)</Label><Input type="email" value={email} onChange={event => setEmail(event.target.value)} disabled={existingTenantId !== "none"} /></div>
+          <div className="space-y-1.5"><Label>Phone (optional)</Label><Input value={phone} onChange={event => setPhone(event.target.value)} disabled={existingTenantId !== "none"} /></div>
           <div className="space-y-1.5">
             <Label>Household role</Label>
             <Select value={role} onValueChange={setRole}>
