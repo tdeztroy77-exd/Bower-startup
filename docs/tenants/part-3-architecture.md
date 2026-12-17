@@ -281,7 +281,7 @@ Migration 73 completes the evidence boundary: applicant and referee consent with
 
 ## Reference, screening and document APIs
 
-- `GET/POST /api/applications/:id/references`: authorized reference register and applicant-consent-backed request creation. The raw response token is returned once as a canonical Bower URL; only its SHA-256 hash is stored.
+- `GET/POST /api/applications/:id/references`: authorized reference register and applicant-consent-backed request creation. The raw response token is returned once in the URL fragment of a canonical Bower link; it is never sent in the page request, removed from the address bar on load, and only its SHA-256 hash is stored.
 - `POST /api/public/application-references/respond`: same-origin public response endpoint. It accepts a single-use token, records the referee's consent decision and encrypts the response before persistence.
 - `GET/POST /api/applications/:id/screenings` and `PATCH /api/applications/:id/screenings/:screeningId`: consent-aware screening creation and encrypted outcomes/notes.
 - `GET/POST /api/applications/:id/documents`: private document register and server-side upload. File signatures, extensions, size, category and MIME are checked; the filename is encrypted.
@@ -294,3 +294,6 @@ The application-documents bucket has no authenticated direct-read policy after m
 ## Consent timestamp integrity
 
 Applicant consent to contact a referee and applicant consent to screening are explicit user actions, but the recorded timestamps are assigned by PostgreSQL at command execution. Clients cannot backdate consent or submit a fabricated timestamp. The consent version is retained alongside the database timestamp.
+
+
+Operational security limits: document upload currently performs MIME/signature, extension, size and category validation, but no antivirus or content-disarm/reconstruction provider is integrated yet. New files remain in `pending` review status; this is not a malware scan. Add a scanning provider before treating uploaded files as trusted. Screening classifications are restricted to `review_screening` users; detailed screening payloads and reviewer notes are encrypted.
