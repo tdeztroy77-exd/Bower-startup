@@ -1,8 +1,8 @@
 # Live Supabase schema inventory
 
-Verified against Bower's connected Supabase project `kgxyhvzimgybgpuvbcry` on 2026-12-12. This inventory reflects the live `public` schema, not a count of repeated `CREATE TABLE` statements across historical SQL files.
+Verified against Bower's connected Supabase project `kgxyhvzimgybgpuvbcry` on 2026-12-18. This inventory reflects the live `public` schema, not a count of repeated `CREATE TABLE` statements across historical SQL files.
 
-Total public tables: **53**.
+Total public tables: **58**.
 
 | Table | Live columns | Indexes | RLS |
 | --- | --- | ---: | :---: |
@@ -19,6 +19,9 @@ Total public tables: **53**.
 | `company_presence` | `company_id`, `user_id`, `status`, `last_heartbeat_at` | 1 | yes |
 | `company_tasks` | `id`, `company_id`, `title`, `description`, `status`, `priority`, `assignee_member_id`, `landlord_id`, `property_id`, `due_at`, `created_by`, `created_by_name`, `completed_at`, `created_at`, `updated_at` | 3 | yes |
 | `contacts` | `id`, `user_id`, `name`, `role`, `email`, `phone`, `company`, `notes`, `properties`, `tags`, `last_contact_at`, `created_at`, `updated_at`, `party_type`, `linked_user_id`, `company_id` | 6 | yes |
+| `contact_submissions` | `id`, `kind`, `first_name`, `last_name`, `email`, `company`, `topic`, `message`, `reference`, `created_at` | 3 | yes |
+| `customer_request_votes` | `id`, `slug`, `voter_hash`, `created_at` | 2 | yes |
+| `customer_requests` | `id`, `slug`, `title`, `body`, `email`, `reference`, `votes`, `created_at`, `updated_at` | 3 | yes |
 | `damages` | `id`, `user_id`, `property_id`, `tenant_id`, `maintenance_id`, `title`, `description`, `location`, `severity`, `status`, `cost`, `estimated_cost`, `photos`, `inspection_id`, `reported_at`, `resolved_at`, `created_at`, `updated_at`, `unit_id`, `management_arrangement_id` | 7 | yes |
 | `documents` | `id`, `user_id`, `property_id`, `tenant_id`, `name`, `type`, `file_url`, `file_size`, `mime_type`, `notes`, `created_at`, `title`, `expiry_date`, `reminder_days_before`, `unit_id`, `management_arrangement_id` | 5 | yes |
 | `esign_events` | `id`, `request_id`, `event`, `name`, `email`, `ip`, `user_agent`, `created_at` | 2 | yes |
@@ -31,6 +34,7 @@ Total public tables: **53**.
 | `managed_landlord_properties` | `id`, `company_id`, `landlord_id`, `property_id`, `property_party_role_id`, `ownership_percentage`, `created_by`, `created_at` | 5 | yes |
 | `managed_landlords` | `id`, `company_id`, `user_id`, `name`, `slug`, `units`, `contact_email`, `contact_phone`, `manager`, `revenue_share`, `notes`, `status`, `onboarded_at`, `emergency_contact_email`, `emergency_contact_phone`, `avatar_path`, `lead_member_id`, `contact_role`, `contact_id` | 8 | yes |
 | `mpesa_transactions` | `id`, `user_id`, `tenant_id`, `payment_id`, `phone`, `amount`, `merchant_request_id`, `checkout_request_id`, `status`, `result_code`, `result_desc`, `mpesa_receipt`, `transaction_date`, `raw_response`, `raw_callback`, `created_at`, `completed_at` | 6 | yes |
+| `newsletter_subscribers` | `id`, `email`, `source`, `referrer`, `user_agent`, `created_at` | 2 | yes |
 | `notes` | `id`, `user_id`, `property_id`, `tenant_id`, `title`, `content`, `category`, `priority`, `is_pinned`, `created_at`, `updated_at` | 3 | yes |
 | `notifications` | `id`, `user_id`, `type`, `title`, `message`, `severity`, `link`, `is_read`, `metadata`, `created_at`, `company_id`, `actor_user_id`, `actor_name`, `entity_type`, `entity_id`, `audience` | 4 | yes |
 | `patches` | `id`, `applied_at`, `description`, `kind`, `sql`, `reversible`, `rollback_sql`, `applied_by`, `metadata` | 2 | yes |
@@ -54,6 +58,7 @@ Total public tables: **53**.
 | `subscription_events` | `id`, `user_id`, `event`, `from_plan`, `to_plan`, `from_status`, `to_status`, `days_granted`, `reason`, `actor`, `metadata`, `created_at` | 3 | yes |
 | `subscription_payments` | `id`, `user_id`, `plan_code`, `amount`, `phone`, `checkout_request_id`, `merchant_request_id`, `stripe_session_id`, `stripe_payment_intent_id`, `status`, `result_code`, `result_desc`, `mpesa_receipt`, `created_at`, `completed_at`, `transaction_date`, `raw_callback`, `kind`, `provider`, `attempt`, `invoice_no`, `period_start`, `period_end` | 6 | yes |
 | `subscriptions` | `id`, `user_id`, `plan_code`, `status`, `trial_ends_at`, `current_period_start`, `current_period_end`, `cancel_at`, `canceled_at`, `last_payment_id`, `last_payment_method`, `notes`, `properties_count`, `tenants_count`, `created_at`, `updated_at`, `auto_renew`, `payment_phone`, `grace_ends_at`, `renewal_attempts`, `last_renewal_attempt_at`, `last_renewal_notice_at`, `billing_interval`, `stripe_customer_id`, `stripe_subscription_id`, `provider` | 6 | yes |
+| `support_tickets` | `id`, `user_id`, `reference`, `subject`, `category`, `priority`, `message`, `status`, `created_at`, `updated_at` | 3 | yes |
 | `system_version` | `id`, `schema_version`, `last_patch_id`, `installed_at` | 1 | yes |
 | `team_members` | `id`, `company_id`, `user_id`, `name`, `email`, `role`, `invited_at`, `accepted_at`, `emergency_contact_email`, `emergency_contact_phone`, `status`, `invited_by`, `avatar_url`, `department`, `job_title`, `phone`, `last_seen_at`, `capacity_units`, `manager_member_id`, `employment_type`, `started_at` | 6 | yes |
 | `tenant_portal_tokens` | `id`, `user_id`, `tenant_id`, `token_hash`, `expires_at`, `revoked_at`, `last_used_at`, `created_at` | 4 | yes |
@@ -86,3 +91,28 @@ Total public tables: **53**.
 Management fee terms are stored and validated as agreement data. This schema does **not** yet automatically accrue management fees, split rent receipts, create agency invoices or post fees to the accounting ledger. Those financial workflows require a separately tested billing and reconciliation implementation.
 
 Do not treat an existing `properties.company_id` as proof that a signed management agreement exists. Existing properties were not backfilled with invented agreements.
+
+## Pending tenant and application schema — not live
+
+Read-only verification on 2026-12-18 confirmed that the numbered scripts below are **not recorded as applied** in Supabase migration history. None of their target tables currently exist in the live public schema. They must not be counted in the 58-table live inventory above.
+
+| Migration | Intended scope | Live status |
+| --- | --- | --- |
+| 63 | Tenant identity, contacts, addresses, identifiers, households and household members | Not applied |
+| 64 | Tenant identity indexes and household primary-leaseholder uniqueness | Not applied |
+| 65 | Emergency-contact history and legacy emergency-contact copy | Not applied |
+| 66 | Atomic household primary-leaseholder workflow | Not applied |
+| 67 | Atomic primary tenant-contact workflow | Not applied |
+| 68 | Tenant/household workspace-integrity triggers | Not applied |
+| 69 | Permission, scope and concurrency hardening | Not applied |
+| 70 | Encrypted tenant private details and private-table access boundary | Not applied |
+| 71 | Verified backfill preflight and legacy private-column retirement | Not applied |
+| 72 | Rental applications, applicants, references, screening, documents, offers, reservations and pending tenancies | Not applied |
+
+The 19 planned public tables are: `tenant_contacts`, `tenant_addresses`, `tenant_identifiers`, `tenant_emergency_contacts`, `tenant_households`, `household_members`, `tenant_private_details`, `rental_applications`, `application_applicants`, `application_references`, `application_screenings`, `application_documents`, `application_offers`, `application_events`, `application_access_grants`, `application_intake_tokens`, `unit_reservations`, `tenancies` and `tenancy_occupants`.
+
+The live project currently has 20 tenant rows. Legacy emergency-contact names and phone numbers are populated on all 20 inspected rows; no actual personal values are included here. Migration 65 copies these values before migration 70 encrypts the new contact records and migration 71 retires the old columns. Migration 71 now refuses to drop legacy columns unless the encrypted replacements and ciphertext envelopes pass its database-side preflight.
+
+The current live database still uses the existing tenant-to-unit occupancy triggers. The application migration introduces `pending_activation` tenancies and does not replace or alter those occupancy triggers. Part 4 must own activation and the eventual occupancy transition.
+
+No SQL from migrations 63–72 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
