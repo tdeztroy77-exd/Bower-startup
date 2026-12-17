@@ -7,6 +7,7 @@ const migration = readFileSync(new URL("../supabase-setup/72-applications-onboar
 
 test("applicant intake encrypts identity data on the Node server before calling SQL", () => {
   assert.match(route, /export const runtime = "nodejs"/)
+  assert.match(route, /UUID_PATTERN\.test\(params\.id\)/)
   assert.match(route, /encryptField\(JSON\.stringify\(identity\)/)
   assert.match(route, /context: "application_applicants\.identity_payload"/)
   assert.match(route, /p_identity_payload_ciphertext: ciphertext/)
@@ -30,6 +31,7 @@ test("applicant command is draft-only, scope-checked, and appends a PII-free eve
   assert.match(migration, /application_applicant_added|applicant_added/)
   assert.match(migration, /'applicant_role', v_applicant\.applicant_role/)
   assert.match(migration, /identity_payload_ciphertext/)
+  assert.match(migration, /p_identity_payload_ciphertext !~/)
   assert.match(migration, /grant execute on function public\.add_rental_application_applicant\([\s\S]*to authenticated/i)
 })
 
