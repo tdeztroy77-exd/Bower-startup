@@ -212,6 +212,7 @@ declare
   v_tenant_id uuid;
   v_was_primary boolean;
   v_next_contact_id uuid;
+  v_ended_at timestamptz;
 begin
   select tenant_id
     into v_tenant_id
@@ -225,13 +226,13 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(v_tenant_id::text, 0));
 
   select is_primary, ended_at
-    into v_was_primary, v_next_contact_id
+    into v_was_primary, v_ended_at
   from public.tenant_emergency_contacts
   where id = p_contact_id
     and tenant_id = v_tenant_id
   for update;
 
-  if not found or v_next_contact_id is not null then
+  if not found or v_ended_at is not null then
     raise exception 'Emergency contact is already ended or unavailable';
   end if;
 
@@ -311,7 +312,7 @@ begin
     and household_id = v_household_id
   for update;
 
-  if v_role <> 'primary_leaseholder' or v_tenant_id is null then
+  if not found or v_role is distinct from 'primary_leaseholder' or v_tenant_id is null then
     raise exception 'A primary leaseholder must be linked to a tenant identity';
   end if;
 
