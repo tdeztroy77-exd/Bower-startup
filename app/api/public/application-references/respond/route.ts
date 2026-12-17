@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     if (typeof input.relationship_confirmed !== "boolean") {
       return errorResponse("Please confirm whether the relationship is accurate.", 400)
     }
-    if (input.payment_history !== undefined && !["on_time", "late", "unknown", "not_applicable"].includes(String(input.payment_history))) {
+    if (input.payment_history !== undefined && input.payment_history !== "" && !["on_time", "late", "unknown", "not_applicable"].includes(String(input.payment_history))) {
       return errorResponse("Invalid payment history selection.", 400)
     }
     const clean: Record<string, string | boolean> = { relationship_confirmed: input.relationship_confirmed as boolean }
