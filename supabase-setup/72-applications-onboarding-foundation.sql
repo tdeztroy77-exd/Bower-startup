@@ -550,19 +550,19 @@ create policy rental_applications_update on public.rental_applications
 
 create policy application_applicants_read_private on public.application_applicants
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_applicants_create on public.application_applicants
-  for insert to authenticated with check (private.can_manage_rental_application(application_id));
-create policy application_applicants_update on public.application_applicants
+create policy application_applicants_create_private on public.application_applicants
+  for insert to authenticated with check (private.has_application_permission(application_id, 'view_private_data'));
+create policy application_applicants_update_private on public.application_applicants
   for update to authenticated
-  using (private.can_manage_rental_application(application_id))
-  with check (private.can_manage_rental_application(application_id));
+  using (private.has_application_permission(application_id, 'view_private_data'))
+  with check (private.has_application_permission(application_id, 'view_private_data'));
 
 create policy application_references_read_private on public.application_references
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_references_manage on public.application_references
+create policy application_references_manage_private on public.application_references
   for all to authenticated
-  using (private.can_manage_rental_application(application_id))
-  with check (private.can_manage_rental_application(application_id));
+  using (private.has_application_permission(application_id, 'view_private_data'))
+  with check (private.has_application_permission(application_id, 'view_private_data'));
 
 create policy application_screenings_read_private on public.application_screenings
   for select to authenticated using (private.has_application_permission(application_id, 'review_screening'));
@@ -587,10 +587,8 @@ create policy application_offers_manage on public.application_offers
 
 create policy application_events_read on public.application_events
   for select to authenticated using (private.can_access_rental_application(application_id));
-create policy application_access_grants_read_manage on public.application_access_grants
-  for all to authenticated
-  using (private.can_manage_rental_application(application_id))
-  with check (private.can_manage_rental_application(application_id));
+create policy application_access_grants_read on public.application_access_grants
+  for select to authenticated using (private.can_manage_rental_application(application_id));
 create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy unit_reservations_manage on public.unit_reservations
@@ -599,25 +597,14 @@ create policy unit_reservations_manage on public.unit_reservations
   with check (private.can_manage_rental_application(application_id));
 create policy tenancies_read on public.tenancies
   for select to authenticated using (private.can_access_rental_application(application_id));
-create policy tenancies_manage on public.tenancies
-  for all to authenticated
-  using (private.can_manage_rental_application(application_id))
-  with check (private.can_manage_rental_application(application_id));
+-- Tenancy writes are server-only until Part 4's activation command is implemented.
+
 create policy tenancy_occupants_read on public.tenancy_occupants
   for select to authenticated using (
     exists (select 1 from public.tenancies t where t.id = tenancy_id
       and private.can_access_rental_application(t.application_id))
   );
-create policy tenancy_occupants_manage on public.tenancy_occupants
-  for all to authenticated
-  using (
-    exists (select 1 from public.tenancies t where t.id = tenancy_id
-      and private.can_manage_rental_application(t.application_id))
-  )
-  with check (
-    exists (select 1 from public.tenancies t where t.id = tenancy_id
-      and private.can_manage_rental_application(t.application_id))
-  );
+-- Occupant links are server-only until the tenant/household identity seam is complete.
 
 -- Intake tokens have no authenticated or anonymous policies. Only the
 -- server-side service role may create, validate, revoke or consume them.
@@ -632,10 +619,9 @@ grant select, insert, update, delete on public.application_screenings to authent
 grant select, insert, update, delete on public.application_documents to authenticated;
 grant select, insert, update, delete on public.application_offers to authenticated;
 grant select on public.application_events to authenticated;
-grant select, insert, update, delete on public.application_access_grants to authenticated;
+grant select on public.application_access_grants to authenticated;
 grant select, insert, update, delete on public.unit_reservations to authenticated;
-grant select, insert, update, delete on public.tenancies to authenticated;
-grant select, insert, update, delete on public.tenancy_occupants to authenticated;
+grant select on public.tenancies, public.tenancy_occupants to authenticated;
 
 grant all on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
