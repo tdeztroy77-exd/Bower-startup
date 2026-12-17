@@ -26,16 +26,16 @@ begin
 
     execute format(
       'create policy %I on public.%I for select to authenticated using (
-        (company_id is null and user_id = auth.uid())
-        or (company_id is not null and public.is_company_member(company_id, auth.uid()))
+        (company_id is null and user_id = private.current_bower_user_id())
+        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
       )',
       t || '_workspace_select', t
     );
 
     execute format(
       'create policy %I on public.%I for insert to authenticated with check (
-        user_id = auth.uid()
-        and (company_id is null or public.is_company_admin(company_id, auth.uid()))
+        user_id = private.current_bower_user_id()
+        and (company_id is null or public.is_company_admin(company_id, private.current_bower_user_id()))
       )',
       t || '_workspace_insert', t
     );
@@ -43,20 +43,20 @@ begin
     execute format(
       'create policy %I on public.%I for update to authenticated
        using (
-         (company_id is null and user_id = auth.uid())
-         or (company_id is not null and public.is_company_admin(company_id, auth.uid()))
+         (company_id is null and user_id = private.current_bower_user_id())
+         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
        )
        with check (
-         (company_id is null and user_id = auth.uid())
-         or (company_id is not null and public.is_company_admin(company_id, auth.uid()))
+         (company_id is null and user_id = private.current_bower_user_id())
+         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
        )',
       t || '_workspace_update', t
     );
 
     execute format(
       'create policy %I on public.%I for delete to authenticated using (
-        (company_id is null and user_id = auth.uid())
-        or (company_id is not null and public.is_company_admin(company_id, auth.uid()))
+        (company_id is null and user_id = private.current_bower_user_id())
+        or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
       )',
       t || '_workspace_delete', t
     );
@@ -326,7 +326,7 @@ begin
 
   update public.household_members
   set occupancy_status = p_status,
-      approved_by = case when p_status = 'approved' then auth.uid() else approved_by end,
+      approved_by = case when p_status = 'approved' then private.current_bower_user_id() else approved_by end,
       approved_at = case when p_status = 'approved' then coalesce(approved_at, now()) else approved_at end,
       occupancy_start = case
         when p_status = 'approved' then coalesce(occupancy_start, current_date)
@@ -368,9 +368,9 @@ declare
   v_parent_name text;
   v_parent_email text;
   v_parent_phone text;
-  v_service_role boolean := coalesce(auth.role(), '') = 'service_role';
+  v_service_role boolean := coalesce((auth.jwt() ->> 'role'), '') = 'service_role';
 begin
-  if auth.uid() is null and not v_service_role then
+  if private.current_bower_user_id() is null and not v_service_role then
     raise exception 'Authentication is required';
   end if;
 
@@ -402,14 +402,14 @@ begin
 
     if not v_service_role then
       if v_parent_company_id is null then
-        if v_parent_user_id <> auth.uid() then
+        if v_parent_user_id <> private.current_bower_user_id() then
           raise exception 'You cannot modify another user''s tenant identity';
         end if;
-      elsif not public.is_company_member(v_parent_company_id, auth.uid()) then
+      elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of this tenant workspace';
       end if;
 
-      if tg_op = 'INSERT' and new.user_id <> auth.uid() then
+      if tg_op = 'INSERT' and new.user_id <> private.current_bower_user_id() then
         raise exception 'New tenant records must be attributed to the signed-in user';
       end if;
     end if;
@@ -441,22 +441,22 @@ begin
 
       if not v_service_role then
         if v_property_company_id is null then
-          if v_property_user_id <> auth.uid() then
+          if v_property_user_id <> private.current_bower_user_id() then
             raise exception 'You cannot create a household against another user''s property';
           end if;
-        elsif not public.is_company_member(v_property_company_id, auth.uid()) then
+        elsif not public.is_company_member(v_property_company_id, private.current_bower_user_id()) then
           raise exception 'You are not a member of the property''s workspace';
         end if;
       end if;
     elsif new.company_id is null then
-      if not v_service_role and new.user_id <> auth.uid() then
+      if not v_service_role and new.user_id <> private.current_bower_user_id() then
         raise exception 'Personal households must belong to the signed-in user';
       end if;
-    elsif not v_service_role and not public.is_company_member(new.company_id, auth.uid()) then
+    elsif not v_service_role and not public.is_company_member(new.company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this household workspace';
     end if;
 
-    if tg_op = 'INSERT' and not v_service_role and new.user_id <> auth.uid() then
+    if tg_op = 'INSERT' and not v_service_role and new.user_id <> private.current_bower_user_id() then
       raise exception 'New households must be attributed to the signed-in user';
     end if;
 
@@ -479,10 +479,10 @@ begin
       end if;
 
       if not v_service_role then
-        if v_parent_company_id is null and v_parent_user_id <> auth.uid() then
+        if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
           raise exception 'You cannot assign another user''s tenant as primary leaseholder';
         elsif v_parent_company_id is not null
-          and not public.is_company_member(v_parent_company_id, auth.uid()) then
+          and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
           raise exception 'You are not a member of the primary tenant workspace';
         end if;
       end if;
@@ -527,14 +527,14 @@ begin
 
     if not v_service_role then
       if v_parent_company_id is null then
-        if v_parent_user_id <> auth.uid() then
+        if v_parent_user_id <> private.current_bower_user_id() then
           raise exception 'You cannot modify another user''s household';
         end if;
-      elsif not public.is_company_member(v_parent_company_id, auth.uid()) then
+      elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of this household workspace';
       end if;
 
-      if tg_op = 'INSERT' and new.user_id <> auth.uid() then
+      if tg_op = 'INSERT' and new.user_id <> private.current_bower_user_id() then
         raise exception 'New household members must be attributed to the signed-in user';
       end if;
     end if;
@@ -558,10 +558,10 @@ begin
       end if;
 
       if not v_service_role then
-        if v_parent_company_id is null and v_parent_user_id <> auth.uid() then
+        if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
           raise exception 'You cannot link another user''s tenant identity';
         elsif v_parent_company_id is not null
-          and not public.is_company_member(v_parent_company_id, auth.uid()) then
+          and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
           raise exception 'You are not a member of the linked tenant workspace';
         end if;
       end if;
