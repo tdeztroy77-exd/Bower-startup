@@ -1,7 +1,7 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 
 const TENANT_FIELDS = [
-  "full_name", "first_name", "last_name", "email", "phone", "national_id", "id_number",
+  "full_name", "first_name", "last_name", "email", "phone",
   "property_id", "unit_id", "lease_start_date", "lease_end_date", "monthly_rent",
   "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
 ] as const
@@ -39,9 +39,6 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   }
   if (fields.email !== undefined) update.email = blankToNull(fields.email)
   if (fields.phone !== undefined) update.phone = String(fields.phone || "").trim()
-  if (fields.national_id !== undefined || fields.id_number !== undefined) {
-    update.national_id = blankToNull(fields.national_id) || blankToNull(fields.id_number)
-  }
   if (fields.property_id !== undefined) {
     const propertyId = blankToNull(fields.property_id) as string | null
     update.property_id = propertyId
