@@ -31,7 +31,7 @@ begin
 
   update public.household_members
   set occupancy_status = p_status,
-      approved_by = case when p_status = 'approved' then auth.uid() else null end,
+      approved_by = case when p_status = 'approved' then private.current_bower_user_id() else null end,
       approved_at = case when p_status = 'approved' then now() else null end,
       occupancy_start = case
         when p_status = 'approved' then coalesce(occupancy_start, current_date)
