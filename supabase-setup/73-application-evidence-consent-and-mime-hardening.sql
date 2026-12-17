@@ -46,6 +46,29 @@ alter table public.application_references
   check (response_payload_ciphertext is null or length(response_payload_ciphertext) between 24 and 30000);
 
 alter table public.application_screenings
+  add column if not exists consent_withdrawn_at timestamptz;
+
+alter table public.application_screenings
+  drop constraint if exists application_screenings_consent_withdrawal_check;
+alter table public.application_screenings
+  add constraint application_screenings_consent_withdrawal_check check (
+    consent_withdrawn_at is null
+    or status in ('cancelled','completed','unable_to_complete')
+  );
+
+alter table public.application_references
+  drop constraint if exists application_references_received_metadata_check;
+alter table public.application_references
+  add constraint application_references_received_metadata_check check (
+    status <> 'received'
+    or (
+      referee_consent_status in ('granted','withdrawn')
+      and response_payload_ciphertext is not null
+      and responded_at is not null
+    )
+  );
+
+alter table public.application_screenings
   drop constraint if exists application_screenings_result_payload_size_check;
 alter table public.application_screenings
   add constraint application_screenings_result_payload_size_check
