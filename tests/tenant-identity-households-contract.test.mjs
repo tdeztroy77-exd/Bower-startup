@@ -56,6 +56,8 @@ test("workspace hardening enforces property-scoped tenant permissions", () => {
   assert.match(hardening, /workspace_update/)
   assert.match(hardening, /cannot be reassigned/)
   assert.match(hardening, /Primary tenant and household must belong to the same property/)
+  assert.match(hardening, /revoke all on function public\.enforce_tenant_workspace_relationship\(\) from public, anon, authenticated, service_role/)
+  assert.doesNotMatch(hardening, /grant execute on function public\.enforce_tenant_workspace_relationship\(\) to authenticated/)
   assert.match(hardening, /Linked tenant identity must belong to the household property/)
   assert.match(hardening, /Household property cannot change while linked tenant identities belong to another property/)
 })
