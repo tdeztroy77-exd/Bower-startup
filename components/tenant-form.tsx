@@ -212,32 +212,6 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="emergency_contact_name">Emergency Contact Name</Label>
-              <Input
-                id="emergency_contact_name"
-                value={formData.emergency_contact_name}
-                onChange={(e) => handleChange("emergency_contact_name", e.target.value)}
-                placeholder="Jane Doe"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="emergency_contact_phone">Emergency Contact Phone</Label>
-              <Input
-                id="emergency_contact_phone"
-                value={formData.emergency_contact_phone}
-                onChange={(e) => handleChange("emergency_contact_phone", e.target.value)}
-                placeholder="(555) 987-6543"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="emergency_contact_email">Emergency Contact Email</Label>
-            <Input id="emergency_contact_email" type="email" value={formData.emergency_contact_email} onChange={(e) => handleChange("emergency_contact_email", e.target.value)} placeholder="jane@example.com" />
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
               <Label htmlFor="lease_start_date">Lease Start Date</Label>
               <Input
                 id="lease_start_date"
