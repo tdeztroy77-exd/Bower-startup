@@ -44,7 +44,7 @@ test("household schema models leaseholders, co-tenants and occupancy history", (
 })
 
 test("workspace hardening enforces property-scoped tenant permissions", () => {
-  assert.match(hardening, /is_company_member\(company_id, private\.current_bower_user_id\(\)\)/)
+  assert.match(hardening, /is_company_member\(v_parent_company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(hardening, /is_company_admin\(company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(hardening, /workspace_insert/)
   assert.match(hardening, /workspace_update/)
@@ -66,7 +66,7 @@ test("tenant and household history cannot be hard-deleted through workspace RLS"
   assert.match(hardening, /tenant_contacts_workspace_delete/)
   assert.match(hardening, /using \(public\.can_manage_tenant_identity\(tenant_id\)\)/)
   assert.equal((hardening.match(/for delete to authenticated/g) || []).length, 1)
-  assert.doesNotMatch(hardening, /t \|\| '_workspace_delete'/)
+  assert.doesNotMatch(hardening, /create policy %I on public\.%I for delete/)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
