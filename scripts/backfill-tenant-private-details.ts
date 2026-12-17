@@ -50,6 +50,7 @@ async function main() {
   const availableFields: string[] = []
   const hasNationalId = await columnExists(client, "tenants", "national_id")
   const hasIdentifierTable = await columnExists(client, "tenant_identifiers", "encrypted_value")
+  if (hasNationalId && !hasIdentifierTable) throw new Error("Apply the tenant identity schema migration before migrating national identifiers.")
   for (const field of PRIVATE_FIELDS) {
     if (await columnExists(client, "tenants", field)) availableFields.push(field)
   }
@@ -102,7 +103,9 @@ async function main() {
           context: "tenant_private_details.payload_ciphertext",
         })
         const parsed = JSON.parse(decoded) as Record<string, string>
-        Object.assign(parsed, legacyPayload)
+        for (const [field, value] of Object.entries(legacyPayload)) {
+          if (!hasValue(parsed[field])) parsed[field] = value
+        }
         const payloadCiphertext = encryptField(JSON.stringify(parsed), {
           context: "tenant_private_details.payload_ciphertext",
         })
@@ -138,7 +141,9 @@ async function main() {
           .maybeSingle()
         if (identifierLookupError) throw new Error(`Could not inspect tenant identifier record: ${identifierLookupError.message}`)
 
-        if (!existingIdentifier?.encrypted_value || !isEncryptedField(existingIdentifier.encrypted_value)) {
+        if (existingIdentifier?.encrypted_value && isEncryptedField(existingIdentifier.encrypted_value)) {
+          decryptField(existingIdentifier.encrypted_value, { context: "tenant_identifiers.encrypted_value" })
+        } else {
           nationalIdentifierRowsMigrated += 1
           const encryptedIdentifier = encryptField(nationalId, {
             context: "tenant_identifiers.encrypted_value",
@@ -195,7 +200,11 @@ async function main() {
         const updates: Record<string, string> = {}
         for (const field of present) {
           const value = row[field]
-          if (!hasValue(value) || isEncryptedField(value)) continue
+          if (!hasValue(value)) continue
+          if (isEncryptedField(value)) {
+            decryptField(value, { context: `${contextPrefix}.${field}` })
+            continue
+          }
           if (apply) {
             const encrypted = encryptField(value, { context: `${contextPrefix}.${field}` })
             if (encrypted) updates[field] = encrypted
