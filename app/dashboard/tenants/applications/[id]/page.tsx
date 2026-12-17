@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Check, ClipboardCopy, FilePlus2, Plus, RefreshCw, Send } from "lucide-react"
+import { useParams } from "next/navigation"
+import { ArrowLeft, ClipboardCopy, FilePlus2, Plus, RefreshCw, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { StatusPill } from "@/components/dashboard/status-pill"
@@ -61,7 +61,6 @@ async function fetchSection(url: string): Promise<SectionResult> {
 
 export default function ApplicationWorkspacePage() {
   const params = useParams<{ id: string }>()
-  const router = useRouter()
   const id = params.id
   const [application, setApplication] = useState<Application | null>(null)
   const [sections, setSections] = useState({
