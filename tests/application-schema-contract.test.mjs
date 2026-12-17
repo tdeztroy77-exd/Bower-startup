@@ -154,12 +154,12 @@ test("tenancy household scope matches active household, property, company and pr
 })
 
 test("SECURITY DEFINER application functions pin search_path to pg_catalog", () => {
-  const definitions = [...migration.matchAll(/create or replace function[\\s\\S]*?\\$function\\$/gi)]
+  const definitions = [...migration.matchAll(/create or replace function[\s\S]*?\$function\$/gi)]
     .map((match) => match[0])
     .filter((definition) => /security definer/i.test(definition))
   assert.ok(definitions.length >= 1)
   for (const definition of definitions) {
-    assert.match(definition, /set search_path = pg_catalog\\s+as \\$function\\$/i)
+    assert.ok(definition.includes("set search_path = pg_catalog\nas $function$"))
   }
-  assert.doesNotMatch(migration, /set search_path = pg_catalog,\\s*(public|private)/i)
+  assert.doesNotMatch(migration, /set search_path = pg_catalog,\s*(public|private)/i)
 })
