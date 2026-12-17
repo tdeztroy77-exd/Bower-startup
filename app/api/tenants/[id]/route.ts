@@ -6,10 +6,12 @@ const TENANT_FIELDS = [
   "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
 ] as const
 
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
+
 export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
     .from("tenants")
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .eq("id", params.id)
     .single()
 
@@ -75,7 +77,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     .from("tenants")
     .update(update)
     .eq("id", params.id)
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants/[id]", error, 400)
