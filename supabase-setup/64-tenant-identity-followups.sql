@@ -19,3 +19,10 @@ create unique index if not exists tenant_emergency_contacts_one_primary_idx
   where is_primary = true;
 
 notify pgrst, 'reload schema';
+
+-- A household can have only one pending or approved primary leaseholder.
+create unique index if not exists household_members_one_primary_leaseholder_idx
+  on public.household_members (household_id)
+  where role = 'primary_leaseholder'
+    and occupancy_status in ('pending','approved');
+
