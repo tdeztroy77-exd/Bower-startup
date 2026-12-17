@@ -239,7 +239,8 @@ begin
      or p_screening_type is null or length(btrim(p_screening_type)) not between 1 and 80
      or p_method is null or p_method not in ('manual','provider','document_review')
      or p_consent_version is null or p_consent_version !~ '^[A-Za-z0-9._-]{1,80}$'
-     or p_consented_at is null or p_consented_at > now() then
+     or p_consented_at is null or p_consented_at > now()
+     or p_consented_at < now() - interval '365 days' then
     raise exception 'application_screening_input_invalid' using errcode = '22023';
   end if;
   if not private.has_application_permission(p_application_id, 'review_screening') then
@@ -518,6 +519,7 @@ revoke all on function public.review_application_document(uuid, text, text) from
 grant execute on function public.review_application_document(uuid, text, text) to authenticated;
 
      or p_applicant_consented_at is null or p_applicant_consented_at > now()
+     or p_applicant_consented_at < now() - interval '365 days'
      or p_response_token_hash is null
      or p_response_token_hash !~ '^[a-f0-9]{64}$'
      or p_token_expires_at is null
