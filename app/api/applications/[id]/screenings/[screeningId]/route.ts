@@ -69,6 +69,10 @@ export const PATCH = withAuth(async (request: NextRequest, { supabase }, params)
   if (targetError) return dbError("applications/screening-target", targetError, 503)
   if (!targetScreening) return errorResponse("Screening record not found for this application", 404)
 
+  if (resultCiphertext && Buffer.byteLength(resultCiphertext, "utf8") > 30_000) {
+    return errorResponse("Encrypted screening result is too large", 413)
+  }
+
   const { data, error } = await supabase.rpc("complete_application_screening", {
     p_screening_id: params.screeningId,
     p_status: body.status,
