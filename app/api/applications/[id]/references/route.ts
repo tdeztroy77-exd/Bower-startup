@@ -111,7 +111,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
   if (typeof body.applicant_consent_version !== "string" || !CONSENT_VERSION_PATTERN.test(body.applicant_consent_version)) {
     return errorResponse("A valid applicant_consent_version is required", 400)
   }
-  if (typeof body.applicant_consented_at !== "string" || !Number.isFinite(Date.parse(body.applicant_consented_at)) || Date.parse(body.applicant_consented_at) > Date.now()) {
+  if (typeof body.applicant_consented_at !== "string" || !Number.isFinite(Date.parse(body.applicant_consented_at)) || Date.parse(body.applicant_consented_at) > Date.now() || Date.now() - Date.parse(body.applicant_consented_at) > 365 * 24 * 60 * 60 * 1000) {
     return errorResponse("A valid past applicant consent timestamp is required", 400)
   }
   if (!body.contact || typeof body.contact !== "object" || Array.isArray(body.contact)) {
