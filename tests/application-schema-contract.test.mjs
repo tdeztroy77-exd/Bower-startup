@@ -115,3 +115,11 @@ test("reservation state changes are server-only and release remains possible aft
   assert.match(migration, /if new\.status <> 'held' then[\s\S]*return new/i)
   assert.doesNotMatch(migration, /grant select, insert, update, delete on public\.unit_reservations to authenticated/i)
 })
+
+test("application data writes are server-only behind explicit command authorization", () => {
+  assert.match(migration, /authenticated clients receive read-only access/i)
+  assert.match(migration, /grant select on public\.rental_applications,[\s\S]*to authenticated/i)
+  assert.doesNotMatch(migration, /grant (select, )?insert[^;]*public\.rental_applications[^;]*authenticated/i)
+  assert.doesNotMatch(migration, /create policy rental_applications_(create|update)/i)
+  assert.doesNotMatch(migration, /create policy application_(applicants|references|screenings|documents|offers)_(create|update|manage)/i)
+})
