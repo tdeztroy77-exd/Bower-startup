@@ -765,13 +765,19 @@ begin
       raise exception 'Household ownership and workspace cannot be reassigned';
     end if;
 
-    if tg_op = 'UPDATE' and new.property_id is distinct from old.property_id and exists (
-      select 1
-      from public.household_members hm
-      join public.tenants t on t.id = hm.tenant_id
-      where hm.household_id = new.id
-        and t.property_id is distinct from new.property_id
-    ) then
+    if tg_op = 'UPDATE'
+      and new.property_id is distinct from old.property_id
+      and not (
+        new.property_id is null
+        and not exists (select 1 from public.properties p where p.id = old.property_id)
+      )
+      and exists (
+        select 1
+        from public.household_members hm
+        join public.tenants t on t.id = hm.tenant_id
+        where hm.household_id = new.id
+          and t.property_id is distinct from new.property_id
+      ) then
       raise exception 'Household property cannot change while linked tenant identities belong to another property';
     end if;
 
