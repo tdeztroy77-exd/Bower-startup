@@ -95,7 +95,7 @@ export default function HouseholdDetailPage() {
         return !permissionError && allowed === true ? property.id : null
       }))
       const manageablePropertyIds = new Set(permissionResults.filter((id): id is string => Boolean(id)))
-      setPropertyOptions(availableProperties.filter((property: { id: string; company_id: string | null }) => !property.company_id || manageablePropertyIds.has(property.id)))
+      setPropertyOptions(availableProperties.filter((property: { id: string; company_id: string | null }) => property.company_id === householdResult.data?.company_id && (!property.company_id || manageablePropertyIds.has(property.id))))
     }
     setLoading(false)
   }, [params.id])
