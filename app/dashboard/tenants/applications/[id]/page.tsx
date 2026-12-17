@@ -415,10 +415,10 @@ export default function ApplicationWorkspacePage() {
         ) : null}
       </section>
 
+      {permissions.view_private_data || permissions.manage_references ? (
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">References</h2>
-        {permissions.view_private_data || permissions.manage_references ? (
-          <>
+        
         {sectionErrors.references ? <p className="text-xs text-muted-foreground">{sectionErrors.references}</p> : null}
         {sections.references.length ? (
           <div className="overflow-x-auto border-y border-border/70">
@@ -433,14 +433,15 @@ export default function ApplicationWorkspacePage() {
             </table>
           </div>
         ) : <p className="border-y border-border/70 py-5 text-xs text-muted-foreground">No references recorded.</p>}
-                </>
-        ) : null}
+                
       </section>
 
+      ) : null}
+
+      {permissions.review_screening ? (
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Screening</h2>
-        {permissions.review_screening ? (
-          <>
+        
         {sectionErrors.screenings ? <p className="text-xs text-muted-foreground">{sectionErrors.screenings}</p> : null}
         {sections.screenings.length ? (
           <div className="overflow-x-auto border-y border-border/70">
@@ -455,14 +456,15 @@ export default function ApplicationWorkspacePage() {
             </table>
           </div>
         ) : <p className="border-y border-border/70 py-5 text-xs text-muted-foreground">No screening checks recorded.</p>}
-                </>
-        ) : null}
+                
       </section>
 
+      ) : null}
+
+      {permissions.view_private_data || permissions.manage_documents ? (
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Documents</h2>
-        {permissions.view_private_data || permissions.manage_documents ? (
-          <><span className="text-[11px] text-muted-foreground">Private evidence</span></div>
+        <span className="text-[11px] text-muted-foreground">Private evidence</span></div>
         {sectionErrors.documents ? <p className="text-xs text-muted-foreground">{sectionErrors.documents}</p> : null}
         {sections.documents.length ? (
           <div className="overflow-x-auto border-y border-border/70">
@@ -477,15 +479,16 @@ export default function ApplicationWorkspacePage() {
             </table>
           </div>
         ) : <p className="border-y border-border/70 py-5 text-xs text-muted-foreground">No application documents uploaded.</p>}
-                </>
-        ) : null}
+                
       </section>
 
+      ) : null}
+
+      {permissions.view_financial_terms || permissions.manage_offers ? (
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">Offers</h2>
-        {permissions.view_financial_terms || permissions.manage_offers ? (
-          <>
+        
           {canIssueOffer ? <Button size="sm" variant="outline" onClick={() => setShowOfferForm((value) => !value)}><FilePlus2 className="size-3.5" />Issue offer</Button> : null}
         </div>
         {sectionErrors.offers ? <p className="text-xs text-muted-foreground">{sectionErrors.offers}</p> : null}
@@ -557,9 +560,10 @@ export default function ApplicationWorkspacePage() {
             <p className="text-[11px] text-muted-foreground">The offer link is one-time. Secure offer storage must be configured before an offer can be issued.</p>
           </form>
         ) : null}
-                </>
-        ) : null}
+                
       </section>
+
+      ) : null}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Activity</h2><Button type="button" size="sm" variant="ghost" onClick={() => void loadData()} disabled={loading}><RefreshCw className="size-3.5" />Refresh</Button></div>
