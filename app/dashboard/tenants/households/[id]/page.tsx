@@ -40,6 +40,7 @@ type TenantOption = { id: string; full_name: string; email: string | null; phone
 export default function HouseholdDetailPage() {
   const params = useParams<{ id: string }>()
   const [household, setHousehold] = useState<Household | null>(null)
+  const [canManage, setCanManage] = useState(false)
   const [members, setMembers] = useState<Member[]>([])
   const [tenantOptions, setTenantOptions] = useState<TenantOption[]>([])
   const [propertyOptions, setPropertyOptions] = useState<{ id: string; name: string; company_id: string | null }[]>([])
@@ -74,10 +75,17 @@ export default function HouseholdDetailPage() {
     if (householdResult.error || !householdResult.data) {
       setError(householdResult.error?.message || "Household not found.")
       setHousehold(null)
+      setCanManage(false)
     } else {
       setHousehold(householdResult.data as Household)
       setHouseholdName(householdResult.data.household_name)
       setHouseholdPropertyId(householdResult.data.property_id || "none")
+      if (!householdResult.data.company_id) {
+        setCanManage(true)
+      } else {
+        const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: householdResult.data.company_id })
+        setCanManage(!permissionError && allowed === true)
+      }
       setError(null)
     }
     if (memberResult.error) setError(memberResult.error.message)
@@ -91,7 +99,7 @@ export default function HouseholdDetailPage() {
 
   const saveHousehold = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!household || !householdName.trim()) return
+    if (!canManage || !household || !householdName.trim()) return
     setHouseholdSaving(true)
     setError(null)
     const selectedProperty = propertyOptions.find(property => property.id === householdPropertyId)
@@ -118,6 +126,7 @@ export default function HouseholdDetailPage() {
 
   const addMember = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (!canManage) return
     setSaving(true)
     setError(null)
     const supabase = createClient()
@@ -167,7 +176,7 @@ export default function HouseholdDetailPage() {
   }
 
   const declineMember = async (member: Member) => {
-    if (member.occupancy_status !== "pending") return
+    if (!canManage || member.occupancy_status !== "pending") return
     const supabase = createClient()
     const { error: declineError } = await supabase.from("household_members").update({
       occupancy_status: "declined",
@@ -181,6 +190,7 @@ export default function HouseholdDetailPage() {
   }
 
   const updateStatus = async (member: Member, status: "approved" | "moved_out") => {
+    if (!canManage) return
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -230,7 +240,7 @@ export default function HouseholdDetailPage() {
         eyebrow="Household"
         title={household.household_name}
         description={household.properties?.name || "Property not assigned"}
-        actions={<div className="flex items-center gap-2"><Button size="sm" variant="outline" onClick={() => setEditingHousehold(value => !value)}> {editingHousehold ? "Close edit" : "Edit household"} </Button><Button asChild size="sm" variant="outline"><Link href="/dashboard/tenants/households"><ArrowLeft className="mr-2 size-4" />Households</Link></Button></div>}
+        actions={<div className="flex items-center gap-2">{canManage ? <Button size="sm" variant="outline" onClick={() => setEditingHousehold(value => !value)}> {editingHousehold ? "Close edit" : "Edit household"} </Button> : null}<Button asChild size="sm" variant="outline"><Link href="/dashboard/tenants/households"><ArrowLeft className="mr-2 size-4" />Households</Link></Button></div>}
       />
       {editingHousehold ? (
         <form onSubmit={saveHousehold} className="grid gap-3 border-y border-border/70 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -242,9 +252,9 @@ export default function HouseholdDetailPage() {
       {error ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div> : null}
       <div className="flex items-center justify-between border-b border-border/70 pb-3">
         <div><h2 className="text-sm font-semibold">Household members</h2><p className="mt-1 text-xs text-muted-foreground">Leaseholders, co-tenants and approved occupants.</p></div>
-        <Button size="sm" onClick={() => setShowForm(value => !value)}><Plus className="mr-2 size-4" />Add person</Button>
+        {canManage ? <Button size="sm" onClick={() => setShowForm(value => !value)}><Plus className="mr-2 size-4" />Add person</Button> : null}
       </div>
-      {showForm ? (
+      {showForm && canManage ? (
         <form onSubmit={addMember} className="grid gap-3 border-y border-border/70 py-4 md:grid-cols-2 lg:grid-cols-3 md:items-end">
           <div className="space-y-1.5">
             <Label>Link existing tenant (optional)</Label>
@@ -297,8 +307,8 @@ export default function HouseholdDetailPage() {
                 <td className="px-3 py-3 text-xs tabular-nums text-muted-foreground">{member.occupancy_start || "—"}{member.occupancy_end ? ` – ${member.occupancy_end}` : member.occupancy_start ? " – Current" : ""}</td>
                 <td className="px-3 py-3 text-xs text-muted-foreground">{member.approved_at ? <><span>Approved {new Date(member.approved_at).toLocaleDateString()}</span><span className="block font-mono text-[10px]">By {member.approved_by?.slice(0, 8).toUpperCase() || "Unknown"}</span></> : "Not approved"}</td>
                 <td className="px-3 py-3 text-right">
-                  {member.occupancy_status === "pending" ? <div className="flex justify-end gap-1"><Button size="sm" variant="outline" onClick={() => void updateStatus(member, "approved")}>Approve</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => void declineMember(member)}>Decline</Button></div> :
-                    member.occupancy_status === "approved" ? <Button size="sm" variant="ghost" onClick={() => void updateStatus(member, "moved_out")}>Mark moved out</Button> : null}
+                  {canManage && member.occupancy_status === "pending" ? <div className="flex justify-end gap-1"><Button size="sm" variant="outline" onClick={() => void updateStatus(member, "approved")}>Approve</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => void declineMember(member)}>Decline</Button></div> :
+                    canManage && member.occupancy_status === "approved" ? <Button size="sm" variant="ghost" onClick={() => void updateStatus(member, "moved_out")}>Mark moved out</Button> : null}
                 </td>
               </tr>)
             }
