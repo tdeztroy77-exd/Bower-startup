@@ -4,7 +4,7 @@ const TENANT_FIELDS = [
   "full_name", "first_name", "last_name", "email", "phone", "national_id", "id_number",
   "property_id", "unit_id", "emergency_contact_name", "emergency_contact_phone",
   "emergency_contact_email", "lease_start_date", "lease_end_date", "monthly_rent",
-  "deposit_amount", "deposit_paid", "status", "notes",
+  "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
 ] as const
 
 export const GET = withAuth(async (_req, { supabase }, params) => {
@@ -76,6 +76,7 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   }
   if (fields.status !== undefined) update.status = fields.status
   if (fields.notes !== undefined) update.notes = blankToNull(fields.notes)
+  if (fields.archived_at !== undefined) update.archived_at = blankToNull(fields.archived_at)
 
   const { data, error } = await supabase
     .from("tenants")
@@ -89,13 +90,18 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   return successResponse(data)
 })
 
+// Tenant records are historical financial and legal references. DELETE now
+// archives the identity instead of cascading into payments, documents or notes.
 export const DELETE = withAuth(async (_req, { supabase }, params) => {
-  const { error, count } = await supabase
+  const now = new Date().toISOString()
+  const { data, error } = await supabase
     .from("tenants")
-    .delete({ count: "exact" })
+    .update({ archived_at: now, updated_at: now })
     .eq("id", params.id)
+    .select("id, archived_at")
+    .maybeSingle()
 
   if (error) return dbError("tenants/[id]", error, 400)
-  if (!count) return errorResponse("Tenant not found", 404)
-  return successResponse({ success: true })
+  if (!data) return errorResponse("Tenant not found", 404)
+  return successResponse({ success: true, archived: true, tenant_id: data.id, archived_at: data.archived_at })
 })
