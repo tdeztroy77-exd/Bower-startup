@@ -60,6 +60,15 @@ export const PATCH = withAuth(async (request: NextRequest, { supabase }, params)
     return errorResponse("Screening result could not be secured.", 503)
   }
 
+  const { data: targetScreening, error: targetError } = await supabase
+    .from("application_screenings")
+    .select("id")
+    .eq("id", params.screeningId)
+    .eq("application_id", params.id)
+    .maybeSingle()
+  if (targetError) return dbError("applications/screening-target", targetError, 503)
+  if (!targetScreening) return errorResponse("Screening record not found for this application", 404)
+
   const { data, error } = await supabase.rpc("complete_application_screening", {
     p_screening_id: params.screeningId,
     p_status: body.status,
