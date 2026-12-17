@@ -86,9 +86,7 @@ async function main() {
       }
       if (Object.keys(legacyPayload).length === 0) {
         privateRowsSkipped += 1
-        continue
-      }
-
+      } else {
       const { data: existing, error: existingError } = await client
         .from("tenant_private_details")
         .select("payload_ciphertext")
@@ -128,6 +126,7 @@ async function main() {
         if (insertError) throw new Error(`Could not write encrypted tenant details: ${insertError.message}`)
       }
       privateRowsWritten += 1
+      }
 
       if (hasNationalId && hasIdentifierTable && hasValue(tenant.national_id)) {
         const storedNationalId = String(tenant.national_id)
