@@ -16,13 +16,13 @@ type FormState = {
   tenant_type: string; first_name: string; middle_name: string; last_name: string
   legal_name: string; preferred_name: string; email: string; phone: string
   preferred_contact_method: string; preferred_language: string; date_of_birth: string
-  nationality: string; postal_address: string; city: string; county: string; country: string
+  nationality: string; emergency_contact_name: string; emergency_contact_phone: string; emergency_contact_email: string; postal_address: string; city: string; county: string; country: string
 }
 
 const emptyForm: FormState = {
   tenant_type: "individual", first_name: "", middle_name: "", last_name: "",
   legal_name: "", preferred_name: "", email: "", phone: "", preferred_contact_method: "",
-  preferred_language: "", date_of_birth: "", nationality: "", postal_address: "",
+  preferred_language: "", date_of_birth: "", nationality: "", emergency_contact_name: "", emergency_contact_phone: "", emergency_contact_email: "", postal_address: "",
   city: "", county: "", country: "Kenya",
 }
 
@@ -53,7 +53,7 @@ export default function TenantPersonalDetailsPage() {
     const load = async () => {
       const supabase = createClient()
       const { data, error: loadError } = await supabase.from("tenants")
-        .select("tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,postal_address,city,county,country")
+        .select("tenant_type,first_name,middle_name,last_name,legal_name,preferred_name,email,phone,preferred_contact_method,preferred_language,date_of_birth,nationality,emergency_contact_name,emergency_contact_phone,emergency_contact_email,postal_address,city,county,country")
         .eq("id", params.id).maybeSingle()
       if (!active) return
       if (loadError) setError(loadError.message)
@@ -95,6 +95,9 @@ export default function TenantPersonalDetailsPage() {
       preferred_language: form.preferred_language.trim() || null,
       date_of_birth: form.date_of_birth || null,
       nationality: form.nationality.trim() || null,
+      emergency_contact_name: form.emergency_contact_name.trim() || null,
+      emergency_contact_phone: form.emergency_contact_phone.trim() || null,
+      emergency_contact_email: form.emergency_contact_email.trim() || null,
       postal_address: form.postal_address.trim() || null,
       city: form.city.trim() || null,
       county: form.county.trim() || null,
@@ -133,6 +136,11 @@ export default function TenantPersonalDetailsPage() {
         <Field label="Phone"><Input value={form.phone} onChange={e=>set("phone",e.target.value)} /></Field>
         <Field label="Preferred contact method"><Select value={form.preferred_contact_method || "unset"} onValueChange={v=>set("preferred_contact_method",v==="unset"?"":v)}><SelectTrigger><SelectValue placeholder="Choose a channel"/></SelectTrigger><SelectContent><SelectItem value="unset">Not specified</SelectItem><SelectItem value="phone">Phone</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="sms">SMS</SelectItem><SelectItem value="whatsapp">WhatsApp</SelectItem></SelectContent></Select></Field>
         <Field label="Preferred language"><Input value={form.preferred_language} onChange={e=>set("preferred_language",e.target.value)} placeholder="e.g. English, Kiswahili"/></Field>
+      </Section>
+      <Section title="Emergency contact" description="A person to contact when an urgent situation requires it. This person is not automatically a tenant or leaseholder.">
+        <Field label="Contact name"><Input value={form.emergency_contact_name} onChange={e=>set("emergency_contact_name",e.target.value)} /></Field>
+        <Field label="Phone"><Input value={form.emergency_contact_phone} onChange={e=>set("emergency_contact_phone",e.target.value)} /></Field>
+        <Field label="Email (optional)"><Input type="email" value={form.emergency_contact_email} onChange={e=>set("emergency_contact_email",e.target.value)} /></Field>
       </Section>
       <Section title="Postal address" description="Optional correspondence address. This is not assumed to be the rental property's address.">
         <Field label="Address"><Textarea value={form.postal_address} onChange={e=>set("postal_address",e.target.value)} rows={2}/></Field>
