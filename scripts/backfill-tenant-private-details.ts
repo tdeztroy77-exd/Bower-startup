@@ -48,6 +48,8 @@ async function main() {
   })
 
   const availableFields: string[] = []
+  const hasNationalId = await columnExists(client, "tenants", "national_id")
+  const hasIdentifierTable = await columnExists(client, "tenant_identifiers", "encrypted_value")
   for (const field of PRIVATE_FIELDS) {
     if (await columnExists(client, "tenants", field)) availableFields.push(field)
   }
@@ -57,10 +59,12 @@ async function main() {
   let privateRowsSkipped = 0
   let contactValuesEncrypted = 0
   let emergencyValuesEncrypted = 0
+  let addressValuesEncrypted = 0
+  let identifierValuesEncrypted = 0
 
   let lastId = "00000000-0000-0000-0000-000000000000"
   for (;;) {
-    const selectFields = ["id", "user_id", "company_id", ...availableFields].join(",")
+    const selectFields = ["id", "user_id", "company_id", ...availableFields, ...(hasNationalId ? ["national_id"] : [])].join(",")
     const { data: tenants, error } = await client.from("tenants")
       .select(selectFields)
       .gt("id", lastId)
@@ -118,6 +122,44 @@ async function main() {
         if (insertError) throw new Error(`Could not write encrypted tenant details: ${insertError.message}`)
       }
       privateRowsWritten += 1
+
+      if (hasNationalId && hasIdentifierTable && hasValue(tenant.national_id)) {
+        const storedNationalId = String(tenant.national_id)
+        const nationalId = isEncryptedField(storedNationalId)
+          ? decryptField(storedNationalId, { context: "tenants.national_id" })
+          : storedNationalId
+
+        const { data: existingIdentifier, error: identifierLookupError } = await client
+          .from("tenant_identifiers")
+          .select("id,encrypted_value")
+          .eq("tenant_id", tenant.id)
+          .eq("identifier_type", "national_id")
+          .maybeSingle()
+        if (identifierLookupError) throw new Error(`Could not inspect tenant identifier record: ${identifierLookupError.message}`)
+
+        if (!existingIdentifier?.encrypted_value || !isEncryptedField(existingIdentifier.encrypted_value)) {
+          const encryptedIdentifier = encryptField(nationalId, {
+            context: "tenant_identifiers.encrypted_value",
+          })
+          if (apply) {
+            const identifierValues = {
+              identifier_last4: nationalId.slice(-4),
+              encrypted_value: encryptedIdentifier,
+              updated_at: new Date().toISOString(),
+            }
+            const { error: identifierWriteError } = existingIdentifier
+              ? await client.from("tenant_identifiers").update(identifierValues).eq("id", existingIdentifier.id)
+              : await client.from("tenant_identifiers").insert({
+                  tenant_id: tenant.id,
+                  user_id: tenant.user_id,
+                  company_id: tenant.company_id,
+                  identifier_type: "national_id",
+                  ...identifierValues,
+                })
+            if (identifierWriteError) throw new Error(`Could not migrate tenant identifier: ${identifierWriteError.message}`)
+          }
+        }
+      }
     }
 
     if (tenants.length < BATCH_SIZE) break
@@ -126,8 +168,11 @@ async function main() {
   for (const [table, fields, contextPrefix] of [
     ["tenant_contacts", ["contact_value"], "tenant_contacts"],
     ["tenant_emergency_contacts", ["full_name", "phone", "email"], "tenant_emergency_contacts"],
+    ["tenant_addresses", ["address_line_1", "address_line_2", "city", "county", "postal_code", "country"], "tenant_addresses"],
+    ["tenant_identifiers", ["encrypted_value"], "tenant_identifiers"],
   ] as const) {
     const present: string[] = []
+    const hasUpdatedAt = await columnExists(client, table, "updated_at")
     for (const field of fields) {
       if (await columnExists(client, table, field)) present.push(field)
     }
@@ -154,12 +199,14 @@ async function main() {
             if (encrypted) updates[field] = encrypted
           }
           if (table === "tenant_contacts") contactValuesEncrypted += 1
-          else emergencyValuesEncrypted += 1
+          else if (table === "tenant_emergency_contacts") emergencyValuesEncrypted += 1
+          else if (table === "tenant_addresses") addressValuesEncrypted += 1
+          else if (table === "tenant_identifiers") identifierValuesEncrypted += 1
         }
         if (apply && Object.keys(updates).length > 0) {
           const { error: updateError } = await client.from(table).update({
             ...updates,
-            updated_at: new Date().toISOString(),
+            ...(hasUpdatedAt ? { updated_at: new Date().toISOString() } : {}),
           }).eq("id", row.id)
           if (updateError) throw new Error(`Could not encrypt a ${table} record: ${updateError.message}`)
         }
@@ -175,6 +222,8 @@ async function main() {
   console.log(`  private detail rows skipped: ${privateRowsSkipped}`)
   console.log(`  alternate contact values ${apply ? "encrypted" : "to encrypt"}: ${contactValuesEncrypted}`)
   console.log(`  emergency contact values ${apply ? "encrypted" : "to encrypt"}: ${emergencyValuesEncrypted}`)
+  console.log(`  address values ${apply ? "encrypted" : "to encrypt"}: ${addressValuesEncrypted}`)
+  console.log(`  identifier values ${apply ? "encrypted" : "to encrypt"}: ${identifierValuesEncrypted}`)
   if (!apply) console.log("  No database values were changed. Re-run with --apply only after reviewing the dry-run counts.")
 }
 
