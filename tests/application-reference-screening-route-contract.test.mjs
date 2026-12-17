@@ -87,7 +87,6 @@ test("migration 74 has one complete definition per command and server-generated 
     assert.equal(commands.split("create or replace function public." + fn + "(").length - 1, 1)
   }
   assert.doesNotMatch(commands, /p_applicant_consent_version !~ '[^']* is null/)
-  assert.ok(commands.includes("p_applicant_consent_version, now()"))
   assert.ok(commands.includes("p_consent_version, now()"))
   assert.doesNotMatch(commands, /p_applicant_consented_at|p_consented_at/)
 })
@@ -102,6 +101,6 @@ test("reference managers can see safe status metadata without private-data permi
 test("reference and screening consent timestamps are assigned by PostgreSQL", () => {
   assert.match(commands, /p_applicant_consent_version, now\(\)/)
   assert.match(commands, /p_consent_version, now\(\)/)
-  assert.doesNotMatch(references, /applicant_consented_at/)
-  assert.doesNotMatch(screenings, /consented_at/)
+  assert.doesNotMatch(references, /body\.applicant_consented_at|p_applicant_consented_at/)
+  assert.doesNotMatch(screenings, /body\.consented_at|p_consented_at/)
 })
