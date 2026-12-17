@@ -39,6 +39,7 @@ const IDENTITY_FIELDS: Record<(typeof APPLICANT_KINDS)[number], Set<string>> = {
     "registered_address",
   ]),
 }
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -75,6 +76,8 @@ function cleanIdentity(value: unknown, kind: (typeof APPLICANT_KINDS)[number]) {
  * the RPC receives ciphertext only and appends a non-sensitive audit event.
  */
 export const POST = withAuth(async (request: NextRequest, { supabase }, params) => {
+  if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)
+
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return errorResponse("Content-Type must be application/json", 415)
   }
