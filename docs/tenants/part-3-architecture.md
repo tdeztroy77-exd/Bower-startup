@@ -188,14 +188,14 @@ The actual Bower role and service-scope helper functions must be discovered from
 ## 8. API command/query surface
 
 Queries:
-- GET /api/applications — paginated inbox; safe columns only; workspace and scope filters applied server-side.
+- GET /api/applications — implemented paginated inbox; safe application metadata only, with RLS scope applied server-side.
 - GET /api/applications/:id — authorized application workspace summary.
 - GET /api/applications/:id/events — paginated safe audit timeline.
 - GET /api/applications/:id/documents — metadata only; download via short-lived authorized route.
 - Applicant self-service endpoints return only the caller's own application.
 
 Commands:
-- POST /api/applications — create draft.
+- POST /api/applications — implemented draft creation through `public.create_rental_application_draft`; the command derives the actor from the Firebase-backed Bower identity bridge, validates property leasing scope and reviewer assignment, and appends the creation event in the same transaction.
 - PATCH /api/applications/:id — edit draft only.
 - POST /api/applications/:id/submit
 - POST /api/applications/:id/request-information
@@ -233,9 +233,9 @@ Use existing Bower dashboard shell, dense rows, clear table hierarchy, compact s
 
 A. Schema discovery: completed against the live Bower database. See `part-3-live-database-compatibility.md`. The live schema has no tenant-household or tenancy aggregate yet; the Part 1–2 database rollout remains a prerequisite for conversion implementation.
 
-B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, sequenced after Parts 1–2 migrations 63–71. It adds scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks and tenancy/household-member links. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
+B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, sequenced after Parts 1–2 migrations 63–71. It adds scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks, tenancy/household-member links and the authenticated draft-creation RPC. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
 
-C. Server domain layer: typed validators, command handlers, scope authorization, event append, idempotency and applicant token service.
+C. Server domain layer: first command/query slice is implemented (`GET/POST /api/applications`). Remaining work: typed applicant payload validation/encryption, detail and event queries, lifecycle commands, idempotency and applicant token service.
 
 D. Read APIs and UI: inbox, workspace, intake and detail sections.
 
