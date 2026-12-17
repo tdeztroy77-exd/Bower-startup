@@ -55,7 +55,6 @@ export default function TenantPersonalDetailsPage() {
   const [contactValue, setContactValue] = useState("")
   const [contactLabel, setContactLabel] = useState("")
   const [contactSaving, setContactSaving] = useState(false)
-  const [companyId, setCompanyId] = useState<string | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContactRecord[]>([])
   const [emergencyName, setEmergencyName] = useState("")
