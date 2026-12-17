@@ -44,10 +44,18 @@ test("workspace hardening separates company read access from admin writes", () =
 
 
 test("tenant migrations resolve Firebase users through the Bower identity bridge", () => {
-  for (const migration of [identity, atomic, integrity, hardening, contactPrimary]) {
+  for (const migration of [identity, followups, history, atomic, integrity, hardening, contactPrimary]) {
     assert.doesNotMatch(migration, /auth\.uid\(\)|auth\.role\(\)/)
   }
   assert.match(hardening, /auth\.jwt\(\) ->> 'role'/)
+})
+
+
+test("tenant and household history cannot be hard-deleted through workspace RLS", () => {
+  assert.match(hardening, /drop policy if exists "Users can delete their own tenants"/)
+  assert.match(hardening, /drop policy if exists tenants_delete_property_service/)
+  assert.match(hardening, /tenant_contacts_workspace_delete/)
+  assert.doesNotMatch(hardening, /workspace_delete/)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
