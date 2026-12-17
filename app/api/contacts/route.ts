@@ -13,7 +13,14 @@ export const GET = withAuth(async (_request, { supabase }) => {
   if (contactsResult.error) return errorResponse("Could not load saved contacts", 500)
   if (tenantsResult.error) return errorResponse("Could not load tenant contacts", 500)
 
-  const tenants = tenantsResult.data || []
+  const tenants = (tenantsResult.data || []) as unknown as Array<{
+    id: string
+    full_name: string | null
+    first_name: string | null
+    last_name: string | null
+    email: string | null
+    phone: string | null
+  }>
   const permissionChecks = await Promise.all(tenants.map(async (tenant) => {
     const { data, error } = await supabase.rpc("can_manage_tenant_identity", { p_tenant_id: tenant.id })
     return { tenantId: tenant.id, allowed: !error && data === true }
