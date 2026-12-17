@@ -94,3 +94,17 @@ Read-only queries inspected:
 - Storage bucket metadata and document-object policies.
 
 No SQL DDL, data mutation, migration application, merge, PR or deployment was performed.
+
+
+## Part 3 foundation authored after discovery
+
+The additive draft migration is now present at `supabase-setup/72-applications-onboarding-foundation.sql`. It creates the application, applicant, reference, screening, document, offer, event, permission-grant, intake-token, reservation and minimum tenancy tables. It also defines Bower identity/property-service authorization helpers, application/reviewer assignment checks, encrypted payload columns, a private evidence bucket, append-only events, server-only lifecycle writes and a unit-row-lock reservation guard.
+
+Important deployment boundary:
+- This SQL file is committed to the feature branch only. It has not been executed against the live database.
+- Authenticated table access is read-only; all application writes are intended to pass through server commands using service-role access after explicit authorization.
+- No tenant row, tenant portal token, rent payment, M-Pesa transaction, e-signature or unit occupancy status is changed by the migration.
+- The occupant-link relation is intentionally deferred. Creating it against the current legacy `tenants` table would force approved occupants/dependants to become tenant records before the Parts 1–2 household identity model is available.
+- The application evidence bucket is private and scoped by application UUID. Applicant token upload remains a server-side workflow, not a public Storage policy.
+
+Static schema-contract assertions are included in `tests/application-schema-contract.test.mjs` and wired into CI. These assertions do not replace PostgreSQL migration execution, RLS role-matrix tests or concurrent reservation tests on an isolated database.
