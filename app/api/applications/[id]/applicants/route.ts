@@ -1,4 +1,4 @@
-import { FieldEncryptionError, decryptField, encryptField } from "@/lib/crypto/field-encryption"
+import { decryptField, encryptField } from "@/lib/crypto/field-encryption"
 import {
   dbError,
   errorResponse,
