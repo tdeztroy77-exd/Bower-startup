@@ -27,7 +27,7 @@ test("document listing requires private-data permission and never returns object
 })
 
 test("document download returns a short-lived signed URL and records an audit event", () => {
-  assert.match(download, /createSignedUrl\(document\.storage_object_path, 60\)/)
+  assert.match(download, /createSignedUrl\(document\.storage_object_path, 60, \{ download: true \}\)/)
   assert.match(download, /record_application_document_download/)
   assert.match(download, /expires_in: 60/)
 })
@@ -44,4 +44,6 @@ test("storage reads are forced through the audited download route", () => {
   assert.match(migration, /drop policy if exists application_documents_object_read on storage\.objects/)
   assert.match(migration, /record_application_document_download/)
   assert.match(migration, /document_downloaded/)
+  assert.match(migration, /manage_documents/)
+  assert.match(migration, /application_references_read_private/)
 })
