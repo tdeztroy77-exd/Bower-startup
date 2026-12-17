@@ -10,6 +10,7 @@ const commands = readFileSync(new URL("../supabase-setup/74-application-referenc
 
 test("reference request requires applicant consent, permission and encrypted contact details", () => {
   assert.match(references, /applicant_contact_consent !== true/)
+  assert.match(references, /applicant_consented_at/)
   assert.match(references, /application_has_permission/)
   assert.match(references, /manage_references/)
   assert.match(references, /encryptField/)
@@ -52,6 +53,7 @@ test("screening results and reviewer notes are encrypted before the SQL command"
 
 test("reference, screening and document commands are scoped and do not grant anonymous table writes", () => {
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'manage_references'\)/)
+  assert.match(commands, /p_applicant_consented_at timestamptz/)
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'review_screening'\)/)
   assert.match(commands, /private\.has_application_permission\(p_application_id, 'manage_documents'\)/)
   assert.match(commands, /grant execute on function public\.submit_application_reference_response\(text, boolean, text, text\) to service_role/)
