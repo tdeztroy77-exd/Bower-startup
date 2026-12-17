@@ -156,12 +156,15 @@ Conversion is a single database transaction or one tightly controlled server ope
 2. Return the prior result if the same application has already converted (idempotent retry).
 3. Verify current status, offer version, expiry, applicant acceptance, property/workspace ownership, leasing scope and unit availability.
 4. Require an explicit operator choice to link each applicant to an existing tenant identity or create a new identity. Never infer a merge from matching contact/name/ID.
-5. Create the Part 4 tenancy record using accepted offer terms, using the canonical tenancy model selected after schema audit.
-6. Link the primary tenant and approved co-occupants through the tenancy occupancy/household model; do not create a household automatically if the relationship is ambiguous.
-7. Record converted tenancy ID, event and conversion timestamp; release the hold into a converted state.
-8. Commit all changes together.
+5. Create or link the primary tenant identity and persist its encrypted `tenant_private_details` payload using the Part 1–2 contract. This happens only at conversion, not during application intake or offer acceptance.
+6. Require an explicit household choice. For a new household, create it with no primary tenant, add the approved primary-leaseholder `household_members` row, then set `tenant_households.primary_tenant_id`. Validate the household property, company and primary tenant before proceeding.
+7. Create the `pending_activation` tenancy from the accepted offer terms and link approved occupants through `tenancy_occupants.household_member_id`. Occupant-only household members remain without a `tenants` row.
+8. Record the applicant-to-tenant link, converted tenancy ID, event and conversion timestamp; release the hold into a converted state.
+9. Commit all changes together.
 
-If any step fails, no partial tenant/tenancy/occupancy data is left behind. A repeated request returns the same conversion result.
+Migration 68's household workspace triggers require `private.current_bower_user_id()` to resolve the signed-in Bower actor. The conversion transaction must therefore execute through an authenticated, permission-checked server/RPC boundary under the Firebase-backed user context; a bare service-role batch insert cannot create household rows. Encryption is prepared server-side, and all identity, household, tenancy, occupant and event writes must roll back together.
+
+If any step fails, no partial tenant/household/tenancy/occupancy data is left behind. A repeated request returns the same conversion result.
 
 ## 7. Authorization matrix
 
@@ -230,7 +233,7 @@ Use existing Bower dashboard shell, dense rows, clear table hierarchy, compact s
 
 A. Schema discovery: completed against the live Bower database. See `part-3-live-database-compatibility.md`. The live schema has no tenant-household or tenancy aggregate yet; the Part 1–2 database rollout remains a prerequisite for conversion implementation.
 
-B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, with scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks and the minimum tenancy seam. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
+B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, sequenced after Parts 1–2 migrations 63–71. It adds scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks and tenancy/household-member links. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
 
 C. Server domain layer: typed validators, command handlers, scope authorization, event append, idempotency and applicant token service.
 
