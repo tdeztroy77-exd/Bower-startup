@@ -130,6 +130,20 @@ export default function HouseholdDetailPage() {
     setSaving(false)
   }
 
+  const declineMember = async (member: Member) => {
+    if (member.occupancy_status !== "pending") return
+    const supabase = createClient()
+    const { error: declineError } = await supabase.from("household_members").update({
+      occupancy_status: "declined",
+      approved_by: null,
+      approved_at: null,
+      occupancy_end: null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", member.id)
+    if (declineError) setError(declineError.message)
+    else await load()
+  }
+
   const updateStatus = async (member: Member, status: "approved" | "moved_out") => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -240,7 +254,7 @@ export default function HouseholdDetailPage() {
                 <td className="px-3 py-3 text-xs tabular-nums text-muted-foreground">{member.occupancy_start || "—"}{member.occupancy_end ? ` – ${member.occupancy_end}` : member.occupancy_start ? " – Current" : ""}</td>
                 <td className="px-3 py-3 text-xs text-muted-foreground">{member.approved_at ? <><span>Approved {new Date(member.approved_at).toLocaleDateString()}</span><span className="block font-mono text-[10px]">By {member.approved_by?.slice(0, 8).toUpperCase() || "Unknown"}</span></> : "Not approved"}</td>
                 <td className="px-3 py-3 text-right">
-                  {member.occupancy_status === "pending" ? <Button size="sm" variant="outline" onClick={() => void updateStatus(member, "approved")}>Approve occupant</Button> :
+                  {member.occupancy_status === "pending" ? <div className="flex justify-end gap-1"><Button size="sm" variant="outline" onClick={() => void updateStatus(member, "approved")}>Approve</Button><Button size="sm" variant="ghost" className="text-destructive" onClick={() => void declineMember(member)}>Decline</Button></div> :
                     member.occupancy_status === "approved" ? <Button size="sm" variant="ghost" onClick={() => void updateStatus(member, "moved_out")}>Mark moved out</Button> : null}
                 </td>
               </tr>)
