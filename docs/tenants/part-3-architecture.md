@@ -1,0 +1,258 @@
+# Part 3 Architecture — Applications & Tenant Onboarding
+
+Status: architecture baseline for implementation. This document is normative for Part 3.
+
+## 1. Bounded contexts and record ownership
+
+Part 3 introduces a leasing-intake bounded context. It integrates with, but does not collapse into, the existing property, unit, tenant-identity, household, document and tenancy-adjacent systems.
+
+| Concept | Canonical record | Owns |
+|---|---|---|
+| Property | `properties` | Asset and workspace relationship |
+| Unit | `property_units` | Lettable space and availability state |
+| Applicant | `application_applicants` | A person or organisation applying |
+| Application | `rental_applications` | The request to rent a particular property/unit |
+| Reference | `application_references` | Referee and reference workflow |
+| Screening | `application_screenings` | Screening task/result metadata |
+| Document | `application_documents` + existing private storage | Application evidence and review state |
+| Offer | `application_offers` | Versioned proposed commercial terms |
+| Tenant identity | existing `tenants` | Long-lived person/organisation identity |
+| Household | existing `tenant_households` | Occupants/co-tenants living together |
+| Tenancy | Part 4 canonical tenancy model (minimum conversion foundation only) | Contractual right to occupy a unit |
+
+An application is not a tenant. A co-applicant is not automatically a household member. An offer is not a lease. A tenant identity may exist before an application and may have multiple applications over time.
+
+## 2. Relationship map
+
+```mermaid
+erDiagram
+  properties ||--o{ property_units : contains
+  properties ||--o{ rental_applications : receives
+  property_units ||--o{ rental_applications : requested_for
+  rental_applications ||--|{ application_applicants : includes
+  rental_applications ||--o{ application_references : requests
+  application_applicants ||--o{ application_references : supplies
+  rental_applications ||--o{ application_screenings : screens
+  application_applicants ||--o{ application_screenings : subject
+  rental_applications ||--o{ application_documents : attaches
+  application_applicants ||--o{ application_documents : provides
+  rental_applications ||--o{ application_offers : receives
+  rental_applications ||--o{ application_events : records
+  tenants o|--o{ application_applicants : explicit_identity_link
+  rental_applications o|--o| tenancies : converts_to
+  tenancies ||--o{ tenancy_occupants : includes
+  tenants ||--o{ tenancy_occupants : occupies
+```
+
+The tenancy entities in this diagram describe the Part 4 target. Part 3 must inspect the existing schema and implement only the smallest compatible conversion seam; it must not invent a second tenancy table if a canonical one already exists.
+
+## 3. Application lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> submitted
+  submitted --> in_review
+  in_review --> information_required
+  information_required --> in_review
+  in_review --> screening
+  screening --> in_review
+  in_review --> rejected
+  screening --> rejected
+  in_review --> offer_pending
+  screening --> offer_pending
+  offer_pending --> offer_accepted
+  offer_pending --> offer_declined
+  offer_pending --> expired
+  offer_accepted --> converted
+  draft --> withdrawn
+  submitted --> withdrawn
+  in_review --> withdrawn
+  information_required --> withdrawn
+  screening --> withdrawn
+  offer_declined --> [*]
+  rejected --> [*]
+  withdrawn --> [*]
+  expired --> [*]
+  converted --> [*]
+```
+
+Rules:
+- Status changes are server-side commands, never arbitrary client updates.
+- Every transition appends an immutable event with actor, time, previous state, next state and reason.
+- Only an authorized reviewer can request information, start/complete screening, reject or issue an offer.
+- Applicant-facing actions are limited to submission, requested-information response, consent and acceptance/decline of their own current offer.
+- Rejected, withdrawn, declined and expired applications remain retained and cannot convert.
+- A new offer revision supersedes the prior revision; only the current unexpired revision may be accepted.
+
+## 4. Data model and tenant/workspace boundaries
+
+All application-owned tables carry immutable `user_id` and nullable `company_id` workspace ownership consistent with the selected property. Child rows also carry `application_id`; where they reference an applicant, they carry `applicant_id`. Composite foreign keys or equivalent trigger guards must ensure child workspace/application consistency.
+
+### rental_applications
+- id, user_id, company_id, property_id, nullable unit_id
+- application_reference (unique within workspace)
+- status, source, received_at, submitted_at
+- assigned_reviewer_id, requested_move_in_date
+- decision, decision_reason_code, decided_by, decided_at
+- expires_at, converted_at, converted_tenancy_id
+- idempotency/conversion key, created_at, updated_at
+
+### application_applicants
+- id, application_id, user_id, company_id
+- applicant_role (primary, co_applicant, guarantor where applicable)
+- applicant_kind (individual, organisation)
+- encrypted identity/contact payload reference; minimal non-sensitive display label only where policy allows
+- explicit tenant_id link nullable; linked_by, linked_at, link_method
+- consent_version, consented_at, submitted_at
+- unique primary applicant per application
+
+### application_references
+- id, application_id, applicant_id, relationship
+- encrypted referee contact payload; consent status
+- request status, requested_at, responded_at, restricted response payload reference
+
+### application_screenings
+- id, application_id, applicant_id, screening_type, method
+- status, requested_by/at, completed_by/at
+- result_classification, restricted encrypted payload reference
+- applicant consent reference and audit metadata
+
+### application_documents
+- id, application_id, applicant_id nullable
+- existing private storage object key, category, original filename metadata
+- uploaded_by/at, review_state, reviewed_by/at, expires_at
+- never store public URLs or document bytes in application rows
+
+### application_offers
+- id, application_id, version, status
+- property_id, unit_id, rent_amount, deposit_amount, fees, currency
+- lease_start_date, lease_end_date or term
+- issued_by/at, expires_at, applicant_accepted_at, applicant_declined_at
+- accepted consent/version and supersedes_offer_id
+- unique (application_id, version); one current offer enforced transactionally
+
+### application_events
+- id, application_id, actor identity/type, event_type
+- from_status, to_status, reason_code, safe metadata, created_at
+- append-only; no update/delete from application clients
+
+## 5. Unit availability and reservation model
+
+Do not overload `property_units.status` with an application pipeline state. Unit status continues to describe operational availability/occupancy (vacant, occupied, maintenance, inactive). Application reservations are a separate concept.
+
+A unit can have many historical applications, but at most one live reservation/accepted offer at a time. Implement a dedicated reservation/hold record or an equivalent locked invariant with:
+- unit_id, application_id, offer_id, hold_status, starts_at, expires_at
+- unique active hold per unit (partial unique index or equivalent transactional enforcement)
+- explicit release on decline, expiry, withdrawal or rejection
+- automatic expiry evaluated on server/database time, not browser clock
+
+An offer can be drafted against a vacant unit, but issuance must re-check the unit and active holds. Acceptance and conversion must re-check again under row lock. A reservation does not mark the unit occupied. Only the Part 4 tenancy activation flow changes occupancy.
+
+## 6. Conversion boundary
+
+Conversion is a single database transaction or one tightly controlled server operation backed by a transactional database function. It must:
+1. Lock the application, current offer, target property/unit and active reservation.
+2. Return the prior result if the same application has already converted (idempotent retry).
+3. Verify current status, offer version, expiry, applicant acceptance, property/workspace ownership, leasing scope and unit availability.
+4. Require an explicit operator choice to link each applicant to an existing tenant identity or create a new identity. Never infer a merge from matching contact/name/ID.
+5. Create the Part 4 tenancy record using accepted offer terms, using the canonical tenancy model selected after schema audit.
+6. Link the primary tenant and approved co-occupants through the tenancy occupancy/household model; do not create a household automatically if the relationship is ambiguous.
+7. Record converted tenancy ID, event and conversion timestamp; release the hold into a converted state.
+8. Commit all changes together.
+
+If any step fails, no partial tenant/tenancy/occupancy data is left behind. A repeated request returns the same conversion result.
+
+## 7. Authorization matrix
+
+Authorization is evaluated against both company membership role and property management arrangement service scope. A role label alone is insufficient.
+
+| Action | Personal owner | Company admin/manager | Agent | Accountant | Viewer |
+|---|---|---|---|---|---|
+| View application | Own property | leasing scope | assigned leasing scope | no by default | scoped read |
+| Create/edit draft | Own property | leasing scope | assigned leasing scope | no | no |
+| Request information | Own property | leasing scope | assigned leasing scope | no | no |
+| View applicant private details | Own property | leasing scope + private-data policy | only explicitly granted | no | no |
+| Review screening/docs | Own property | leasing scope + screening permission | explicit screening permission | no | no |
+| Issue/revise offer | Own property | leasing scope | explicit offer permission | no | no |
+| Decide/reject | Own property | leasing scope | only if delegated | no | no |
+| Accept own offer | applicant only | not as staff action | not as staff action | no | no |
+| Convert | Own property | leasing scope | explicit conversion permission | no | no |
+| View accepted financial terms | Own property | leasing scope | scoped | finance scope, minimum fields | scoped read, redacted |
+
+The actual Bower role and service-scope helper functions must be discovered from migrations and reused. Do not guess helper names or bypass RLS with broad authenticated grants. Server service-role access must be preceded by the same explicit authorization checks.
+
+## 8. API command/query surface
+
+Queries:
+- GET /api/applications — paginated inbox; safe columns only; workspace and scope filters applied server-side.
+- GET /api/applications/:id — authorized application workspace summary.
+- GET /api/applications/:id/events — paginated safe audit timeline.
+- GET /api/applications/:id/documents — metadata only; download via short-lived authorized route.
+- Applicant self-service endpoints return only the caller's own application.
+
+Commands:
+- POST /api/applications — create draft.
+- PATCH /api/applications/:id — edit draft only.
+- POST /api/applications/:id/submit
+- POST /api/applications/:id/request-information
+- POST /api/applications/:id/start-screening
+- POST /api/applications/:id/complete-screening
+- POST /api/applications/:id/decision
+- POST /api/applications/:id/offers — issue a new version.
+- POST /api/applications/:id/offers/:offerId/respond — applicant acceptance/decline.
+- POST /api/applications/:id/convert — explicit authorized conversion with idempotency key.
+
+Never expose a generic PATCH status field. Every command validates the allowed transition and appends an event.
+
+## 9. User experience architecture
+
+### Navigation
+- Applications inbox
+- Applicant intake (staff entry / shareable intake link)
+- Screening & references
+- Offers (only if useful as a cross-application queue)
+- Application workspace contextual sections
+
+### Inbox
+Row-first register with applicant, property/unit, received date, requested move-in, current stage, assigned reviewer, outstanding action and last activity. Filters include stage, property, unit, reviewer, received range and attention-needed. Bulk operations are limited to safe assignment/export; never bulk reject or convert.
+
+### Workspace
+Overview; Applicants; Property & unit; References; Screening; Documents; Communications; Offer & decision; Activity. Private fields are loaded only on the authorized detail screen and never in inbox list payloads.
+
+### Applicant intake
+Progressive form, save/resume using secure token, clear privacy/consent language, per-applicant sections, references and document upload. No portfolio enumeration, tenant directory search, or public UUID-based access. Public tokens are high entropy, hashed at rest, revocable and rate-limited. CAPTCHA/bot protection can be added behind provider-neutral integration.
+
+### Visual language
+Use existing Bower dashboard shell, dense rows, clear table hierarchy, compact side navigation and inline detail sections. No generic card grid, decorative skeleton/blur, or fake metrics. Empty states must explain the next real action.
+
+## 10. Implementation sequence and gates
+
+A. Schema discovery: enumerate canonical lease/tenancy tables, property/unit foreign keys, company identity/scope helper functions, encryption helpers, document storage, and occupancy triggers. Produce a compatibility map before migration authoring.
+
+B. Database foundation: additive tables, composite workspace guards, state constraints, immutable events, private data storage, active unit holds, scoped RLS and indexes. Migration must be idempotent and tested on a schema snapshot. No live application.
+
+C. Server domain layer: typed validators, command handlers, scope authorization, event append, idempotency and applicant token service.
+
+D. Read APIs and UI: inbox, workspace, intake and detail sections.
+
+E. Screening/references/documents: consent, privacy, access logs and secure storage.
+
+F. Offers/reservations/conversion: transaction, row locks, idempotency and rollback tests.
+
+G. Acceptance: role matrix, cross-workspace denial, concurrency, expiry, duplicate conversion, no premature occupancy, regression tests for Parts 1–2, tenant portal, rent, M-Pesa, documents and signatures; TypeScript/build; actual browser review.
+
+## 11. Non-negotiable acceptance tests
+
+- Application never appears as tenant before explicit conversion.
+- Submission never changes unit occupancy or creates rent/payment records.
+- A second active hold for the same unit is rejected under concurrency.
+- Expired or superseded offer cannot be accepted or converted.
+- Rejected/withdrawn/declined/expired application cannot convert.
+- Two concurrent conversion requests produce one tenancy and one result.
+- Conversion rollback leaves no orphan tenant, household member, tenancy or event.
+- Cross-workspace property/unit/applicant/document references are rejected.
+- Each company role is tested against each command and private data path.
+- Applicant token cannot enumerate or access another applicant's application.
+- Screening and identity payloads never appear in inbox/list responses or logs.
+- Existing tenant, household, occupancy, payments, M-Pesa, portal, documents and e-signatures regression tests remain green.
