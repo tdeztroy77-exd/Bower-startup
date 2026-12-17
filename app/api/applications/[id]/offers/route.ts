@@ -73,7 +73,9 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
   if (!financial.allowed) {
     const { data, error } = await supabase.rpc("list_application_offer_metadata", { p_application_id: params.id })
     if (error) return dbError("applications/offers-metadata", error, 503)
-    return successResponse({ data: data ?? [], financial_terms_visible: false })
+    const response = successResponse({ data: data ?? [], financial_terms_visible: false })
+    response.headers.set("Cache-Control", "no-store, max-age=0")
+    return response
   }
 
   const { data, error } = await supabase
@@ -91,7 +93,9 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
         : null,
       terms_ciphertext: undefined,
     }))
-    return successResponse({ data: offers, financial_terms_visible: true })
+    const response = successResponse({ data: offers, financial_terms_visible: true })
+    response.headers.set("Cache-Control", "no-store, max-age=0")
+    return response
   } catch {
     return errorResponse("Offer terms could not be decrypted. Check the encryption key configuration.", 503)
   }

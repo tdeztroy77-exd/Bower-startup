@@ -279,6 +279,12 @@ begin
          updated_at = now()
    where id = p_application_id;
 
+  if p_to_status in ('rejected','withdrawn') then
+    update public.application_intake_tokens
+       set revoked_at = coalesce(revoked_at, now())
+     where application_id = p_application_id;
+  end if;
+
   insert into public.application_events (
     application_id, actor_user_id, actor_type, event_type,
     from_status, to_status, reason_code, safe_metadata
