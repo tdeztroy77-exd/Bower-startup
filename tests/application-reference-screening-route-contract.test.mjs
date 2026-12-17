@@ -98,3 +98,10 @@ test("reference managers can see safe status metadata without private-data permi
   assert.match(references, /!privateAccess\.allowed \|\| row\.applicant_consent_withdrawn_at/)
   assert.match(references, /privateAccess\.allowed && row\.referee_consent_status/)
 })
+
+test("reference and screening consent timestamps are assigned by PostgreSQL", () => {
+  assert.match(commands, /p_applicant_consent_version, now\(\)/)
+  assert.match(commands, /p_consent_version, now\(\)/)
+  assert.doesNotMatch(references, /applicant_consented_at/)
+  assert.doesNotMatch(screenings, /consented_at/)
+})
