@@ -22,8 +22,11 @@ test("application timeline returns append-only safe event fields in chronologica
   assert.doesNotMatch(events, /actor_user_id|identity_payload_ciphertext/)
 })
 
-test("applicant register metadata never selects encrypted identity payload", () => {
-  assert.match(applicantList, /from\("application_applicants"\)/)
-  assert.match(applicantList, /applicant_role, applicant_kind, consent_version/)
-  assert.doesNotMatch(applicantList, /identity_payload_ciphertext/)
+test("applicant identity ciphertext is selected only for private-data permission", () => {
+  assert.match(applicantList, /const canViewPrivate = access\.data === true/)
+  assert.match(applicantList, /const columns = canViewPrivate/)
+  assert.match(applicantList, /identity_payload_ciphertext/)
+  assert.match(applicantList, /!row\.consent_withdrawn_at && row\.identity_payload_ciphertext/)
+  assert.match(applicantList, /application_applicants\.identity_payload/)
+  assert.match(applicantList, /withAuth\(/)
 })
