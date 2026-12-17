@@ -43,6 +43,10 @@ test("household schema models leaseholders, co-tenants and occupancy history", (
   assert.match(identity, /occupancy_end/)
   assert.match(followups, /household_members_one_primary_leaseholder_idx/)
   assert.match(atomic, /set_household_primary_leaseholder/)
+  assert.match(hardening, /household_members_one_active_primary_per_household_idx/)
+  assert.match(hardening, /Multiple active primary leaseholders exist in one household/)
+  assert.match(hardening, /current primary leaseholder must be moved out before another can be approved/)
+  assert.match(hardening, /perform pg_advisory_xact_lock|for update/)
 })
 
 test("workspace hardening enforces property-scoped tenant permissions", () => {
