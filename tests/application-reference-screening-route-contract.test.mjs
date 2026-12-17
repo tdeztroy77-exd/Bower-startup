@@ -7,6 +7,8 @@ const publicResponse = readFileSync(new URL("../app/api/public/application-refer
 const screenings = readFileSync(new URL("../app/api/applications/[id]/screenings/route.ts", import.meta.url), "utf8")
 const screeningDetail = readFileSync(new URL("../app/api/applications/[id]/screenings/[screeningId]/route.ts", import.meta.url), "utf8")
 const commands = readFileSync(new URL("../supabase-setup/74-application-reference-screening-document-commands.sql", import.meta.url), "utf8")
+const referencePage = readFileSync(new URL("../app/reference/respond/page.tsx", import.meta.url), "utf8")
+const referenceForm = readFileSync(new URL("../app/reference/respond/reference-response-form.tsx", import.meta.url), "utf8")
 
 test("reference request requires applicant consent, permission and encrypted contact details", () => {
   assert.match(references, /applicant_contact_consent !== true/)
@@ -60,4 +62,12 @@ test("reference, screening and document commands are scoped and do not grant ano
   assert.match(commands, /grant execute on function public\.submit_application_reference_response\(text, boolean, text, text\) to service_role/)
   assert.match(commands, /revoke all on function public\.submit_application_reference_response\(text, boolean, text, text\) from public, anon, authenticated/)
   assert.match(commands, /insert into public\.application_events/)
+})
+
+test("public reference page is no-index, no-referrer and strips the bearer token from the URL", () => {
+  assert.match(referencePage, /index: false, follow: false/)
+  assert.match(referencePage, /referrer: "no-referrer"/)
+  assert.match(referenceForm, /history\.replaceState/)
+  assert.match(referenceForm, /api\/public\/application-references\/respond/)
+  assert.doesNotMatch(referenceForm, /localStorage|sessionStorage/)
 })
