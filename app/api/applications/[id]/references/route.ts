@@ -178,7 +178,7 @@ export const POST = withAuth(async (request: NextRequest, { supabase }, params) 
 
   const referenceId = data?.reference_id
   const responseUrl = new URL("/reference/respond", APP_URL)
-  responseUrl.searchParams.set("token", rawToken)
+  responseUrl.hash = rawToken
   return successResponse({
     reference_id: referenceId,
     response_url: responseUrl.toString(),
