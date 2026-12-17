@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL("../supabase-setup/72-applications-onboarding-foundation.sql", import.meta.url),
   "utf8",
 )
+const evidenceMigration = await readFile(
+  new URL("../supabase-setup/73-application-evidence-consent-and-mime-hardening.sql", import.meta.url),
+  "utf8",
+)
 
 test("Part 3 foundation creates separate application and tenancy aggregates", () => {
   for (const table of [
