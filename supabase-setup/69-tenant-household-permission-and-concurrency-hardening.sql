@@ -450,6 +450,28 @@ create unique index if not exists household_members_one_primary_tenant_active_id
     and role = 'primary_leaseholder'
     and occupancy_status in ('pending','approved');
 
+-- A household has one primary leaseholder at a time. The earlier index above
+-- prevents the same tenant being primary in two households; this index closes
+-- the separate race where two different tenants become primary in one household.
+do $
+begin
+  if exists (
+    select household_id
+    from public.household_members
+    where role = 'primary_leaseholder'
+      and occupancy_status in ('pending','approved')
+    group by household_id
+    having count(*) > 1
+  ) then
+    raise exception 'Multiple active primary leaseholders exist in one household. Resolve these memberships before applying migration 69.';
+  end if;
+end $;
+
+create unique index if not exists household_members_one_active_primary_per_household_idx
+  on public.household_members (household_id)
+  where role = 'primary_leaseholder'
+    and occupancy_status in ('pending','approved');
+
 -- Serialize primary-contact changes by tenant, not by the selected child row.
 -- Advisory transaction locks avoid deadlocks between two different contacts
 -- belonging to the same tenant and do not require UPDATE access to tenants.
@@ -637,7 +659,7 @@ declare
   v_role text;
   v_current_status text;
 begin
-  if p_status not in ('approved', 'moved_out') then
+  if p_status is null or p_status not in ('approved', 'moved_out') then
     raise exception 'Unsupported primary leaseholder status';
   end if;
 
@@ -677,6 +699,27 @@ begin
 
   if p_status = 'moved_out' and v_current_status <> 'approved' then
     raise exception 'Only an approved primary leaseholder can be marked moved out';
+  end if;
+
+  if p_status = 'approved' and exists (
+    select 1
+    from public.household_members hm
+    where hm.household_id = v_household_id
+      and hm.id <> p_member_id
+      and hm.role = 'primary_leaseholder'
+      and hm.occupancy_status in ('pending','approved')
+  ) then
+    raise exception 'The current primary leaseholder must be moved out before another can be approved';
+  end if;
+
+  if p_status = 'approved' and exists (
+    select 1
+    from public.tenant_households h
+    where h.id = v_household_id
+      and h.primary_tenant_id is not null
+      and h.primary_tenant_id <> v_tenant_id
+  ) then
+    raise exception 'The household primary tenant must be cleared before another tenant can become primary';
   end if;
 
   update public.household_members
