@@ -1,0 +1,71 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8")
+
+const identity = read("../supabase-setup/63-tenant-identity-and-households.sql")
+const followups = read("../supabase-setup/64-tenant-identity-followups.sql")
+const history = read("../supabase-setup/65-tenant-emergency-contact-history.sql")
+const atomic = read("../supabase-setup/66-household-primary-leaseholder-atomic.sql")
+const integrity = read("../supabase-setup/68-tenant-household-workspace-integrity.sql")
+const hardening = read("../supabase-setup/69-tenant-household-permission-and-concurrency-hardening.sql")
+const overview = read("../app/dashboard/tenants/[id]/page.tsx")
+const personal = read("../app/dashboard/tenants/[id]/personal/page.tsx")
+const household = read("../app/dashboard/tenants/households/[id]/page.tsx")
+const api = read("../app/api/tenants/[id]/route.ts")
+const dashboardLayout = read("../app/dashboard/layout.tsx")
+
+test("tenant identity schema preserves individual and organisation records", () => {
+  assert.match(identity, /tenant_type text not null default 'individual'/)
+  assert.match(identity, /tenant_contacts/)
+  assert.match(identity, /tenant_addresses/)
+  assert.match(identity, /tenant_identifiers/)
+  assert.match(identity, /tenant_emergency_contacts/)
+})
+
+test("household schema models leaseholders, co-tenants and occupancy history", () => {
+  assert.match(identity, /primary_leaseholder/)
+  assert.match(identity, /co_tenant/)
+  assert.match(identity, /occupancy_start/)
+  assert.match(identity, /occupancy_end/)
+  assert.match(followups, /household_members_one_primary_leaseholder_idx/)
+  assert.match(atomic, /set_household_primary_leaseholder/)
+})
+
+test("workspace hardening separates company read access from admin writes", () => {
+  assert.match(hardening, /is_company_member\(company_id, auth\.uid\(\)\)/)
+  assert.match(hardening, /is_company_admin\(company_id, auth\.uid\(\)\)/)
+  assert.match(hardening, /workspace_insert/)
+  assert.match(hardening, /workspace_update/)
+  assert.match(integrity, /cannot be reassigned/)
+})
+
+test("primary contact operations serialize by tenant and retain emergency history", () => {
+  assert.match(hardening, /pg_advisory_xact_lock/)
+  assert.match(hardening, /set_tenant_contact_primary/)
+  assert.match(hardening, /set_tenant_emergency_contact_primary/)
+  assert.match(hardening, /end_tenant_emergency_contact/)
+  assert.match(personal, /rpc\("end_tenant_emergency_contact"/)
+  assert.match(history, /ended_at/)
+})
+
+test("tenant overview defers secondary tools without skeleton or blur placeholders", () => {
+  assert.match(overview, /IntersectionObserver/)
+  assert.match(overview, /loading: \(\) => null/)
+  assert.doesNotMatch(overview, /Skeleton|animate-pulse|backdrop-blur/)
+  assert.doesNotMatch(dashboardLayout, /backdrop-blur/)
+})
+
+test("household editor stays within its existing workspace", () => {
+  assert.match(household, /tenant\.company_id === householdResult\.data\?\.company_id/)
+  assert.match(household, /property\.company_id === household\.company_id/)
+  assert.match(household, /cannot be moved between personal and company workspaces/)
+})
+
+test("tenant deletion endpoint archives former tenants instead of cascading deletion", () => {
+  const deleteHandler = api.slice(api.indexOf("export const DELETE"))
+  assert.match(deleteHandler, /\.update\(\{ archived_at: now/)
+  assert.match(deleteHandler, /\.eq\("status", "inactive"\)/)
+  assert.doesNotMatch(deleteHandler, /\.delete\(/)
+})
