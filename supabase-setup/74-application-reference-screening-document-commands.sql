@@ -312,6 +312,7 @@ begin
   if p_status is null or p_status not in ('completed','unable_to_complete','cancelled')
      or (p_status = 'completed' and (p_result_classification is null or p_result_classification not in ('clear','review','not_clear','inconclusive')))
      or (p_result_classification is not null and p_result_classification not in ('clear','review','not_clear','inconclusive'))
+     or (p_status <> 'completed' and (p_result_classification is not null or p_result_payload_ciphertext is not null))
      or (p_result_payload_ciphertext is not null and (
        length(p_result_payload_ciphertext) not between 24 and 30000
        or p_result_payload_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
