@@ -164,7 +164,7 @@ The backfill helper's dry-run path was also corrected: an existing encrypted pro
 
 ### Household primary-leaseholder invariant
 
-The previous migration 69 uniqueness rule prevented the same tenant from being primary in multiple households, but did not prevent two different tenants from simultaneously being active primary leaseholders in one household. Migration 69 now adds a second partial unique index keyed by `household_id`, a preflight duplicate check, and an explicit transition guard. This is required because the household has one canonical `primary_tenant_id`.
+Migration 64 already enforces one active/pending primary leaseholder per household with a partial unique index on `household_id`. Migration 69 adds the complementary unique rule preventing the same tenant from being primary in multiple households, plus an explicit move-out-before-replacement transition guard. The duplicate household-level index was removed from migration 69.
 
 ### Existing Supabase advisory baseline
 
