@@ -87,6 +87,7 @@ export default function OfferResponseForm() {
         return
       }
       setComplete(true)
+      setToken("")
       setMessage(result.status === "offer_accepted"
         ? "Your acceptance has been recorded. Bower will be in touch about the next steps."
         : "Your decision has been recorded.")
