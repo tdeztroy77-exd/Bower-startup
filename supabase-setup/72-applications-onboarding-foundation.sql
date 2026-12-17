@@ -3,8 +3,6 @@
 -- It deliberately does not mutate tenants, tenant_users, portal tokens, payments,
 -- M-Pesa, e-signatures, or the legacy tenant-driven unit occupancy trigger.
 
-create extension if not exists pgcrypto;
-
 create table if not exists public.rental_applications (
   id uuid primary key default gen_random_uuid(),
   created_by uuid not null references auth.users(id) on delete restrict,
@@ -283,6 +281,7 @@ declare
   v_property_company_id uuid;
   v_unit_property_id uuid;
   v_arrangement public.property_management_arrangements%rowtype;
+  v_actor uuid := private.current_bower_user_id();
 begin
   select p.user_id, p.company_id
     into v_property_user_id, v_property_company_id
@@ -314,6 +313,16 @@ begin
        or (cardinality(v_arrangement.service_scope) > 0 and not ('leasing' = any(v_arrangement.service_scope)))
        or new.company_id is distinct from v_arrangement.company_id then
       raise exception 'application_management_arrangement_scope_invalid' using errcode = '23514';
+    end if;
+    if v_actor is not null
+       and v_arrangement.assigned_member_id is not null
+       and public.company_role(v_arrangement.company_id, v_actor) not in ('admin','manager')
+       and not exists (
+         select 1 from public.team_members m
+          where m.id = coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id)
+            and m.user_id = v_actor and m.status = 'active' and m.accepted_at is not null
+       ) then
+      raise exception 'application_management_arrangement_assignment_required' using errcode = '42501';
     end if;
   elsif new.company_id is distinct from v_property_company_id then
     raise exception 'application_company_must_match_property_or_selected_arrangement' using errcode = '23514';
@@ -352,12 +361,14 @@ as $function$
   select exists (
     select 1
       from public.rental_applications a
+      join public.properties p on p.id = a.property_id
       left join public.property_management_arrangements ma on ma.id = a.management_arrangement_id
      where a.id = target_application_id
        and private.current_bower_user_id() is not null
        and private.can_access_property_service(a.property_id, a.unit_id, array['leasing']::text[])
        and (
-         a.company_id is null
+         p.user_id = private.current_bower_user_id()
+         or a.company_id is null
          or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
          or coalesce(ma.assigned_member_id, ma.lead_member_id) is null
          or exists (
@@ -380,12 +391,14 @@ as $function$
   select exists (
     select 1
       from public.rental_applications a
+      join public.properties p on p.id = a.property_id
       left join public.property_management_arrangements ma on ma.id = a.management_arrangement_id
      where a.id = target_application_id
        and private.current_bower_user_id() is not null
        and private.can_manage_property_service(a.property_id, a.unit_id, array['leasing']::text[])
        and (
-         a.company_id is null
+         p.user_id = private.current_bower_user_id()
+         or a.company_id is null
          or public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
          or coalesce(ma.assigned_member_id, ma.lead_member_id) is null
          or exists (
@@ -450,7 +463,8 @@ begin
   ) then
     raise exception 'application_grant_member_workspace_mismatch' using errcode = '23514';
   end if;
-  if not private.can_manage_rental_application(new.application_id) then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+     and not private.can_manage_rental_application(new.application_id) then
     raise exception 'application_grant_not_authorised' using errcode = '42501';
   end if;
   return new;
@@ -465,12 +479,16 @@ for each row execute function private.guard_application_access_grant();
 create or replace function private.guard_unit_reservation()
 returns trigger
 language plpgsql
+security definer
 set search_path = pg_catalog, public, private
 as $function$
 declare
   v_unit_status text;
   v_application_unit_id uuid;
+  v_application_status text;
   v_offer_application_id uuid;
+  v_offer_status text;
+  v_offer_expires_at timestamptz;
 begin
   -- Serialize competing holds on the same unit.
   select status into v_unit_status
@@ -484,18 +502,26 @@ begin
    where unit_id = new.unit_id and status = 'held'
      and expires_at <= now() and id <> coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid);
 
-  select unit_id into v_application_unit_id
+  select unit_id, status into v_application_unit_id, v_application_status
     from public.rental_applications where id = new.application_id;
   if not found or v_application_unit_id is distinct from new.unit_id then
     raise exception 'reservation_application_unit_mismatch' using errcode = '23514';
   end if;
+  if v_application_status not in ('offer_pending','offer_accepted') then
+    raise exception 'reservation_requires_current_offer_stage' using errcode = '23514';
+  end if;
 
   if new.offer_id is not null then
-    select application_id into v_offer_application_id
+    select application_id, status, expires_at
+      into v_offer_application_id, v_offer_status, v_offer_expires_at
       from public.application_offers where id = new.offer_id;
-    if not found or v_offer_application_id <> new.application_id then
-      raise exception 'reservation_offer_application_mismatch' using errcode = '23514';
+    if not found or v_offer_application_id <> new.application_id
+       or v_offer_status not in ('issued','accepted')
+       or (v_offer_expires_at is not null and v_offer_expires_at <= now()) then
+      raise exception 'reservation_offer_application_mismatch_or_expired' using errcode = '23514';
     end if;
+  else
+    raise exception 'reservation_requires_offer' using errcode = '23514';
   end if;
   return new;
 end;
