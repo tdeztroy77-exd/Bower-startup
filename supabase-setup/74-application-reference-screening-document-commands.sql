@@ -420,6 +420,14 @@ begin
   ) then
     raise exception 'application_document_applicant_mismatch' using errcode = '23503';
   end if;
+  if not exists (
+    select 1
+      from storage.objects o
+     where o.bucket_id = 'application-documents'
+       and o.name = p_storage_object_path
+  ) then
+    raise exception 'application_document_object_missing' using errcode = '23503';
+  end if;
 
   insert into public.application_documents (
     id, application_id, applicant_id, storage_object_path, category,
