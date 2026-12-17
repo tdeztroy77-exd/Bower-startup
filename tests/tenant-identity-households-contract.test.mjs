@@ -14,6 +14,7 @@ const hardening = read("../supabase-setup/69-tenant-household-permission-and-con
 const overview = read("../app/dashboard/tenants/[id]/page.tsx")
 const personal = read("../app/dashboard/tenants/[id]/personal/page.tsx")
 const household = read("../app/dashboard/tenants/households/[id]/page.tsx")
+const householdRegister = read("../app/dashboard/tenants/households/page.tsx")
 const api = read("../app/api/tenants/[id]/route.ts")
 const dashboardLayout = read("../app/dashboard/layout.tsx")
 
@@ -82,11 +83,17 @@ test("tenant overview defers secondary tools without skeleton or blur placeholde
   assert.doesNotMatch(dashboardLayout, /backdrop-blur/)
 })
 
-test("tenant and household write controls follow company admin permissions", () => {
-  assert.match(household, /rpc\("is_company_admin"/)
+test("tenant and household controls follow property and service scopes", () => {
+  assert.match(hardening, /can_manage_tenant_identity/)
+  assert.match(hardening, /can_manage_tenant_household/)
+  assert.match(hardening, /can_manage_tenant_property/)
+  assert.match(hardening, /can_access_property_service/)
+  assert.match(hardening, /can_manage_property_service/)
+  assert.match(household, /rpc\("can_manage_tenant_household"/)
   assert.match(household, /canManage && member\.occupancy_status/)
-  assert.match(personal, /rpc\("is_company_admin"/)
+  assert.match(personal, /rpc\("can_manage_tenant_identity"/)
   assert.match(personal, /fieldset disabled=\{!canManage\}/)
+  assert.match(householdRegister, /rpc\("can_manage_tenant_property"/)
 })
 
 test("moving a household member out preserves the original approval audit", () => {
