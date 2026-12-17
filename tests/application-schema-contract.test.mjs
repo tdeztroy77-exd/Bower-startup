@@ -93,3 +93,25 @@ test("all application and tenancy tables have row-level security enabled", () =>
     assert.match(migration, new RegExp(`alter table public\\.${table} enable row level security`, "i"))
   }
 })
+
+test("application and offer lifecycle state is server-command controlled", () => {
+  assert.match(migration, /application_lifecycle_requires_server_command/i)
+  assert.match(migration, /offer_lifecycle_requires_server_command/i)
+  assert.match(migration, /tenant_identity_link_requires_conversion_command/i)
+  assert.match(migration, /before insert or update on public\.application_applicants/i)
+  assert.match(migration, /application_events_are_append_only/i)
+})
+
+test("application evidence uses a dedicated private bucket and application-scoped object policy", () => {
+  assert.match(migration, /'application-documents',[\s\S]*false,[\s\S]*10485760/i)
+  assert.match(migration, /application_documents_object_read/i)
+  assert.match(migration, /application_documents_object_upload/i)
+  assert.match(migration, /private\.has_application_permission\(/i)
+  assert.match(migration, /storage_object_path like application_id::text \|\| '\/%'/i)
+})
+
+test("reservation state changes are server-only and release remains possible after occupancy changes", () => {
+  assert.match(migration, /reservation writes are server-only/i)
+  assert.match(migration, /if new\.status <> 'held' then[\s\S]*return new/i)
+  assert.doesNotMatch(migration, /grant select, insert, update, delete on public\.unit_reservations to authenticated/i)
+})
