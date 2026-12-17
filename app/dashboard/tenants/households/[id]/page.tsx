@@ -168,7 +168,7 @@ export default function HouseholdDetailPage() {
     await load()
   }
 
-  if (loading) return <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading household…</div>
+  if (loading) return <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading household…</p>
   if (!household) return <div className="py-10 text-sm text-muted-foreground">Household not found. <Link className="text-primary" href="/dashboard/tenants/households">Back to households</Link></div>
 
   return (
