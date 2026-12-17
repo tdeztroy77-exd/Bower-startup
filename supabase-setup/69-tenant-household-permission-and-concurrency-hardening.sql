@@ -921,9 +921,6 @@ drop policy if exists tenants_delete_property_service on public.tenants;
 drop policy if exists tenant_contacts_workspace_delete on public.tenant_contacts;
 create policy tenant_contacts_workspace_delete
 on public.tenant_contacts for delete to authenticated
-using (
-  (company_id is null and user_id = private.current_bower_user_id())
-  or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
-);
+using (public.can_manage_tenant_identity(tenant_id));
 
 notify pgrst, 'reload schema';
