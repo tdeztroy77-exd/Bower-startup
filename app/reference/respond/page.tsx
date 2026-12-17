@@ -9,12 +9,6 @@ export const metadata = {
   referrer: "no-referrer",
 }
 
-type PageProps = {
-  searchParams: Promise<{ token?: string | string[] }>
-}
-
-export default async function ReferenceRespondPage({ searchParams }: PageProps) {
-  const params = await searchParams
-  const token = typeof params.token === "string" ? params.token : ""
-  return <ReferenceResponseForm token={token} />
+export default function ReferenceRespondPage() {
+  return <ReferenceResponseForm />
 }
