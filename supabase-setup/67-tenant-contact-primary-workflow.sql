@@ -4,7 +4,7 @@
 create or replace function public.set_tenant_contact_primary(p_contact_id uuid)
 returns void
 language plpgsql
-set search_path = public
+set search_path = pg_catalog
 as $$
 declare
   v_tenant_id uuid;
