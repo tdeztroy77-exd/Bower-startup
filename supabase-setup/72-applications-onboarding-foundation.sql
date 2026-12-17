@@ -1016,9 +1016,12 @@ begin
     raise exception 'application_authentication_required' using errcode = '42501';
   end if;
 
-  if p_applicant_role not in ('primary','co_applicant','guarantor')
+  if p_applicant_role is null
+     or p_applicant_role not in ('primary','co_applicant','guarantor')
+     or p_applicant_kind is null
      or p_applicant_kind not in ('individual','organisation')
      or p_identity_payload_ciphertext is null
+     or p_identity_payload_ciphertext !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$'
      or length(p_identity_payload_ciphertext) < 24
      or length(p_identity_payload_ciphertext) > 30000
      or p_consent_version is null
