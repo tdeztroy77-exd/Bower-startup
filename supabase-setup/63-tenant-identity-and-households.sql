@@ -163,8 +163,9 @@ create unique index if not exists tenant_households_primary_active_idx
   on public.tenant_households (primary_tenant_id)
   where primary_tenant_id is not null and status = 'active';
 
--- RLS: personal-workspace owners and members of the explicitly linked company
--- can access the relevant rows. Property/tenant ownership is checked on write.
+-- RLS: company members may read their workspace, while only owners/managers
+-- may create or update identity and household records. Personal workspaces
+-- remain private to their owner. No hard-delete policy is created here.
 do $$
 declare
   t text;
@@ -176,15 +177,37 @@ begin
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', t || '_workspace_access', t);
+    execute format('drop policy if exists %I on public.%I', t || '_workspace_select', t);
+    execute format('drop policy if exists %I on public.%I', t || '_workspace_insert', t);
+    execute format('drop policy if exists %I on public.%I', t || '_workspace_update', t);
+
     execute format(
-      'create policy %I on public.%I for all to authenticated using (
-        user_id = private.current_bower_user_id()
-        or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
-      ) with check (
-        user_id = private.current_bower_user_id()
+      'create policy %I on public.%I for select to authenticated using (
+        (company_id is null and user_id = private.current_bower_user_id())
         or (company_id is not null and public.is_company_member(company_id, private.current_bower_user_id()))
       )',
-      t || '_workspace_access', t
+      t || '_workspace_select', t
+    );
+
+    execute format(
+      'create policy %I on public.%I for insert to authenticated with check (
+        user_id = private.current_bower_user_id()
+        and (company_id is null or public.is_company_admin(company_id, private.current_bower_user_id()))
+      )',
+      t || '_workspace_insert', t
+    );
+
+    execute format(
+      'create policy %I on public.%I for update to authenticated
+       using (
+         (company_id is null and user_id = private.current_bower_user_id())
+         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
+       )
+       with check (
+         (company_id is null and user_id = private.current_bower_user_id())
+         or (company_id is not null and public.is_company_admin(company_id, private.current_bower_user_id()))
+       )',
+      t || '_workspace_update', t
     );
   end loop;
 end $$;
