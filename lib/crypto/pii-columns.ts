@@ -152,6 +152,40 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
       "Looked up by phone in the M-Pesa C2B validation path (app/api/mpesa/c2b/validation/route.ts:75-80) and compared in memory by the reconciliation engine (lib/reconcile.ts). Encrypted plus a blind index, or the public validation endpoint silently stops matching tenants (CRYPTO-002).",
   },
 
+  /* ---------------------------------------------------------- tenant contacts */
+  {
+    table: "tenant_contacts",
+    column: "contact_value",
+    mode: "randomised",
+    context: "tenant_contacts.contact_value",
+    lookup: "none",
+    rationale: "Alternate tenant contact channel. Served only through the permission-checked Node.js API after decryption.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "full_name",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.full_name",
+    lookup: "none",
+    rationale: "Emergency contact name. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "phone",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.phone",
+    lookup: "none",
+    rationale: "Emergency contact phone number. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "email",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.email",
+    lookup: "none",
+    rationale: "Emergency contact email. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
+
   /* -------------------------------------------------------- c2b_transactions */
   {
     table: "c2b_transactions",
