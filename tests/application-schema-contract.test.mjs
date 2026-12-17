@@ -105,7 +105,7 @@ test("application and offer lifecycle state is server-command controlled", () =>
 test("application evidence uses a dedicated private bucket and application-scoped object policy", () => {
   assert.match(migration, /'application-documents',[\s\S]*false,[\s\S]*10485760/i)
   assert.match(migration, /application_documents_object_read/i)
-  assert.match(migration, /application_documents_object_upload/i)
+  assert.doesNotMatch(migration, /application_documents_object_upload/i)
   assert.match(migration, /private\.has_application_permission\(/i)
   assert.match(migration, /storage_object_path like application_id::text \|\| '\/%'/i)
 })
