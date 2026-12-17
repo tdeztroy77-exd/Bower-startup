@@ -136,3 +136,55 @@ The eventual conversion command must therefore execute inside the authenticated 
 6. append the conversion event and mark the application converted.
 
 Do not split these writes into unrelated client requests. The tenant/household/tenancy conversion must roll back as one transaction if any step fails. Part 4 remains responsible for activation and unit occupancy.
+
+
+## Read-only migration readiness audit — 2026-12-18
+
+The live project was rechecked after the Part 3 branch changes. This was inspection only; no DDL, DML, migration application or storage mutation was performed.
+
+- Database engine: PostgreSQL 17.11; project status reported healthy.
+- Latest recorded migration remains `20261212204559` (`atomic_property_create_with_management`).
+- The repository setup scripts `63` through `72` are not recorded as applied in the live migration history.
+- None of the expected identity/household/private-data/application tables from this sequence currently exist in the live public schema.
+- The live tenant table contains 20 rows. Legacy emergency-contact names and phone numbers are populated on all 20; emergency-contact email and national ID values are empty in the inspected rows. No actual PII was returned or copied into this report.
+- The existing tenant occupancy refresh triggers remain installed and continue to derive occupancy from active `tenants` rows.
+- The private `application-documents` bucket does not yet exist.
+
+### Required sequence and new safeguards
+
+1. Apply migration 63 before 64–69. It creates the tenant identity and household tables referenced by later scripts.
+2. Migration 65 copies legacy emergency-contact data into `tenant_emergency_contacts`. It now preserves phone/email-only records too, using a non-empty fallback display name where the legacy name is absent.
+3. Apply migrations 66–69. Migration 69 now enforces one active/pending primary leaseholder per household as well as preventing one tenant from being primary in multiple households. Its approval command locks the household and requires the existing primary to be explicitly moved out before replacement.
+4. Apply migration 70 to create the encrypted private-details table and restrict direct browser-role access to sensitive tables.
+5. Configure the encryption key registry before running the private-data backfill. Run the dry-run, inspect count-only output, then run `--apply`; confirm all rows are encrypted and decryptable.
+6. Migration 71 now has a database-side preflight before dropping legacy columns. It refuses to proceed if emergency contacts were not copied, any protected child-table values remain plaintext/invalid, legacy national IDs lack encrypted replacements, or private profile payloads are missing.
+7. Only after 63–71 are verified should migration 72 be considered. It depends on `tenant_households` and `household_members` and adds the application/offer/reservation/pending-tenancy foundation.
+
+The backfill helper's dry-run path was also corrected: an existing encrypted profile row no longer short-circuits the same tenant's national-ID inspection/counting.
+
+### Household primary-leaseholder invariant
+
+The previous migration 69 uniqueness rule prevented the same tenant from being primary in multiple households, but did not prevent two different tenants from simultaneously being active primary leaseholders in one household. Migration 69 now adds a second partial unique index keyed by `household_id`, a preflight duplicate check, and an explicit transition guard. This is required because the household has one canonical `primary_tenant_id`.
+
+### Existing Supabase advisory baseline
+
+The current project issue scan reported warnings that predate this unapplied sequence:
+- leaked-password protection is disabled;
+- one Firebase identity-link RLS policy has an init-plan performance warning;
+- eight existing public SECURITY DEFINER helper functions are executable by authenticated users;
+- multiple permissive RLS policies are reported across existing tables;
+- `pg_trgm` is installed in the public schema.
+
+These are existing project-wide findings, not proof that migrations 63–72 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
+
+### Remaining migration validation gates
+
+- SQL parser/runtime execution on an isolated PostgreSQL/Supabase branch.
+- Actual RLS role-matrix tests using Firebase-backed Bower identities.
+- Backfill dry-run and apply counts after encryption keys are configured.
+- Verification of ciphertext contexts by decrypting every migrated value.
+- Foreign-key and trigger behavior tests against existing tenant/property/unit data.
+- Storage policy checks for private application documents.
+- Reservation and household concurrency tests.
+
+A successful GitHub CI build is not a substitute for these database checks. No live migration is approved or applied by this document.
