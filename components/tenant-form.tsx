@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -134,15 +133,12 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
   }
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>{isEditing ? "Edit Tenant" : "Tenant Information"}</CardTitle>
-        <CardDescription>
-          {isEditing ? "Update the tenant details" : "Fill in the details for your new tenant"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="max-w-3xl border-y border-border/70 py-4">
+      <div className="mb-5">
+        <h2 className="text-sm font-semibold">{isEditing ? "Edit tenant record" : "Personal and tenancy details"}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{isEditing ? "Update this person’s contact and current tenancy information." : "Start with the tenant’s identity and contact details. Property and tenancy information can be added where applicable."}</p>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
@@ -189,7 +185,8 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
                 id="phone"
                 value={formData.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
-                placeholder="(555) 123-4567"
+                placeholder="+254 7XX XXX XXX"
+                required
               />
             </div>
           </div>
@@ -333,8 +330,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
               Cancel
             </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+      </form>
+    </div>
   )
 }
