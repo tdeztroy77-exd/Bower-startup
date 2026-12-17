@@ -44,7 +44,7 @@ erDiagram
   tenants ||--o{ tenancy_occupants : occupies
 ```
 
-The tenancy entities in this diagram describe the Part 4 target. Live database inspection confirmed there is currently no `tenant_households` or canonical tenancy table in the deployed public schema. Part 3 introduces the minimum `tenancies` and `tenancy_occupants` conversion seam, but keeps writes server-only until the Parts 1–2 tenant identity/household schema and Part 4 activation workflow are reconciled.
+The tenancy entities in this diagram describe the Part 4 target. Live database inspection confirmed there is currently no `tenant_households` or canonical tenancy table in the deployed public schema. Part 3 introduces the minimum `tenancies` conversion seam, but defers the occupant-link relation until the Parts 1–2 tenant identity/household schema is deployed. Tenancy writes remain server-only until the Part 4 activation workflow is implemented.
 
 ## 3. Application lifecycle
 
