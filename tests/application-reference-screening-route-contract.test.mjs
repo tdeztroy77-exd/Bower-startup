@@ -35,6 +35,7 @@ test("public reference response uses a service-only hashed token command and enc
   assert.match(publicResponse, /isServiceRoleConfigured/)
   assert.match(publicResponse, /createHash\("sha256"\)/)
   assert.match(publicResponse, /submit_application_reference_response/)
+  assert.match(publicResponse, /input\.payment_history !== ""/)
   assert.match(publicResponse, /application_references\.response_payload_ciphertext/)
   assert.doesNotMatch(publicResponse, /console\.(log|error).*token/i)
 })
