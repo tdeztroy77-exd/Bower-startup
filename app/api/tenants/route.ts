@@ -18,6 +18,8 @@ const TENANT_FIELDS = [
   "notes",
 ] as const
 
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
+
 export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const propertyId = searchParams.get("property_id")
@@ -25,7 +27,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   let query = supabase
     .from("tenants")
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .order("created_at", { ascending: false })
 
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -80,7 +82,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { data, error } = await supabase
     .from("tenants")
     .insert([insert])
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants", error, 500)
