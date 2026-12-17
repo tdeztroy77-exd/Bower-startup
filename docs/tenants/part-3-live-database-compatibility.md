@@ -175,7 +175,7 @@ The current project issue scan reported warnings that predate this unapplied seq
 - multiple permissive RLS policies are reported across existing tables;
 - `pg_trgm` is installed in the public schema.
 
-These are existing project-wide findings, not proof that migrations 63–78 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
+These are existing project-wide findings, not proof that migrations 63–79 have been applied. They need a separate targeted review; this audit did not modify those unrelated policies or functions.
 
 ### Remaining migration validation gates
 
@@ -206,7 +206,8 @@ Migration 76 adds a permission-scoped reference consent withdrawal command. Appl
 Migration 77 allows encrypted reference contact/response payloads to be nulled after consent withdrawal while preserving non-PII status and audit events. Applicant withdrawal erases both payloads; referee withdrawal erases the submitted response.
 
 
-Migration 76 adds audited, permission-checked consent withdrawal commands for applicants, referees and screenings. Applicant reference withdrawal revokes unused response tokens; screening withdrawal cancels work that has not completed. Migration 76 remains unapplied.
-
 
 Migration 78 adds a permission-checked screening consent withdrawal command. It cancels pending or in-progress screening and records the withdrawal timestamp; the migration remains unapplied.
+
+
+Migration 79 adds permission-checked application status transitions, offer issuance and one-time applicant offer responses. It creates hashed offer-response tokens, enforces one held reservation per unit, blocks reservations where a pending-activation or active tenancy exists, and gives accepted offers a 48-hour reservation window. The expiry RPC is available for a future scheduled job; no scheduler is configured yet. Migration 79 remains unapplied.

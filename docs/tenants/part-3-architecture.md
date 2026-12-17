@@ -304,6 +304,16 @@ Migration 76 records reference consent withdrawal through a server command. Appl
 Consent withdrawal is an erasure boundary, not just a status change. Applicant withdrawal revokes unused links and clears encrypted contact and response payloads. Referee withdrawal clears the response payload. The reference row and append-only event metadata remain for operational audit.
 
 
+
+
 ## Consent withdrawal and revocation
 
-Reference consent can be withdrawn independently by the applicant or referee. Applicant withdrawal revokes every unused response token and hides private reference details; a still-pending reference is marked withdrawn. Referee withdrawal records the timestamp, hides the encrypted response from normal reads and revokes any unused token. Screening consent withdrawal cancels pending or in-progress screening, while preserving the historical outcome and recording the withdrawal timestamp. Reference consent withdrawal is implemented in migration 76 and clears the relevant encrypted payloads; migration 77 installs the nullable-column and erasure constraints required before those commands run. Screening consent withdrawal is implemented separately in migration 78. These are permission-checked, audited database commands; this staff workflow records a withdrawal communicated to Bower and is not a public referee self-service endpoint.
+Reference consent withdrawal is implemented in migration 76. Applicant withdrawal revokes unused response tokens and clears encrypted contact and response payloads; referee withdrawal clears the response payload. Migration 77 installs the nullable-column and erasure constraints before those commands run. Screening consent withdrawal is implemented separately in migration 78; pending or in-progress screening is cancelled, and withdrawn classifications are hidden from normal reads. These are permission-checked, audited staff commands, not public referee self-service.
+
+## Application review, offers and reservations
+
+Migration 79 adds database-enforced status transitions aligned with the application lifecycle module. Drafts can be submitted only after a primary applicant and recorded consent exist; review, information-required, screening, rejection and withdrawal decisions use allowlisted reason codes and append-only events.
+
+Offer issuance requires `manage_offers`, encrypted offer terms and valid financial/date inputs. Issuing an offer moves the application to `offer_pending`, supersedes any prior unaccepted offer, creates a held unit reservation and stores only a SHA-256 hash of the one-time response token. Applicants receive the response token in a URL fragment; the public page removes it from browser history before loading details. Accept/decline responses are processed by service-role-only commands.
+
+Unit reservations lock the unit row, require a vacant unit and a current offer, and are blocked by pending-activation or active tenancies. An accepted offer extends its reservation for 48 hours so the pending tenancy can be created and activated in Part 4. This does not itself mark the unit occupied or create rent schedules, payments, M-Pesa records or tenant portal credentials. Offer expiry is exposed as a service-only command but still needs a scheduled runner.

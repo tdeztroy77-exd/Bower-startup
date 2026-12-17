@@ -109,17 +109,17 @@ Read-only verification on 2026-12-18 confirmed that the numbered scripts below a
 | 70 | Encrypted tenant private details and private-table access boundary | Not applied |
 | 71 | Verified backfill preflight and legacy private-column retirement | Not applied |
 | 72 | Rental applications, applicants, references, screening, documents, offers, reservations and pending tenancies | Not applied |
-| 73 | Reference consent withdrawal, encrypted evidence bounds and document MIME hardening | Not applied |
+| 73 | Applicant/referee and screening consent fields, encrypted evidence bounds and document MIME hardening | Not applied |
 | 74 | Reference request/response, screening and document metadata commands | Not applied |
 | 75 | Short-lived document downloads, access audit and delegated read policies | Not applied |
-| 76 | Reference consent withdrawal and unused token revocation | Not applied |
+| 76 | Reference consent withdrawal and unused response-token revocation | Not applied |
 | 77 | Encrypted reference payload erasure after consent withdrawal | Not applied |
-
+| 79 | Application review lifecycle, offers, hashed response tokens and unit reservations | Not applied |
 The 21 planned public tables are: `tenant_contacts`, `tenant_addresses`, `tenant_identifiers`, `tenant_emergency_contacts`, `tenant_households`, `household_members`, `tenant_private_details`, `rental_applications`, `application_applicants`, `application_references`, `application_reference_tokens`, `application_offer_response_tokens`, `application_screenings`, `application_documents`, `application_offers`, `application_events`, `application_access_grants`, `application_intake_tokens`, `unit_reservations`, `tenancies` and `tenancy_occupants`.
 
 The live project currently has 20 tenant rows. Legacy emergency-contact names and phone numbers are populated on all 20 inspected rows; no actual personal values are included here. Migration 65 copies these values before migration 70 encrypts the new contact records and migration 71 retires the old columns. Migration 71 now refuses to drop legacy columns unless the encrypted replacements and ciphertext envelopes pass its database-side preflight.
 
 The current live database still uses the existing tenant-to-unit occupancy triggers. The application migration introduces `pending_activation` tenancies and does not replace or alter those occupancy triggers. Part 4 must own activation and the eventual occupancy transition.
 
-No SQL from migrations 63–77 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
+No SQL from migrations 63–79 has been applied to the live project during this review. Runtime SQL validation against an isolated PostgreSQL/Supabase environment remains outstanding.
 | 78 | Permission-checked screening consent withdrawal and cancellation | Not applied |
