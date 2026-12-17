@@ -852,6 +852,145 @@ create trigger application_events_immutable
 before update or delete on public.application_events
 for each row execute function private.reject_application_event_mutation();
 
+
+-- Authenticated draft-creation command. It derives the actor and workspace
+-- from the verified Firebase JWT + Bower identity bridge; callers cannot
+-- choose created_by, workspace_user_id or company_id.
+create or replace function public.create_rental_application_draft(
+  p_property_id uuid,
+  p_unit_id uuid default null,
+  p_management_arrangement_id uuid default null,
+  p_requested_move_in_date date default null,
+  p_source text default 'staff',
+  p_assigned_reviewer_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_actor uuid := private.current_bower_user_id();
+  v_property_user_id uuid;
+  v_property_company_id uuid;
+  v_company_id uuid;
+  v_role text;
+  v_arrangement public.property_management_arrangements%rowtype;
+  v_application public.rental_applications%rowtype;
+begin
+  if v_actor is null then
+    raise exception 'application_authentication_required' using errcode = '42501';
+  end if;
+
+  if p_source not in ('staff','public_link','property_listing','referral','other') then
+    raise exception 'application_source_invalid' using errcode = '22023';
+  end if;
+
+  select p.user_id, p.company_id
+    into v_property_user_id, v_property_company_id
+    from public.properties p
+   where p.id = p_property_id;
+  if not found then
+    raise exception 'application_property_not_found' using errcode = '23503';
+  end if;
+
+  if p_unit_id is not null and not exists (
+    select 1 from public.property_units u
+     where u.id = p_unit_id and u.property_id = p_property_id
+  ) then
+    raise exception 'application_unit_must_belong_to_property' using errcode = '23514';
+  end if;
+
+  if p_management_arrangement_id is not null then
+    select ma.* into v_arrangement
+      from public.property_management_arrangements ma
+     where ma.id = p_management_arrangement_id
+     for share;
+    if not found
+       or v_arrangement.property_id <> p_property_id
+       or v_arrangement.status <> 'active'
+       or v_arrangement.effective_from > current_date
+       or (v_arrangement.effective_to is not null and v_arrangement.effective_to < current_date)
+       or (v_arrangement.unit_id is not null and v_arrangement.unit_id is distinct from p_unit_id)
+       or (cardinality(v_arrangement.service_scope) > 0 and not ('leasing' = any(v_arrangement.service_scope))) then
+      raise exception 'application_management_arrangement_scope_invalid' using errcode = '23514';
+    end if;
+    v_company_id := v_arrangement.company_id;
+  else
+    v_company_id := v_property_company_id;
+  end if;
+
+  if v_company_id is null then
+    if v_property_user_id is distinct from v_actor then
+      raise exception 'application_property_access_denied' using errcode = '42501';
+    end if;
+  else
+    v_role := public.company_role(v_company_id, v_actor);
+    if coalesce(v_role, '') not in ('admin','manager','agent')
+       or not private.can_manage_property_service(p_property_id, p_unit_id, array['leasing']::text[]) then
+      raise exception 'application_property_access_denied' using errcode = '42501';
+    end if;
+
+    if v_role = 'agent' and (
+      p_management_arrangement_id is null
+      or coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id) is null
+      or not exists (
+        select 1 from public.team_members tm
+         where tm.id = coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id)
+           and tm.user_id = v_actor
+           and tm.status = 'active'
+           and tm.accepted_at is not null
+      )
+    ) then
+      raise exception 'application_agent_assignment_required' using errcode = '42501';
+    end if;
+  end if;
+
+  if p_assigned_reviewer_id is not null then
+    if v_company_id is null or coalesce(v_role, '') not in ('admin','manager') then
+      raise exception 'application_reviewer_assignment_requires_manager' using errcode = '42501';
+    end if;
+    if not exists (
+      select 1 from public.team_members tm
+       where tm.id = p_assigned_reviewer_id
+         and tm.company_id = v_company_id
+         and tm.status = 'active'
+         and tm.accepted_at is not null
+    ) then
+      raise exception 'application_reviewer_must_be_active_company_member' using errcode = '23503';
+    end if;
+  end if;
+
+  insert into public.rental_applications (
+    created_by, workspace_user_id, company_id, property_id, unit_id,
+    management_arrangement_id, requested_move_in_date, source, assigned_reviewer_id
+  ) values (
+    v_actor, v_property_user_id, v_company_id, p_property_id, p_unit_id,
+    p_management_arrangement_id, p_requested_move_in_date, p_source, p_assigned_reviewer_id
+  )
+  returning * into v_application;
+
+  insert into public.application_events (
+    application_id, actor_user_id, actor_type, event_type, from_status, to_status, safe_metadata
+  ) values (
+    v_application.id, v_actor, 'staff', 'application_created', null, 'draft',
+    jsonb_build_object('source', v_application.source)
+  );
+
+  return jsonb_build_object(
+    'id', v_application.id,
+    'application_reference', v_application.application_reference,
+    'status', v_application.status,
+    'property_id', v_application.property_id,
+    'unit_id', v_application.unit_id,
+    'created_at', v_application.created_at
+  );
+end;
+$function$;
+
+revoke all on function public.create_rental_application_draft(uuid, uuid, uuid, date, text, uuid) from public, anon;
+grant execute on function public.create_rental_application_draft(uuid, uuid, uuid, date, text, uuid) to authenticated;
+
 alter table public.rental_applications enable row level security;
 alter table public.application_applicants enable row level security;
 alter table public.application_references enable row level security;
