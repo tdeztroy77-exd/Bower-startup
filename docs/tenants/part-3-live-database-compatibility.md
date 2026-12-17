@@ -1,0 +1,96 @@
+# Part 3 — Live Database Compatibility Map
+
+Status: read-only inspection of the live Bower Supabase project on 2026-12-17. No schema changes were applied.
+
+## Database identity and migration baseline
+
+- Supabase project: `kgxyhvzimgybgpuvbcry` (Bower / RELEVANTMFS).
+- Latest recorded migration: `20261212204559` — `atomic_property_create_with_management`.
+- The live database contains the existing property, unit, company, management-arrangement, tenant, tenant-user, portal-token, document, payment, M-Pesa and e-signature tables.
+- No `rental_applications`, `application_*`, `unit_reservations`, `tenancies`, `tenancy_occupants`, or `tenant_households` table exists in the live public schema.
+- The live database has `tenants` and `tenant_users`; do not infer that repository-side household work has already been deployed.
+
+## Existing tenant and occupancy contract
+
+The live `tenants` table currently has:
+- identity: `id`, `user_id`, `full_name`, `first_name`, `last_name`, `email`, `phone`, `national_id`;
+- emergency contact: name, phone and email;
+- legacy tenancy terms: `lease_start_date`, `lease_end_date`, `monthly_rent`, `deposit_amount`;
+- property context: `property_id`, `unit_id`, `company_id`, `assigned_member_id`, `management_arrangement_id`;
+- `status` constrained to `active`, `inactive`, `pending`;
+- blind-index columns for email and phone.
+
+Important constraints:
+- `tenants.user_id` is NOT NULL and references `auth.users` with ON DELETE CASCADE. This is the legacy landlord/workspace ownership field; it must not be populated with an applicant's Firebase UID or treated as the applicant's own login identity.
+- `tenants.phone` and `tenants.full_name` are NOT NULL.
+- The tenant table still combines identity and tenancy/occupancy fields.
+- `tenant_users` and `tenant_portal_tokens` are separate portal-access structures. Application intake must not create portal access as a side effect.
+
+The existing trigger `tenants_refresh_unit_occupancy` calls `refresh_property_unit_occupancy()`. Unit occupancy is derived from `tenants.status = 'active'`; it is not derived from a separate tenancy aggregate. The property-unit guard prevents a unit with active tenants from being vacated or retired.
+
+Part 3 must therefore:
+1. Keep draft, submitted, screening, offer and reservation records out of `tenants`.
+2. Never set a tenant to `active` merely because an offer was accepted.
+3. Avoid creating a `tenants` row until the identity-link/create operation has been explicitly designed against the Parts 1–2 identity schema.
+4. Keep conversion in `pending_activation` and defer occupancy activation to Part 4.
+5. Preserve the legacy tenant occupancy trigger until a tested dual-source migration exists.
+
+## Property and management arrangement contract
+
+- `properties.user_id` is NOT NULL and identifies the property owner/workspace owner.
+- `properties.company_id` is nullable.
+- `property_units` references `properties`; operational status is `vacant`, `occupied`, `maintenance`, or `inactive`.
+- `property_management_arrangements` contains `property_id`, optional `unit_id`, `company_id`, `service_scope`, `status`, `lead_member_id`, and `assigned_member_id`.
+- Active arrangement status is `active`; `service_scope` is a text array and may be empty (all services) or include `leasing`.
+- Arrangement trigger rejects overlapping active/pending arrangements for matching property/unit/service/date scopes.
+- Arrangement foreign keys restrict unit deletion and company deletion; property deletion cascades arrangements.
+
+Use the explicit selected arrangement on an application. Validate property match, unit scope, active dates/status, leasing service scope, company membership and assignment. Never select an arbitrary arrangement when multiple candidates exist.
+
+## Identity and authorization functions confirmed
+
+- `private.current_bower_user_id()` is the canonical Bower identity resolver. It validates the Firebase issuer/audience/email_verified/authenticated claims and resolves Firebase UID through `private.firebase_identity_links`; legacy Supabase issuer tokens resolve through `auth.uid()`.
+- `public.company_role(company_id, user_id)` resolves owner as admin and active team membership roles.
+- `private.can_access_property_service(property_id, unit_id, services)` checks property ownership/company membership and active management-arrangement service scope.
+- `private.can_manage_property_service(property_id, unit_id, services)` additionally limits staff actions by company role: admin/manager, leasing-capable agent, and service-matched accountant. It does not, by itself, enforce a specific arrangement's assigned-member field.
+- `private.can_access_property_unit(property_id, unit_id)` checks unit scope but not leasing service scope.
+- `public.is_company_member_current(company_id)` uses `private.current_bower_user_id()`.
+
+Security implications:
+- New RLS policies must use the Bower identity resolver and existing property service helpers, not assume raw `auth.uid()` is the app identity.
+- Property service helpers do not enforce arrangement-level assignment. Part 3 needs an additional application-specific assignment/delegation check.
+- Accountant access must not imply access to applicant identity, references, screening results or document contents.
+- Viewer access may be read-only and redacted; inbox projections must not expose encrypted PII or sensitive payloads.
+
+## Existing documents and Storage contract
+
+- `documents` stores metadata with `user_id`, optional property/unit/tenant/management-arrangement references and a `file_url` text column.
+- The `documents` bucket is private, with a 10 MiB file-size limit and an allow-list of PDF, Word, common image and text MIME types.
+- Existing `storage.objects` policies scope the documents bucket to the first folder matching `private.current_bower_user_id()`.
+- Existing `documents` RLS includes owner policies and property-service policies.
+- Do not store applicant evidence as public URLs. Part 3 must either extend storage policies for an application-scoped private path or introduce a dedicated private application bucket with explicit application-level authorization. Reusing the existing bucket without changing its path/access contract would block delegated reviewers or risk incorrect access.
+
+## Additive Part 3 migration boundary
+
+The first migration may introduce application-domain records and their own RLS, but must not:
+- alter the current tenant occupancy trigger;
+- insert or mutate tenant records during intake or offer acceptance;
+- create tenant portal users/tokens;
+- create rent payments, payment schedules, M-Pesa records or e-signature requests;
+- assume household tables exist;
+- silently grant applicant-facing Data API access to application tables.
+
+The canonical tenancy and occupant tables must be introduced only after the Part 1–2 tenant identity/household migration contract is reconciled. Conversion code remains blocked until that seam is tested.
+
+## Verification performed
+
+Read-only queries inspected:
+- public table inventory and migration history;
+- tenant, tenant-user, tenant-portal-token, property, unit and document columns;
+- tenant/property/unit/management-arrangement constraints and foreign keys;
+- occupancy and document triggers;
+- tenant, tenant-user, document, property-arrangement and property-unit RLS policies;
+- Bower identity, company-role, property-access and property-service helper definitions;
+- Storage bucket metadata and document-object policies.
+
+No SQL DDL, data mutation, migration application, merge, PR or deployment was performed.
