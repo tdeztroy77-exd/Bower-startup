@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
 
 type Household = { id: string; household_name: string; status: string; property_id: string | null; primary_tenant_id: string | null; created_at: string; properties?: { name: string } | null; household_members?: { id: string; occupancy_status: string }[] }
+type HouseholdProperty = { id: string; name: string; company_id: string | null }
 
 export default function HouseholdsPage() {
   const [rows,setRows] = useState<Household[]>([])
@@ -33,7 +34,7 @@ export default function HouseholdsPage() {
     if(households.error) setError(households.error.message)
     else setRows((households.data||[]) as Household[])
     if(!propertyRows.error) {
-      const availableProperties = propertyRows.data || []
+      const availableProperties = (propertyRows.data || []) as HouseholdProperty[]
       const companyIds = [...new Set(availableProperties.map(property => property.company_id).filter((id): id is string => Boolean(id)))]
       const permissions = await Promise.all(companyIds.map(async companyId => {
         const { data: allowed, error: permissionError } = await supabase.rpc("is_company_admin", { p_company_id: companyId })
