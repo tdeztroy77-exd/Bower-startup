@@ -38,6 +38,7 @@ test("document review is permission-scoped and encrypts reviewer notes", () => {
   assert.match(review, /application_documents\.reviewer_note_ciphertext/)
   assert.match(review, /review_application_document/)
   assert.match(commands, /create_application_document_record/)
+  assert.match(commands, /storage\.objects o/)
 })
 
 test("storage reads are forced through the audited download route", () => {
