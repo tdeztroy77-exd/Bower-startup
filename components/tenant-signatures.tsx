@@ -77,9 +77,9 @@ export function TenantSignatures({ tenantId }: { tenantId: string }) {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 py-4 text-[12.5px] text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Loading signatures…
-      </div>
+      <p role="status" aria-live="polite" className="py-4 text-[12.5px] text-muted-foreground">
+        Loading signature records…
+      </p>
     )
   }
 
