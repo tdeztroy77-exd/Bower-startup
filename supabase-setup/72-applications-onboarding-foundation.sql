@@ -270,6 +270,104 @@ alter table public.rental_applications
 -- The household/member model comes from Part 1–2 migrations 63–71. Require
 -- an explicitly selected household for residential unit tenancies, and keep
 -- the household's property/company/primary tenant aligned with the tenancy.
+
+-- Conversion creates only a pending-activation tenancy from the current,
+-- accepted, unexpired offer and an explicitly linked primary tenant identity.
+-- It never activates occupancy or creates payment records.
+create or replace function private.validate_tenancy_conversion()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_application public.rental_applications%rowtype;
+  v_offer public.application_offers%rowtype;
+  v_primary_applicant_tenant_id uuid;
+begin
+  if tg_op = 'INSERT' then
+    if new.status <> 'pending_activation' then
+      raise exception 'new_tenancy_must_start_pending_activation' using errcode = '23514';
+    end if;
+
+    select * into v_application
+      from public.rental_applications a where a.id = new.application_id;
+    if not found or v_application.status <> 'offer_accepted' then
+      raise exception 'tenancy_requires_offer_accepted_application' using errcode = '23514';
+    end if;
+
+    select * into v_offer
+      from public.application_offers o
+     where o.id = new.accepted_offer_id
+       and o.application_id = new.application_id;
+    if not found
+       or v_offer.status <> 'accepted'
+       or v_offer.accepted_at is null
+       or (v_offer.expires_at is not null and v_offer.expires_at <= now()) then
+      raise exception 'tenancy_requires_current_accepted_unexpired_offer' using errcode = '23514';
+    end if;
+
+    select aa.tenant_id into v_primary_applicant_tenant_id
+      from public.application_applicants aa
+     where aa.application_id = new.application_id
+       and aa.applicant_role = 'primary'
+       and aa.tenant_id is not null
+       and aa.linked_at is not null
+       and aa.link_method in ('explicit_existing_identity','created_during_conversion')
+     limit 1;
+    if v_primary_applicant_tenant_id is null
+       or v_primary_applicant_tenant_id <> new.primary_tenant_id then
+      raise exception 'tenancy_requires_explicit_primary_applicant_identity_link' using errcode = '23514';
+    end if;
+
+    if new.property_id is distinct from v_application.property_id
+       or new.unit_id is distinct from v_application.unit_id
+       or new.management_arrangement_id is distinct from v_application.management_arrangement_id
+       or new.company_id is distinct from v_application.company_id then
+      raise exception 'tenancy_property_scope_must_match_application' using errcode = '23514';
+    end if;
+
+    if new.rent_amount is distinct from v_offer.rent_amount
+       or new.deposit_amount is distinct from v_offer.deposit_amount
+       or new.currency is distinct from v_offer.currency
+       or new.lease_start_date is distinct from v_offer.lease_start_date
+       or new.lease_end_date is distinct from v_offer.lease_end_date then
+      raise exception 'tenancy_terms_must_match_accepted_offer' using errcode = '23514';
+    end if;
+  elsif tg_op = 'UPDATE' then
+    if new.application_id is distinct from old.application_id
+       or new.accepted_offer_id is distinct from old.accepted_offer_id
+       or new.primary_tenant_id is distinct from old.primary_tenant_id
+       or new.household_id is distinct from old.household_id
+       or new.property_id is distinct from old.property_id
+       or new.unit_id is distinct from old.unit_id
+       or new.management_arrangement_id is distinct from old.management_arrangement_id
+       or new.company_id is distinct from old.company_id
+       or new.rent_amount is distinct from old.rent_amount
+       or new.deposit_amount is distinct from old.deposit_amount
+       or new.currency is distinct from old.currency
+       or new.lease_start_date is distinct from old.lease_start_date
+       or new.lease_end_date is distinct from old.lease_end_date
+       or new.created_by is distinct from old.created_by then
+      raise exception 'tenancy_identity_and_accepted_terms_are_immutable' using errcode = '42501';
+    end if;
+    if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+       and (
+         new.status is distinct from old.status
+         or new.activated_by is distinct from old.activated_by
+         or new.activated_at is distinct from old.activated_at
+         or new.ended_at is distinct from old.ended_at
+       ) then
+      raise exception 'tenancy_lifecycle_requires_server_command' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists tenancies_conversion_guard on public.tenancies;
+create trigger tenancies_conversion_guard
+before insert or update on public.tenancies
+for each row execute function private.validate_tenancy_conversion();
+
 create or replace function private.validate_tenancy_household_scope()
 returns trigger
 language plpgsql
@@ -279,6 +377,7 @@ declare
   v_household_property_id uuid;
   v_household_company_id uuid;
   v_household_primary_tenant_id uuid;
+  v_household_status text;
   v_unit_type text;
 begin
   if new.household_id is null then
@@ -291,10 +390,11 @@ begin
     return new;
   end if;
 
-  select h.property_id, h.company_id, h.primary_tenant_id
-    into v_household_property_id, v_household_company_id, v_household_primary_tenant_id
+  select h.property_id, h.company_id, h.primary_tenant_id, h.status
+    into v_household_property_id, v_household_company_id, v_household_primary_tenant_id, v_household_status
     from public.tenant_households h where h.id = new.household_id;
   if not found
+     or v_household_status <> 'active'
      or v_household_property_id is distinct from new.property_id
      or v_household_company_id is distinct from new.company_id
      or v_household_primary_tenant_id is distinct from new.primary_tenant_id then
@@ -846,6 +946,7 @@ grant execute on function private.can_manage_rental_application(uuid) to authent
 grant execute on function private.has_application_permission(uuid, text) to authenticated, service_role;
 
 revoke all on function private.validate_rental_application_scope() from public, anon, authenticated;
+revoke all on function private.validate_tenancy_conversion() from public, anon, authenticated;
 revoke all on function private.validate_tenancy_household_scope() from public, anon, authenticated;
 revoke all on function private.validate_tenancy_occupant_scope() from public, anon, authenticated;
 revoke all on function private.guard_rental_application_state() from public, anon, authenticated;
