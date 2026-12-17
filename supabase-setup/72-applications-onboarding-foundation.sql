@@ -688,80 +688,29 @@ alter table public.tenancy_occupants enable row level security;
 
 create policy rental_applications_read on public.rental_applications
   for select to authenticated using (private.can_access_rental_application(id));
-create policy rental_applications_create on public.rental_applications
-  for insert to authenticated with check (
-    created_by = private.current_bower_user_id()
-    and private.can_manage_property_service(property_id, unit_id, array['leasing']::text[])
-  );
-create policy rental_applications_update on public.rental_applications
-  for update to authenticated
-  using (private.can_manage_rental_application(id))
-  with check (private.can_manage_rental_application(id));
-
 create policy application_applicants_read_private on public.application_applicants
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_applicants_create_private on public.application_applicants
-  for insert to authenticated with check (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_applicants_update_private on public.application_applicants
-  for update to authenticated
-  using (private.has_application_permission(application_id, 'view_private_data'))
-  with check (private.has_application_permission(application_id, 'view_private_data'));
-
 create policy application_references_read_private on public.application_references
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_references_create_private on public.application_references
-  for insert to authenticated with check (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_references_update_private on public.application_references
-  for update to authenticated
-  using (private.has_application_permission(application_id, 'view_private_data'))
-  with check (private.has_application_permission(application_id, 'view_private_data'));
-
 create policy application_screenings_read_private on public.application_screenings
   for select to authenticated using (private.has_application_permission(application_id, 'review_screening'));
-create policy application_screenings_create on public.application_screenings
-  for insert to authenticated with check (private.has_application_permission(application_id, 'review_screening'));
-create policy application_screenings_update on public.application_screenings
-  for update to authenticated
-  using (private.has_application_permission(application_id, 'review_screening'))
-  with check (private.has_application_permission(application_id, 'review_screening'));
-
 create policy application_documents_read_private on public.application_documents
   for select to authenticated using (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_documents_create on public.application_documents
-  for insert to authenticated with check (private.has_application_permission(application_id, 'view_private_data'));
-create policy application_documents_update on public.application_documents
-  for update to authenticated
-  using (private.has_application_permission(application_id, 'view_private_data'))
-  with check (private.has_application_permission(application_id, 'view_private_data'));
-
 create policy application_offers_read on public.application_offers
   for select to authenticated using (private.can_access_rental_application(application_id));
-create policy application_offers_create on public.application_offers
-  for insert to authenticated with check (private.has_application_permission(application_id, 'manage_offers'));
-create policy application_offers_update on public.application_offers
-  for update to authenticated
-  using (private.has_application_permission(application_id, 'manage_offers'))
-  with check (private.has_application_permission(application_id, 'manage_offers'));
-
 create policy application_events_read on public.application_events
   for select to authenticated using (private.can_access_rental_application(application_id));
 create policy application_access_grants_read on public.application_access_grants
   for select to authenticated using (private.can_manage_rental_application(application_id));
 create policy unit_reservations_read on public.unit_reservations
   for select to authenticated using (private.can_access_rental_application(application_id));
--- Reservation writes are server-only; commands lock the unit and re-check
--- offer expiry/availability in one transaction.
 create policy tenancies_read on public.tenancies
   for select to authenticated using (private.can_access_rental_application(application_id));
--- Tenancy writes are server-only until Part 4's activation command is implemented.
-
 create policy tenancy_occupants_read on public.tenancy_occupants
   for select to authenticated using (
     exists (select 1 from public.tenancies t where t.id = tenancy_id
       and private.can_access_rental_application(t.application_id))
   );
--- Occupant links are server-only until the tenant/household identity seam is complete.
-
 
 -- Dedicated private evidence bucket. Object paths are
 -- <application-uuid>/<random-object-name>; no public URLs are persisted.
@@ -780,7 +729,10 @@ values (
     'image/webp'
   ]::text[]
 )
-on conflict (id) do nothing;
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
 create policy application_documents_object_read on storage.objects
   for select to authenticated
@@ -791,16 +743,13 @@ revoke all on public.application_intake_tokens from anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
 
 -- Explicit Data API grants; RLS remains the row-level boundary.
-grant select, insert, update on public.rental_applications to authenticated;
-grant select, insert, update on public.application_applicants to authenticated;
-grant select, insert, update, delete on public.application_references to authenticated;
-grant select, insert, update, delete on public.application_screenings to authenticated;
-grant select, insert, update, delete on public.application_documents to authenticated;
-grant select, insert, update, delete on public.application_offers to authenticated;
-grant select on public.application_events to authenticated;
-grant select on public.application_access_grants to authenticated;
-grant select on public.unit_reservations to authenticated;
-grant select on public.tenancies, public.tenancy_occupants to authenticated;
+-- Authenticated clients receive read-only access. All writes flow through
+-- server commands using the service role after explicit Bower authorization.
+grant select on public.rental_applications, public.application_applicants,
+  public.application_references, public.application_screenings, public.application_documents,
+  public.application_offers, public.application_events, public.application_access_grants,
+  public.unit_reservations, public.tenancies, public.tenancy_occupants
+to authenticated;
 
 grant all on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
