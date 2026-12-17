@@ -44,6 +44,8 @@ begin
 
     update public.application_references
        set applicant_consent_withdrawn_at = now(),
+           contact_payload_ciphertext = null,
+           response_payload_ciphertext = null,
            updated_at = now()
      where id = p_reference_id;
 
@@ -65,6 +67,7 @@ begin
     update public.application_references
        set referee_consent_status = 'withdrawn',
            referee_consent_withdrawn_at = now(),
+           response_payload_ciphertext = null,
            updated_at = now()
      where id = p_reference_id;
 
