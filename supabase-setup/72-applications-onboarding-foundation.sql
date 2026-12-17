@@ -90,13 +90,18 @@ create table if not exists public.application_references (
   responded_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (referee_consent_status = 'pending' or
-    (referee_consent_version is not null and referee_consented_at is not null)),
-  check (status <> 'requested' or (requested_by is not null and requested_at is not null)),
-  check (status <> 'received' or
-    (referee_consent_status = 'granted' and response_payload_ciphertext is not null and responded_at is not null)),
-  check (status <> 'declined' or
-    (referee_consent_status = 'declined' and responded_at is not null))
+  constraint application_references_referee_consent_record_check
+    check (referee_consent_status = 'pending' or
+      (referee_consent_version is not null and referee_consented_at is not null)),
+  constraint application_references_requested_metadata_check
+    check (status <> 'requested' or (requested_by is not null and requested_at is not null)),
+  constraint application_references_received_metadata_check
+    check (status <> 'received' or
+      (referee_consent_status in ('granted','withdrawn')
+       and response_payload_ciphertext is not null and responded_at is not null)),
+  constraint application_references_declined_metadata_check
+    check (status <> 'declined' or
+      (referee_consent_status = 'declined' and responded_at is not null))
 );
 create index if not exists application_references_application_idx
   on public.application_references(application_id, status);
