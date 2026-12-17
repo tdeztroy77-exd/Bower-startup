@@ -1,7 +1,8 @@
 -- Part 3: Applications & Tenant Onboarding foundation.
 -- Additive schema only. Authored for review; NOT applied to the live database.
--- All writes use server commands with explicit Bower authorization. This file
--- does not mutate tenants, portal access, payments, M-Pesa, e-signatures or
+-- Direct table writes are denied to authenticated clients; writes use narrowly
+-- scoped, authenticated server RPC commands with explicit Bower authorization.
+-- This file does not mutate tenants, portal access, payments, M-Pesa, e-signatures or
 -- the legacy tenant-driven unit occupancy trigger.
 
 create table if not exists public.rental_applications (
@@ -991,6 +992,89 @@ $function$;
 revoke all on function public.create_rental_application_draft(uuid, uuid, uuid, date, text, uuid) from public, anon;
 grant execute on function public.create_rental_application_draft(uuid, uuid, uuid, date, text, uuid) to authenticated;
 
+
+-- Add one applicant to a draft application. Identity data arrives already
+-- encrypted by the Node server; this command never accepts plaintext PII.
+create or replace function public.add_rental_application_applicant(
+  p_application_id uuid,
+  p_applicant_role text,
+  p_applicant_kind text,
+  p_identity_payload_ciphertext text,
+  p_consent_version text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_actor uuid := private.current_bower_user_id();
+  v_status text;
+  v_applicant public.application_applicants%rowtype;
+begin
+  if v_actor is null then
+    raise exception 'application_authentication_required' using errcode = '42501';
+  end if;
+
+  if p_applicant_role not in ('primary','co_applicant','guarantor')
+     or p_applicant_kind not in ('individual','organisation')
+     or p_identity_payload_ciphertext is null
+     or length(p_identity_payload_ciphertext) < 24
+     or length(p_identity_payload_ciphertext) > 30000
+     or p_consent_version is null
+     or length(btrim(p_consent_version)) = 0
+     or length(p_consent_version) > 80 then
+    raise exception 'application_applicant_input_invalid' using errcode = '22023';
+  end if;
+
+  select a.status into v_status
+    from public.rental_applications a
+   where a.id = p_application_id
+   for update;
+  if not found then
+    raise exception 'application_not_found' using errcode = '23503';
+  end if;
+  if v_status <> 'draft' then
+    raise exception 'application_applicant_draft_only' using errcode = '23514';
+  end if;
+  if not private.can_manage_rental_application(p_application_id) then
+    raise exception 'application_access_denied' using errcode = '42501';
+  end if;
+
+  insert into public.application_applicants (
+    application_id, applicant_role, applicant_kind,
+    identity_payload_ciphertext, consent_version, consented_at
+  ) values (
+    p_application_id, p_applicant_role, p_applicant_kind,
+    p_identity_payload_ciphertext, btrim(p_consent_version), now()
+  )
+  returning * into v_applicant;
+
+  insert into public.application_events (
+    application_id, actor_user_id, actor_type, event_type, from_status, to_status, safe_metadata
+  ) values (
+    p_application_id, v_actor, 'staff', 'applicant_added', 'draft', 'draft',
+    jsonb_build_object(
+      'applicant_role', v_applicant.applicant_role,
+      'applicant_kind', v_applicant.applicant_kind,
+      'consent_version', v_applicant.consent_version
+    )
+  );
+
+  return jsonb_build_object(
+    'id', v_applicant.id,
+    'application_id', v_applicant.application_id,
+    'applicant_role', v_applicant.applicant_role,
+    'applicant_kind', v_applicant.applicant_kind,
+    'consented_at', v_applicant.consented_at,
+    'created_at', v_applicant.created_at
+  );
+end;
+$function$;
+
+revoke all on function public.add_rental_application_applicant(uuid, text, text, text, text) from public, anon;
+grant execute on function public.add_rental_application_applicant(uuid, text, text, text, text) to authenticated;
+
 alter table public.rental_applications enable row level security;
 alter table public.application_applicants enable row level security;
 alter table public.application_references enable row level security;
@@ -1073,8 +1157,8 @@ create policy application_documents_object_upload on storage.objects
 revoke all on public.application_intake_tokens from anon, authenticated;
 grant all on public.application_intake_tokens to service_role;
 
--- Authenticated clients receive read-only access. All writes flow through
--- server commands using the service role after explicit Bower authorization.
+-- Authenticated clients receive read-only table access. Writes flow through
+-- narrowly scoped SECURITY DEFINER commands after explicit Bower authorization.
 grant select on public.rental_applications, public.application_applicants,
   public.application_references, public.application_screenings, public.application_documents,
   public.application_offers, public.application_events, public.application_access_grants,
