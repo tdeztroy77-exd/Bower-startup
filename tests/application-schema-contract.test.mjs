@@ -140,3 +140,15 @@ test("tenancy conversion requires an accepted unexpired offer and explicit appli
   assert.match(migration, /new_tenancy_must_start_pending_activation/i)
   assert.match(migration, /tenancy_lifecycle_requires_server_command/i)
 })
+
+test("application access enforces both management-arrangement and assigned-reviewer scope", () => {
+  assert.match(migration, /\(coalesce\(ma\.assigned_member_id, ma\.lead_member_id\) is null[\s\S]*and[\s\S]*a\.assigned_reviewer_id is null/i)
+  assert.match(migration, /private\.can_manage_rental_application\(target_application_id uuid\)/i)
+})
+
+test("tenancy household scope matches active household, property, company and primary tenant", () => {
+  assert.match(migration, /v_household_status <> 'active'/i)
+  assert.match(migration, /v_household_property_id is distinct from new\.property_id/i)
+  assert.match(migration, /v_household_company_id is distinct from new\.company_id/i)
+  assert.match(migration, /v_household_primary_tenant_id is distinct from new\.primary_tenant_id/i)
+})
