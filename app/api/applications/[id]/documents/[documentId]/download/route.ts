@@ -10,12 +10,13 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
   if (!UUID_PATTERN.test(params.id) || !UUID_PATTERN.test(params.documentId)) {
     return errorResponse("Invalid application or document id", 400)
   }
-  const access = await supabase.rpc("application_has_permission", {
-    p_application_id: params.id,
-    p_permission: "view_private_data",
-  })
-  if (access.error) return dbError("applications/download-permission", access.error, 503)
-  if (access.data !== true) return errorResponse("You do not have permission to download this document.", 403)
+  const [privateAccess, manageAccess] = await Promise.all([
+    supabase.rpc("application_has_permission", { p_application_id: params.id, p_permission: "view_private_data" }),
+    supabase.rpc("application_has_permission", { p_application_id: params.id, p_permission: "manage_documents" }),
+  ])
+  if (privateAccess.error) return dbError("applications/download-private-permission", privateAccess.error, 503)
+  if (manageAccess.error) return dbError("applications/download-manage-permission", manageAccess.error, 503)
+  if (privateAccess.data !== true && manageAccess.data !== true) return errorResponse("You do not have permission to download this document.", 403)
 
   const { data: document, error } = await supabase
     .from("application_documents")
@@ -32,7 +33,7 @@ export const GET = withAuth(async (_request: NextRequest, { supabase }, params) 
 
   const { data: signed, error: signError } = await service.storage
     .from(document.storage_bucket)
-    .createSignedUrl(document.storage_object_path, 60)
+    .createSignedUrl(document.storage_object_path, 60, { download: true })
   if (signError || !signed?.signedUrl) return dbError("applications/sign-document-download", signError, 503)
 
   const { error: auditError } = await supabase.rpc("record_application_document_download", {
