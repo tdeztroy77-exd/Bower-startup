@@ -3,6 +3,20 @@
 
 drop policy if exists application_documents_object_read on storage.objects;
 
+-- Delegated reference/document managers may read the records they are responsible for.
+drop policy if exists application_references_read_private on public.application_references;
+create policy application_references_read_private on public.application_references
+  for select to authenticated using (
+    private.has_application_permission(application_id, 'view_private_data')
+    or private.has_application_permission(application_id, 'manage_references')
+  );
+drop policy if exists application_documents_read_private on public.application_documents;
+create policy application_documents_read_private on public.application_documents
+  for select to authenticated using (
+    private.has_application_permission(application_id, 'view_private_data')
+    or private.has_application_permission(application_id, 'manage_documents')
+  );
+
 -- Retire the older unscoped review signature from migration 74. Nested API
 -- routes must prove the document belongs to the application in the URL.
 revoke all on function public.review_application_document(uuid, text, text)
@@ -107,7 +121,10 @@ begin
   if not found then
     raise exception 'application_document_not_found' using errcode = '23503';
   end if;
-  if not private.has_application_permission(p_application_id, 'view_private_data') then
+  if not (
+    private.has_application_permission(p_application_id, 'view_private_data')
+    or private.has_application_permission(p_application_id, 'manage_documents')
+  ) then
     raise exception 'application_document_permission_denied' using errcode = '42501';
   end if;
 
