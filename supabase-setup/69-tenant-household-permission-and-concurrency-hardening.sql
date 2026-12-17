@@ -478,7 +478,7 @@ create unique index if not exists household_members_one_active_primary_per_house
 create or replace function public.set_tenant_contact_primary(p_contact_id uuid)
 returns void
 language plpgsql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_tenant_id uuid;
@@ -530,7 +530,7 @@ $$;
 create or replace function public.set_tenant_emergency_contact_primary(p_contact_id uuid)
 returns void
 language plpgsql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_tenant_id uuid;
@@ -583,7 +583,7 @@ $$;
 create or replace function public.end_tenant_emergency_contact(p_contact_id uuid)
 returns void
 language plpgsql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_tenant_id uuid;
@@ -650,7 +650,7 @@ create or replace function public.set_household_primary_leaseholder(
 )
 returns void
 language plpgsql
-set search_path = pg_catalog, public
+set search_path = pg_catalog
 as $$
 declare
   v_household_id uuid;
