@@ -43,6 +43,7 @@ test("tenant contact values are encrypted before writes and decrypted after read
 
 test("private contact tables are unavailable to browser roles", () => {
   assert.match(privacy, /alter table public\.tenant_private_details enable row level security/)
+  assert.match(privacy, /drop index if exists public\\.tenant_contacts_value_lookup_idx/)
   assert.match(privacy, /revoke all on table public\.tenant_private_details from public, anon, authenticated/)
   assert.match(privacy, /revoke all on table public\.tenant_contacts from public, anon, authenticated/)
   assert.match(privacy, /revoke all on table public\.tenant_emergency_contacts from public, anon, authenticated/)
