@@ -7,7 +7,6 @@ const TENANT_FIELDS = [
   "last_name",
   "email",
   "phone",
-  "id_number",
   "property_id",
   "unit_id",
   "lease_start_date",
