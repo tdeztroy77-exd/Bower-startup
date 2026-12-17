@@ -17,7 +17,7 @@ Part 3 introduces a leasing-intake bounded context. It integrates with, but does
 | Document | `application_documents` + existing private storage | Application evidence and review state |
 | Offer | `application_offers` | Versioned proposed commercial terms |
 | Tenant identity | existing `tenants` | Long-lived person/organisation identity |
-| Household | existing `tenant_households` | Occupants/co-tenants living together |
+| Household | Parts 1–2 tenant identity/household model (deployment pending) | Occupants/co-tenants living together |
 | Tenancy | Part 4 canonical tenancy model (minimum conversion foundation only) | Contractual right to occupy a unit |
 
 An application is not a tenant. A co-applicant is not automatically a household member. An offer is not a lease. A tenant identity may exist before an application and may have multiple applications over time.
@@ -44,7 +44,7 @@ erDiagram
   tenants ||--o{ tenancy_occupants : occupies
 ```
 
-The tenancy entities in this diagram describe the Part 4 target. Part 3 must inspect the existing schema and implement only the smallest compatible conversion seam; it must not invent a second tenancy table if a canonical one already exists.
+The tenancy entities in this diagram describe the Part 4 target. Live database inspection confirmed there is currently no `tenant_households` or canonical tenancy table in the deployed public schema. Part 3 introduces the minimum `tenancies` and `tenancy_occupants` conversion seam, but keeps writes server-only until the Parts 1–2 tenant identity/household schema and Part 4 activation workflow are reconciled.
 
 ## 3. Application lifecycle
 
@@ -228,9 +228,9 @@ Use existing Bower dashboard shell, dense rows, clear table hierarchy, compact s
 
 ## 10. Implementation sequence and gates
 
-A. Schema discovery: enumerate canonical lease/tenancy tables, property/unit foreign keys, company identity/scope helper functions, encryption helpers, document storage, and occupancy triggers. Produce a compatibility map before migration authoring.
+A. Schema discovery: completed against the live Bower database. See `part-3-live-database-compatibility.md`. The live schema has no tenant-household or tenancy aggregate yet; the Part 1–2 database rollout remains a prerequisite for conversion implementation.
 
-B. Database foundation: additive tables, composite workspace guards, state constraints, immutable events, private data storage, active unit holds, scoped RLS and indexes. Migration must be idempotent and tested on a schema snapshot. No live application.
+B. Database foundation: additive schema authored in `supabase-setup/72-applications-onboarding-foundation.sql`, with scoped RLS, encrypted payload columns, private evidence bucket, append-only events, server-only lifecycle commands, reservation locks and the minimum tenancy seam. Static contract tests are wired into CI. SQL syntax/runtime validation on an isolated database is still required; no live migration has been applied.
 
 C. Server domain layer: typed validators, command handlers, scope authorization, event append, idempotency and applicant token service.
 
