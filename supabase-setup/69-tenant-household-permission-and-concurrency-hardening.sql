@@ -123,9 +123,20 @@ using (
     and exists (
       select 1 from public.tenants t
       where t.id = tenant_id
-        and private.can_access_property_service(
-          t.property_id,t.unit_id,
-          array['leasing','tenant_relations','rent_collection']::text[]
+        and (
+          (
+            public.company_role(t.company_id, private.current_bower_user_id())
+              in ('admin','manager','agent','viewer')
+            and private.can_access_property_service(
+              t.property_id,t.unit_id,array['leasing','tenant_relations']::text[]
+            )
+          )
+          or (
+            public.company_role(t.company_id, private.current_bower_user_id()) = 'accountant'
+            and private.can_access_property_service(
+              t.property_id,t.unit_id,array['rent_collection']::text[]
+            )
+          )
         )
     )
   )
@@ -150,8 +161,10 @@ using (
     and exists (
       select 1 from public.tenants t
       where t.id = tenant_id
+        and public.company_role(t.company_id, private.current_bower_user_id())
+          in ('admin','manager','agent','viewer')
         and private.can_access_property_service(
-          t.property_id,t.unit_id,array['leasing','tenant_relations']::text[]
+          t.property_id,t.unit_id,array['tenant_relations']::text[]
         )
     )
   )
@@ -259,6 +272,8 @@ using (
   (company_id is null and user_id = private.current_bower_user_id())
   or (
     property_id is not null
+    and public.company_role(company_id, private.current_bower_user_id())
+      in ('admin','manager','agent','viewer')
     and private.can_access_property_service(
       property_id,null,array['leasing','tenant_relations']::text[]
     )
@@ -320,6 +335,8 @@ using (
         (h.company_id is null and h.user_id = private.current_bower_user_id())
         or (
           h.property_id is not null
+          and public.company_role(h.company_id, private.current_bower_user_id())
+            in ('admin','manager','agent','viewer')
           and private.can_access_property_service(
             h.property_id,null,array['leasing','tenant_relations']::text[]
           )
