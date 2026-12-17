@@ -217,7 +217,8 @@ test("application documents encrypt original filenames and enforce digest, MIME 
   assert.ok(migration.includes("original_filename_ciphertext text not null"))
   assert.ok(migration.includes("sha256_digest text not null check (sha256_digest ~ '^[a-f0-9]{64}$')"))
   assert.ok(migration.includes("storage_object_path = application_id::text || '/' || id::text"))
-  assert.ok(migration.includes("'application/vnd.openxmlformats-officedocument.wordprocessingml.document'"))
+  assert.ok(migration.includes("'image/webp'"))
+  assert.ok(!migration.includes("'application/msword'"))
   assert.ok(migration.includes("manage_documents"))
 })
 
