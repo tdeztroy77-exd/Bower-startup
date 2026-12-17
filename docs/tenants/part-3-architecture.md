@@ -300,3 +300,5 @@ Applicant consent to contact a referee and applicant consent to screening are ex
 Operational security limits: document upload currently performs MIME/signature, extension, size and category validation, but no antivirus or content-disarm/reconstruction provider is integrated yet. New files remain in `pending` review status; this is not a malware scan. Add a scanning provider before treating uploaded files as trusted. Screening classifications are restricted to `review_screening` users; detailed screening payloads and reviewer notes are encrypted.
 
 Migration 76 records reference consent withdrawal through a server command. Applicant withdrawal revokes unused bearer links; referee withdrawal suppresses the previously submitted response from normal API reads.
+
+Consent withdrawal is an erasure boundary, not just a status change. Applicant withdrawal revokes unused links and clears encrypted contact and response payloads. Referee withdrawal clears the response payload. The reference row and append-only event metadata remain for operational audit.
