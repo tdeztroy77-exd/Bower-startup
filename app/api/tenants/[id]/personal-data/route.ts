@@ -152,6 +152,28 @@ async function loadContactRows(
   return { contacts, emergencyContacts }
 }
 
+async function loadIdentifierRows(
+  service: NonNullable<ReturnType<typeof createServiceClient>>,
+  tenantId: string,
+) {
+  const { data, error } = await service
+    .from("tenant_identifiers")
+    .select("id,identifier_type,identifier_last4,encrypted_value,verification_status,verified_at,created_at")
+    .eq("tenant_id", tenantId)
+    .order("created_at", { ascending: true })
+
+  if (error) throw new HttpError("Could not load tenant identifiers", 500)
+  return (data || []).map((row) => ({
+    id: row.id,
+    identifier_type: row.identifier_type,
+    identifier_last4: row.identifier_last4,
+    value: decryptNullable(row.encrypted_value, "tenant_identifiers.encrypted_value"),
+    verification_status: row.verification_status,
+    verified_at: row.verified_at,
+    created_at: row.created_at,
+  }))
+}
+
 export const GET = withAuth(async (_request, { supabase }, params) => {
   const { tenant, canManage } = await loadTenantAccess(supabase, params.id)
   const base = {
@@ -173,15 +195,17 @@ export const GET = withAuth(async (_request, { supabase }, params) => {
       privateDetails: null,
       contacts: [],
       emergencyContacts: [],
+      identifiers: [],
     })
   }
 
   const service = createServiceClient()
   if (!service) throw new HttpError("Private tenant data service is not configured", 503)
 
-  const [privateDetails, contactRows] = await Promise.all([
+  const [privateDetails, contactRows, identifiers] = await Promise.all([
     loadPrivatePayload(service, params.id),
     loadContactRows(service, params.id),
+    loadIdentifierRows(service, params.id),
   ])
 
   return successResponse({
@@ -189,6 +213,7 @@ export const GET = withAuth(async (_request, { supabase }, params) => {
     canManage: true,
     privateDetails,
     ...contactRows,
+    identifiers,
   })
 })
 
