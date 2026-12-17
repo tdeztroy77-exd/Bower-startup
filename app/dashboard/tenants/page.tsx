@@ -10,12 +10,13 @@ import { SearchInput } from "@/components/search-input"
 import { formatDate, formatKenyaCurrency, tenantName } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/client"
 
-type TenantStatus = "all" | "active" | "pending" | "inactive"
+type TenantStatus = "all" | "active" | "pending" | "inactive" | "archived"
 const filters: { label: string; value: TenantStatus }[] = [
   { label: "All people", value: "all" },
   { label: "Active", value: "active" },
   { label: "Pending", value: "pending" },
   { label: "Former", value: "inactive" },
+  { label: "Archived", value: "archived" },
 ]
 
 export default function TenantsPage() {
@@ -50,9 +51,10 @@ export default function TenantsPage() {
     const term = query.trim().toLowerCase()
     return tenants.filter((tenant) => {
       const name = tenantName(tenant).toLowerCase()
-      const matchesStatus = status === "all" || tenant.status === status
+      const matchesStatus = status === "all"
+        || (status === "archived" ? Boolean(tenant.archived_at) : !tenant.archived_at && tenant.status === status)
       const matchesQuery = !term || [
-        name, tenant.email, tenant.phone, tenant.properties?.name,
+        name, tenant.id, tenant.email, tenant.phone, tenant.properties?.name,
         tenant.property_units?.unit_code, tenant.property_units?.name,
       ].some((value) => String(value || "").toLowerCase().includes(term))
       return matchesStatus && matchesQuery
@@ -80,7 +82,7 @@ export default function TenantsPage() {
                 : "rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}>
               {filter.label}
               <span className="ml-1.5 tabular-nums opacity-70">
-                {filter.value === "all" ? tenants.length : tenants.filter((t) => t.status === filter.value).length}
+                {filter.value === "all" ? tenants.length : filter.value === "archived" ? tenants.filter((t) => Boolean(t.archived_at)).length : tenants.filter((t) => !t.archived_at && t.status === filter.value).length}
               </span>
             </button>
           ))}
@@ -115,7 +117,7 @@ export default function TenantsPage() {
                     <p className="mt-0.5 text-xs text-muted-foreground">{tenant.email || tenant.phone || "No contact details"}</p>
                   </td>
                   <td className="px-3 py-3.5"><p className="text-[13px]">{tenant.properties?.name || "Not assigned"}</p><p className="mt-0.5 text-xs text-muted-foreground">{tenant.property_units?.unit_code ? `Unit ${tenant.property_units.unit_code}` : "Property-level record"}</p></td>
-                  <td className="px-3 py-3.5"><StatusPill tone={statusTone(tenant.status)} dot>{tenant.status || "unknown"}</StatusPill></td>
+                  <td className="px-3 py-3.5"><StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot>{tenant.archived_at ? "archived" : tenant.status || "unknown"}</StatusPill></td>
                   <td className="px-3 py-3.5 text-xs tabular-nums text-muted-foreground">{formatDate(tenant.lease_end_date)}</td>
                   <td className="px-3 py-3.5 text-right text-[13px] font-medium tabular-nums">{tenant.monthly_rent != null && tenant.monthly_rent !== "" ? formatKenyaCurrency(tenant.monthly_rent) : "—"}</td>
                   <td className="px-3 py-3.5 text-right"><Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}/personal`}>Open</Link></Button></td>
