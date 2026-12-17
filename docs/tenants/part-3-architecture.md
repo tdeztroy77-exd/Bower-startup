@@ -260,3 +260,8 @@ G. Acceptance: role matrix, cross-workspace denial, concurrency, expiry, duplica
 - Applicant token cannot enumerate or access another applicant's application.
 - Screening and identity payloads never appear in inbox/list responses or logs.
 - Existing tenant, household, occupancy, payments, M-Pesa, portal, documents and e-signatures regression tests remain green.
+
+
+## Document upload security boundary
+
+The application document bucket is private and capped at 10 MB with a narrow MIME allowlist. Direct authenticated uploads are intentionally disabled: the document-upload API must verify the caller's current `view_private_data` permission, validate file signatures rather than trusting the supplied MIME type, generate an opaque application-scoped object path, and write through the service role. A current-actor permission-check RPC is available to the Node route. Downloads remain permission-checked and should be short-lived.
