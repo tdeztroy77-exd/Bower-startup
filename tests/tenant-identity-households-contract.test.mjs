@@ -49,6 +49,9 @@ test("workspace hardening enforces property-scoped tenant permissions", () => {
   assert.match(hardening, /workspace_insert/)
   assert.match(hardening, /workspace_update/)
   assert.match(hardening, /cannot be reassigned/)
+  assert.match(hardening, /Primary tenant and household must belong to the same property/)
+  assert.match(hardening, /Linked tenant identity must belong to the household property/)
+  assert.match(hardening, /Household property cannot change while linked tenant identities belong to another property/)
 })
 
 
@@ -108,6 +111,7 @@ test("moving a household member out preserves the original approval audit", () =
 test("household editor stays within its existing workspace", () => {
   assert.match(household, /tenant\.company_id === householdResult\.data\?\.company_id/)
   assert.match(household, /property\.company_id === household\.company_id/)
+  assert.match(household, /tenant\.property_id === householdResult\.data\?\.property_id/)
   assert.match(household, /cannot be moved between personal and company workspaces/)
 })
 
