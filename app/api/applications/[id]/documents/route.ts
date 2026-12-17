@@ -44,11 +44,10 @@ function decryptFilename(value: string) {
 export const GET = withAuth(async (_request: NextRequest, { supabase }, params) => {
   if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)
   const access = await hasPermission(supabase, params.id, "view_private_data")
-  if (access.error) return dbError("applications/documents-permission", access.error, 503)
-  if (access.data !== true) return errorResponse("You do not have permission to view application documents.", 403)
-
+  if (access.error) return dbError("applications/documents-private-permission", access.error, 503)
   const manage = await hasPermission(supabase, params.id, "manage_documents")
   if (manage.error) return dbError("applications/document-management-permission", manage.error, 503)
+  if (access.data !== true && manage.data !== true) return errorResponse("You do not have permission to view application documents.", 403)
   const columns = manage.data === true
     ? "id, applicant_id, category, original_filename_ciphertext, mime_type, file_size_bytes, review_status, uploaded_at, reviewed_at, expires_at, reviewer_note_ciphertext"
     : "id, applicant_id, category, original_filename_ciphertext, mime_type, file_size_bytes, review_status, uploaded_at, reviewed_at, expires_at"
