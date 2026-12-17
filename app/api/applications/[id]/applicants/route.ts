@@ -72,8 +72,8 @@ function cleanIdentity(value: unknown, kind: (typeof APPLICANT_KINDS)[number]) {
 }
 
 /**
- * Applicant register metadata only. The encrypted identity payload is never
- * selected or returned by this endpoint.
+ * Applicant register metadata is always returned; encrypted identity is
+ * decrypted only for users with view_private_data and only while consent remains active.
  */
 export const GET = withAuth(async (_request: NextRequest, { supabase }, params) => {
   if (!UUID_PATTERN.test(params.id)) return errorResponse("Invalid application id", 400)

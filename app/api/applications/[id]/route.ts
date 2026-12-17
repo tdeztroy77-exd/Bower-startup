@@ -15,6 +15,7 @@ const PERMISSIONS = [
   "manage_offers",
   "view_financial_terms",
   "make_decisions",
+  "convert",
 ] as const
 
 /** Safe application header and permission summary; private payloads are served separately. */

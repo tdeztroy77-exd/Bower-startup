@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Plus } from "lucide-react"
@@ -70,7 +70,7 @@ export default function NewApplicationPage() {
     [arrangements, propertyId, unitId],
   )
 
-  async function createApplication(event: React.FormEvent<HTMLFormElement>) {
+  async function createApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!propertyId) {
       setError("Choose a property first.")
