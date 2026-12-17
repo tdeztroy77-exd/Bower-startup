@@ -1,0 +1,22 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import test from "node:test"
+
+const route = readFileSync(new URL("../app/api/applications/[id]/references/[referenceId]/withdraw/route.ts", import.meta.url), "utf8")
+const migration = readFileSync(new URL("../supabase-setup/76-application-reference-consent-withdrawal.sql", import.meta.url), "utf8")
+
+test("reference withdrawal is authenticated, application-scoped and permission-checked", () => {
+  assert.match(route, /withAuth\(/)
+  assert.match(route, /manage_references/)
+  assert.match(route, /withdraw_application_reference_consent/)
+  assert.match(route, /params\.referenceId/)
+})
+
+test("applicant withdrawal revokes unused bearer tokens and referee withdrawal suppresses response", () => {
+  assert.match(migration, /applicant_consent_withdrawn_at = now\(\)/)
+  assert.match(migration, /revoked_at = coalesce\(revoked_at, now\(\)\)/)
+  assert.match(migration, /referee_consent_status = 'withdrawn'/)
+  assert.match(migration, /referee_consent_withdrawn_at = now\(\)/)
+  assert.match(migration, /reference_applicant_consent_withdrawn/)
+  assert.match(migration, /reference_referee_consent_withdrawn/)
+})
