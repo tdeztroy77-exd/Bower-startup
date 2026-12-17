@@ -281,7 +281,7 @@ alter table public.rental_applications
 create or replace function private.validate_tenancy_conversion()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_application public.rental_applications%rowtype;
@@ -375,7 +375,7 @@ for each row execute function private.validate_tenancy_conversion();
 create or replace function private.validate_tenancy_household_scope()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_household_property_id uuid;
@@ -416,7 +416,7 @@ for each row execute function private.validate_tenancy_household_scope();
 create or replace function private.validate_tenancy_occupant_scope()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_household_id uuid;
@@ -471,7 +471,7 @@ for each row execute function private.validate_tenancy_occupant_scope();
 create or replace function private.validate_rental_application_scope()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_property_user_id uuid;
@@ -548,7 +548,7 @@ for each row execute function private.validate_rental_application_scope();
 create or replace function private.guard_rental_application_state()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
@@ -581,7 +581,7 @@ for each row execute function private.guard_rental_application_state();
 create or replace function private.guard_application_offer_state()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
@@ -616,7 +616,7 @@ for each row execute function private.guard_application_offer_state();
 create or replace function private.guard_application_tenant_identity_link()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
@@ -647,7 +647,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
   select exists (
     select 1
@@ -687,7 +687,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
   select exists (
     select 1
@@ -730,7 +730,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
   select exists (
     select 1
@@ -759,7 +759,7 @@ $function$;
 create or replace function private.guard_application_access_grant()
 returns trigger
 language plpgsql
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_company_id uuid;
@@ -788,7 +788,7 @@ create or replace function private.guard_unit_reservation()
 returns trigger
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_unit_status text;
@@ -868,7 +868,7 @@ create or replace function public.create_rental_application_draft(
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_actor uuid := private.current_bower_user_id();
@@ -1005,7 +1005,7 @@ create or replace function public.add_rental_application_applicant(
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private
+set search_path = pg_catalog
 as $function$
 declare
   v_actor uuid := private.current_bower_user_id();
