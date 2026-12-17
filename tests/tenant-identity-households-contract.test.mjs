@@ -9,6 +9,7 @@ const followups = read("../supabase-setup/64-tenant-identity-followups.sql")
 const history = read("../supabase-setup/65-tenant-emergency-contact-history.sql")
 const atomic = read("../supabase-setup/66-household-primary-leaseholder-atomic.sql")
 const integrity = read("../supabase-setup/68-tenant-household-workspace-integrity.sql")
+const contactPrimary = read("../supabase-setup/67-tenant-contact-primary-workflow.sql")
 const hardening = read("../supabase-setup/69-tenant-household-permission-and-concurrency-hardening.sql")
 const overview = read("../app/dashboard/tenants/[id]/page.tsx")
 const personal = read("../app/dashboard/tenants/[id]/personal/page.tsx")
@@ -34,11 +35,19 @@ test("household schema models leaseholders, co-tenants and occupancy history", (
 })
 
 test("workspace hardening separates company read access from admin writes", () => {
-  assert.match(hardening, /is_company_member\(company_id, auth\.uid\(\)\)/)
-  assert.match(hardening, /is_company_admin\(company_id, auth\.uid\(\)\)/)
+  assert.match(hardening, /is_company_member\(company_id, private\.current_bower_user_id\(\)\)/)
+  assert.match(hardening, /is_company_admin\(company_id, private\.current_bower_user_id\(\)\)/)
   assert.match(hardening, /workspace_insert/)
   assert.match(hardening, /workspace_update/)
   assert.match(hardening, /cannot be reassigned/)
+})
+
+
+test("tenant migrations resolve Firebase users through the Bower identity bridge", () => {
+  for (const migration of [identity, atomic, integrity, hardening, contactPrimary]) {
+    assert.doesNotMatch(migration, /auth\.uid\(\)|auth\.role\(\)/)
+  }
+  assert.match(hardening, /auth\.jwt\(\) ->> 'role'/)
 })
 
 test("primary contact operations serialize by tenant and retain emergency history", () => {
