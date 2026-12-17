@@ -112,6 +112,7 @@ test("household editor stays within its existing workspace", () => {
   assert.match(household, /tenant\.company_id === householdResult\.data\?\.company_id/)
   assert.match(household, /property\.company_id === household\.company_id/)
   assert.match(household, /tenant\.property_id === householdResult\.data\?\.property_id/)
+  assert.match(household, /dashboard\/tenants\/\$\{member\.tenant_id\}/)
   assert.match(household, /cannot be moved between personal and company workspaces/)
 })
 
