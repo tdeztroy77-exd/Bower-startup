@@ -82,7 +82,7 @@ export default function HouseholdDetailPage() {
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
-    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter(tenant => tenant.company_id === householdResult.data?.company_id) as TenantOption[])
+    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter((tenant: { company_id: string | null }) => tenant.company_id === householdResult.data?.company_id) as TenantOption[])
     if (!propertyResult.error) setPropertyOptions(propertyResult.data || [])
     setLoading(false)
   }, [params.id])
