@@ -315,7 +315,7 @@ begin
       raise exception 'application_management_arrangement_scope_invalid' using errcode = '23514';
     end if;
     if v_actor is not null
-       and v_arrangement.assigned_member_id is not null
+       and coalesce(v_arrangement.assigned_member_id, v_arrangement.lead_member_id) is not null
        and public.company_role(v_arrangement.company_id, v_actor) not in ('admin','manager')
        and not exists (
          select 1 from public.team_members m
