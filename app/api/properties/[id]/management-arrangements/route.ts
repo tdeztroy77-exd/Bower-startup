@@ -105,7 +105,7 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
   if (propertyError) return dbError("app/api/properties/[id]/management-arrangements/route.ts:property", propertyError, 500)
   if (!property) return successResponse([])
 
-  let canManageWorkspace = property.user_id === userId
+  let canManageWorkspace = !property.company_id && property.user_id === userId
   if (property.company_id) {
     const { data: role, error: roleError } = await supabase.rpc("company_role", {
       p_company_id: property.company_id,
