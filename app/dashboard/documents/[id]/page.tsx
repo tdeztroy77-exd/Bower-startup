@@ -37,7 +37,7 @@ export default function DocumentDetailPage() {
     if (!params?.id) return
     const fetchDocument = async () => {
       try {
-        const data = await apiFetch<any>(`/api/documents/${params.id}`)
+        const data = await apiFetch<any>(`/api/documents/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setDocument(data)
       } catch (error) {

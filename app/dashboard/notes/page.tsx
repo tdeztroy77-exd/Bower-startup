@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server"
 import { formatDate, tenantName } from "@/lib/utils"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 
+export const runtime = "nodejs"
+
 export const dynamic = "force-dynamic"
 
 const categoryTone: Record<string, "danger" | "warning" | "success" | "info" | "brand" | "neutral"> = {
