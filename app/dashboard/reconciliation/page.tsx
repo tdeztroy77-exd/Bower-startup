@@ -10,6 +10,7 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { ReconciliationRules } from "@/components/reconciliation-rules"
 import { ReconciliationReviewQueue } from "@/components/reconciliation-review-queue"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const metadata: Metadata = {
   title: { absolute: "Bower" },
@@ -38,20 +39,27 @@ function decisionTone(decision: string) {
 }
 
 export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
 
 export default async function ReconciliationPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
 
-  const [{ data: transactions }, { count: activeRules }, { data: tenantOptions }, { data: auditEvents }] = await Promise.all([
+  const [{ data: transactions }, { count: activeRules }, { data: rawTenantOptions }, { data: auditEvents }] = await Promise.all([
     supabase.from("c2b_transactions").select("id, trans_id, trans_amount, bill_ref_number, matched_tenant_id, match_method, match_confidence, match_status, created_at, tenants(full_name)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
     supabase.from("reconciliation_rules").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("active", true),
     supabase.from("tenants").select("id, full_name").eq("user_id", user.id).eq("is_active", true).order("full_name"),
     supabase.from("reconciliation_audit").select("id, decision, notes, created_at, matched_tenant_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
   ])
 
-  const recentMatches: RecentMatch[] = (transactions || []).map((transaction: any) => ({
+  const tenantOptions = (rawTenantOptions || []).map((tenant: Record<string, unknown>) => decryptRow("tenants", tenant))
+  const safeTransactions = (transactions || []).map((transaction: any) => ({
+    ...transaction,
+    tenants: transaction.tenants ? decryptRow("tenants", transaction.tenants) : null,
+  }))
+
+  const recentMatches: RecentMatch[] = safeTransactions.map((transaction: any) => ({
     id: transaction.trans_id || transaction.id,
     billRef: transaction.bill_ref_number || "—",
     amount: Number(transaction.trans_amount || 0),
