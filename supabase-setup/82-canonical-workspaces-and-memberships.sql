@@ -234,6 +234,65 @@ create trigger guard_workspace_owner_membership_before_change
   before update or delete on public.workspace_memberships
   for each row execute function private.guard_workspace_owner_membership();
 
+-- Workspace administrators can manage ordinary memberships, but only the
+-- immutable workspace owner can grant company-admin authority. The owner role
+-- is reserved for the owner of a personal workspace.
+create or replace function private.guard_workspace_membership_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_owner_user_id uuid;
+  v_workspace_type text;
+  v_actor uuid := private.current_bower_user_id();
+  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
+begin
+  select w.owner_user_id, w.workspace_type
+    into v_owner_user_id, v_workspace_type
+    from public.workspaces w
+   where w.id = new.workspace_id;
+
+  if new.role = 'owner'
+     and (v_workspace_type <> 'personal' or new.user_id is distinct from v_owner_user_id) then
+    raise exception 'Workspace owner role is reserved for the personal workspace owner';
+  end if;
+
+  if new.user_id = v_owner_user_id then
+    if new.status is distinct from 'active'
+       or new.accepted_at is null
+       or new.role is distinct from case
+          when v_workspace_type = 'personal' then 'owner' else 'admin' end then
+      raise exception 'Workspace owner membership cannot be removed or downgraded';
+    end if;
+  end if;
+
+  if not v_is_service_role
+     and new.role = 'admin'
+     and new.user_id is distinct from v_owner_user_id
+     and v_actor is distinct from v_owner_user_id then
+    raise exception 'Only workspace owner can grant admin role';
+  end if;
+
+  if tg_op = 'UPDATE'
+     and not v_is_service_role
+     and old.role = 'admin'
+     and new.role is distinct from 'admin'
+     and v_actor is distinct from v_owner_user_id then
+    raise exception 'Only workspace owner can change an administrator role';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_workspace_membership_role() from public, anon, authenticated;
+drop trigger if exists guard_workspace_membership_role_before_write on public.workspace_memberships;
+create trigger guard_workspace_membership_role_before_write
+  before insert or update on public.workspace_memberships
+  for each row execute function private.guard_workspace_membership_role();
+
 -- Backfill every existing Auth user with one personal workspace.
 insert into public.workspaces (workspace_type, name, owner_user_id)
 select

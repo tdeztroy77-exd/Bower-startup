@@ -27,6 +27,9 @@ test("pending and unaccepted invitations never grant workspace access", () => {
   assert.match(migration, /if tg_op = 'DELETE' then[\s\S]*?return old;/)
   assert.match(migration, /Workspace owner membership cannot be removed or downgraded/)
   assert.match(migration, /Workspace identity is immutable/)
+  assert.match(migration, /guard_workspace_membership_role_before_write/)
+  assert.match(migration, /Only workspace owner can grant admin role/)
+  assert.match(migration, /Workspace owner role is reserved for the personal workspace owner/)
 })
 
 test("both company membership APIs share the canonical membership rule", () => {
