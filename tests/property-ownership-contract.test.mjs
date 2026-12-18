@@ -185,7 +185,7 @@ test("ownership transfers preserve immutable history without moving operational 
   assert.match(migration, /v_share_total <> 100/)
   assert.match(migration, /private\.can_manage_property_ownership\(p_property_id\)/)
   assert.match(migration, /public\.save_property_management\(/)
-  assert.match(migration, /managed_landlord_properties links change/)
+  assert.match(migration, /rebuilds managed_landlord_properties links/)
   assert.match(migration, /insert into public\.property_party_roles/)
   assert.doesNotMatch(migration, /update public\.(tenants|rent_payments|expenses|documents|property_management_arrangements|property_portfolio_properties)/)
   assert.match(migration, /revoke insert, update, delete on public\.property_ownership_transfers from authenticated/)
