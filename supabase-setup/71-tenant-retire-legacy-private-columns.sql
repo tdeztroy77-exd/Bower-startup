@@ -1,11 +1,10 @@
 -- 71-tenant-private-data-backfill-validation.sql
--- Apply ONLY after scripts/backfill-tenant-private-details.ts --apply has
--- completed successfully and its counts have been reviewed.
--- The script copies/encrypts profile data and encrypts contact values before
--- these legacy plaintext columns are removed.
+-- Validation-only gate after migrations 63-70 and both successful PII backfills.
+-- This migration never drops legacy columns; migration 81 repeats the preflight
+-- after migrations 72-80 and the complete consumer audit.
 
 -- Fail closed if the encryption/backfill prerequisites were skipped. This
--- preflight intentionally runs before any legacy column is removed.
+-- preflight verifies the backfill while preserving every legacy source column.
 do $migration71$
 declare
   v_envelope_pattern constant text :=

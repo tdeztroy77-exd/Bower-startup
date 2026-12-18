@@ -6,7 +6,7 @@
 
 -- Fail closed if the encryption/backfill prerequisites were skipped. This
 -- preflight intentionally runs before any legacy column is removed.
-do $migration71$
+do $migration81$
 declare
   v_envelope_pattern constant text :=
     '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$';
@@ -188,7 +188,7 @@ begin
   end if;
 
 end;
-$migration71$;
+$migration81$;
 
 
 -- Legacy columns are retained by migration 71; retirement is deferred to migration 81.
