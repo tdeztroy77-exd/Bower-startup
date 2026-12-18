@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { Building2, FolderKanban, Loader2, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -70,7 +70,7 @@ export default function PortfoliosPage() {
 
   const availableProperties = useMemo(() => properties, [properties])
 
-  async function createPortfolio(event: React.FormEvent<HTMLFormElement>) {
+  async function createPortfolio(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
     setError(null)
