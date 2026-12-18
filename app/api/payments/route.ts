@@ -18,10 +18,12 @@ const PAYMENT_FIELDS = [
   "notes",
 ] as const
 
-function decryptPaymentTenant<T extends Record<string, any>>(row: T): T {
-  const relation = row.tenants
-  if (Array.isArray(relation)) row.tenants = relation.map((tenant) => tenant ? decryptRow("tenants", tenant) : tenant)
-  else if (relation && typeof relation === "object") row.tenants = decryptRow("tenants", relation)
+function decryptPaymentTenant<T>(row: T): T {
+  if (!row || typeof row !== "object") return row
+  const value = row as Record<string, any>
+  const relation = value["tenants"]
+  if (Array.isArray(relation)) value["tenants"] = relation.map((tenant) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") value["tenants"] = decryptRow("tenants", relation)
   return row
 }
 

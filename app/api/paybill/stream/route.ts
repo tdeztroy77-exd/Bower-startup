@@ -61,7 +61,7 @@ export async function GET(_request: NextRequest) {
       // Auto-close after 5 min
       timeout = setTimeout(() => {
         send("bye", { reason: "idle-timeout" })
-        clearInterval(interval)
+        if (interval !== null) clearInterval(interval)
         try { controller.close() } catch {/* already closed */}
         closed = true
       }, 5 * 60 * 1000)
@@ -69,8 +69,8 @@ export async function GET(_request: NextRequest) {
     },
     cancel() {
       closed = true
-      if (interval) clearInterval(interval)
-      if (timeout) clearTimeout(timeout)
+      if (interval !== null) clearInterval(interval)
+      if (timeout !== null) clearTimeout(timeout)
     },
   })
 

@@ -79,7 +79,7 @@ async function redactProviderPayloads(client: Client) {
         .gt("id", lastId).order("id", { ascending: true }).limit(BATCH_SIZE)
       if (error) throw new Error("Could not scan provider payloads in " + task.table + ": " + error.message)
       if (!data?.length) break
-      for (const row of data as Array<Record<string, unknown>>) {
+      for (const row of data as unknown as Array<Record<string, unknown>>) {
         lastId = String(row.id)
         const sanitized = task.sanitize(row[task.column])
         if (JSON.stringify(sanitized) === JSON.stringify(row[task.column] ?? {})) continue
@@ -118,7 +118,7 @@ async function backfillTable(client: Client, table: string, specs: PiiColumnSpec
     if (error) throw new Error("Could not scan " + table + ": " + error.message)
     if (!data?.length) break
 
-    for (const row of data as Array<Record<string, unknown>>) {
+    for (const row of data as unknown as Array<Record<string, unknown>>) {
       scanned += 1
       lastId = String(row.id)
       const updates: Record<string, string> = {}
