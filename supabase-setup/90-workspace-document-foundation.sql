@@ -446,6 +446,11 @@ begin
       if new.unit_id is null then new.unit_id := v_unit_property_id; end if;
     end if;
 
+    if new.property_id is null and new.unit_id is not null then
+      select u.property_id into new.property_id
+      from public.property_units u where u.id = new.unit_id;
+    end if;
+
     if new.management_arrangement_id is not null and new.property_id is null then
       select a.property_id into new.property_id
       from public.property_management_arrangements a
@@ -460,6 +465,14 @@ begin
       from public.properties p where p.id = new.property_id;
     end if;
 
+    if new.workspace_id is null and new.managed_landlord_id is not null then
+      select w.id into new.workspace_id
+      from public.managed_landlords ml
+      left join public.workspaces w
+        on w.workspace_type = 'company' and w.company_id = ml.company_id
+      where ml.id = new.managed_landlord_id;
+    end if;
+
     if new.workspace_id is null then
       select w.id into new.workspace_id
       from public.workspaces w
@@ -469,26 +482,6 @@ begin
 
     if new.workspace_id is null then
       raise exception 'document_workspace_required' using errcode = '23502';
-    end if;
-
-    if not v_is_service_role then
-      if new.created_by is distinct from v_actor then
-        raise exception 'document_creator_must_be_current_user' using errcode = '42501';
-      end if;
-      if not private.is_workspace_member(new.workspace_id) then
-        raise exception 'document_workspace_membership_required' using errcode = '42501';
-      end if;
-      if new.property_id is not null and not (
-        private.can_access_property(new.property_id)
-        or private.can_view_legal_owner_property(new.property_id)
-      ) then
-        raise exception 'document_property_access_required' using errcode = '42501';
-      end if;
-      if new.tenant_id is not null and not private.can_access_property_service(
-        new.property_id, new.unit_id, array['tenant_relations']::text[]
-      ) then
-        raise exception 'document_tenant_service_access_required' using errcode = '42501';
-      end if;
     end if;
   else
     new.workspace_id := old.workspace_id;
@@ -504,6 +497,63 @@ begin
     from public.property_units u where u.id = new.unit_id;
     if v_unit_property_id is null or v_unit_property_id is distinct from new.property_id then
       raise exception 'document_unit_must_belong_to_linked_property' using errcode = '23514';
+    end if;
+  end if;
+
+  if new.management_arrangement_id is not null and not exists (
+    select 1 from public.property_management_arrangements a
+    where a.id = new.management_arrangement_id
+      and a.property_id = new.property_id
+  ) then
+    raise exception 'document_management_arrangement_must_belong_to_linked_property' using errcode = '23514';
+  end if;
+
+  if new.category_id is not null and not exists (
+    select 1 from public.document_categories c
+    where c.id = new.category_id and c.workspace_id = new.workspace_id
+  ) then
+    raise exception 'document_category_workspace_mismatch' using errcode = '23514';
+  end if;
+
+  if new.source_template_id is not null and not exists (
+    select 1 from public.document_templates t
+    where t.id = new.source_template_id and t.workspace_id = new.workspace_id
+  ) then
+    raise exception 'document_template_workspace_mismatch' using errcode = '23514';
+  end if;
+
+  if new.managed_landlord_id is not null and not exists (
+    select 1 from public.managed_landlords ml
+    where ml.id = new.managed_landlord_id
+      and (
+        ml.user_id = v_actor
+        or (ml.company_id is not null and public.is_company_member(ml.company_id, v_actor))
+      )
+  ) then
+    raise exception 'document_landlord_access_required' using errcode = '42501';
+  end if;
+
+  if not v_is_service_role then
+    if tg_op = 'INSERT' then
+      if new.created_by is distinct from v_actor then
+        raise exception 'document_creator_must_be_current_user' using errcode = '42501';
+      end if;
+      if not private.is_workspace_member(new.workspace_id) then
+        raise exception 'document_workspace_membership_required' using errcode = '42501';
+      end if;
+    end if;
+
+    if new.property_id is not null and not (
+      private.can_access_property(new.property_id)
+      or private.can_view_legal_owner_property(new.property_id)
+    ) then
+      raise exception 'document_property_access_required' using errcode = '42501';
+    end if;
+
+    if new.tenant_id is not null and not private.can_access_property_service(
+      new.property_id, new.unit_id, array['tenant_relations']::text[]
+    ) then
+      raise exception 'document_tenant_service_access_required' using errcode = '42501';
     end if;
   end if;
 
