@@ -155,6 +155,7 @@ begin
       or (nullif(btrim(coalesce(c.first_name,'')), '') is not null and c.first_name !~ v_envelope_pattern)
       or (nullif(btrim(coalesce(c.middle_name,'')), '') is not null and c.middle_name !~ v_envelope_pattern)
       or (nullif(btrim(coalesce(c.last_name,'')), '') is not null and c.last_name !~ v_envelope_pattern)
+      or (c.raw is not null and jsonb_typeof(c.raw) <> 'object')
       or (coalesce(c.raw, '{}'::jsonb) ?| array['MSISDN','FirstName','MiddleName','LastName'])
   ) then
     raise exception 'C2B payer PII remains plaintext, unindexed or present in the raw provider payload';
@@ -165,12 +166,14 @@ begin
     where
       (nullif(btrim(coalesce(m.phone,'')), '') is not null and
         (m.phone !~ v_envelope_pattern or nullif(m.phone_blind_index,'') is null))
+      or (m.raw_response is not null and jsonb_typeof(m.raw_response) <> 'object')
+      or (m.raw_callback is not null and jsonb_typeof(m.raw_callback) <> 'object')
       or exists (
-        select 1 from jsonb_object_keys(coalesce(m.raw_response, '{}'::jsonb)) as keys(key)
+        select 1 from jsonb_object_keys(case when jsonb_typeof(m.raw_response) = 'object' then m.raw_response else '{}'::jsonb end) as keys(key)
         where key not in ('ResponseCode','ResponseDescription','CustomerMessage','MerchantRequestID','CheckoutRequestID','ResultCode','ResultDesc')
       )
       or exists (
-        select 1 from jsonb_object_keys(coalesce(m.raw_callback, '{}'::jsonb)) as keys(key)
+        select 1 from jsonb_object_keys(case when jsonb_typeof(m.raw_callback) = 'object' then m.raw_callback else '{}'::jsonb end) as keys(key)
         where key not in ('ResultCode','ResultDesc','Amount','MpesaReceiptNumber','TransactionDate')
       )
   ) then

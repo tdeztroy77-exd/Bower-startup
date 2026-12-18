@@ -18,7 +18,6 @@ import {
 import {
   PII_COLUMNS,
   blindIndexForSpec,
-  normalizerFor,
   type PiiColumnSpec,
 } from "@/lib/crypto/pii-columns"
 
