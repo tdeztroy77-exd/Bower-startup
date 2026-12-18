@@ -25,6 +25,7 @@ test("property workspace members approve or decline requests before access is ac
   assert.match(migration, /workspace_approved_at := now\(\)/)
   assert.match(migration, /workspace_approved_by := v_actor/)
   assert.match(migration, /workspace_approval_can_only_change_agreement_status/)
+  assert.match(migration, /workspace_approval_metadata_is_managed_by_the_database/)
   assert.match(approvalApi, /export const PUT/)
   assert.match(panel, /can_approve/)
   assert.match(panel, /Approve request/)

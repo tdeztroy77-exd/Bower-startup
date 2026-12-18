@@ -208,6 +208,10 @@ begin
       if not v_can_access_property then
         raise exception 'management_agreement_not_yet_approved_by_property_workspace' using errcode = '42501';
       end if;
+      if new.workspace_approved_at is distinct from old.workspace_approved_at
+         or new.workspace_approved_by is distinct from old.workspace_approved_by then
+        raise exception 'workspace_approval_metadata_is_managed_by_the_database' using errcode = '42501';
+      end if;
     end if;
   end if;
 
