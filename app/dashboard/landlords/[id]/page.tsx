@@ -50,6 +50,7 @@ type LandlordProfile = {
   tasks: Array<{ id: string; title: string; status: string; priority: string; due_at: string | null; property_id: string | null }>
   channels?: Array<{ id: string; name: string; kind: string; is_archived: boolean }>
   maintenance: Array<{ id: string; title: string; category: string; status: string | null; priority: string | null; property_id: string; unit_id: string | null; responsibility: string | null }>
+  portfolios?: Array<{ id: string; name: string; company_id: string | null; status: string; property_id: string }>
   relatedCounts?: { tenants: number; rentPayments: number; expenses: number; documents: number }
 }
 
@@ -120,6 +121,10 @@ export default function LandlordProfilePage() {
       {profile.ownershipRelationships?.length ? <Panel title="Ownership history & shares" description="Current legal-owner relationship records.">
         <div className="divide-y divide-border">{profile.ownershipRelationships.map((relationship) => <div key={relationship.id} className="flex items-center justify-between gap-3 p-3 text-sm"><span>{relationship.property?.name || "Property relationship"}{relationship.is_primary ? " · Primary owner" : ""}</span><strong className="tabular-nums">{relationship.ownership_percentage ?? "—"}%</strong></div>)}</div>
       </Panel> : null}
+
+      <Panel title="Portfolio memberships" description="Portfolio groupings are separate from legal ownership and management agreements.">
+        {profile.portfolios?.length ? <div className="divide-y divide-border">{profile.portfolios.map((portfolio, index) => <div key={`${portfolio.id}-${portfolio.property_id}-${index}`} className="flex items-center justify-between gap-3 p-3 text-sm"><span className="font-medium">{portfolio.name}</span><span className="text-xs text-muted-foreground">{portfolio.status}</span></div>)}</div> : <div className="p-3 text-sm text-muted-foreground">No portfolio memberships are linked yet. <Link href="/dashboard/portfolios" className="font-medium text-primary hover:underline">Manage portfolios</Link></div>}
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Management arrangements" description="Companies and service scopes attached to these properties.">
