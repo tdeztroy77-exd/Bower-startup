@@ -755,8 +755,10 @@ language plpgsql
 set search_path = pg_catalog
 as $function$
 begin
-  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
-    raise exception 'document_category_workspace_is_immutable' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if new.workspace_id is distinct from old.workspace_id then
+      raise exception 'document_category_workspace_is_immutable' using errcode = '42501';
+    end if;
   end if;
   new.updated_at := now();
   return new;
@@ -770,8 +772,10 @@ security definer
 set search_path = pg_catalog, public
 as $function$
 begin
-  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
-    raise exception 'document_template_workspace_is_immutable' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if new.workspace_id is distinct from old.workspace_id then
+      raise exception 'document_template_workspace_is_immutable' using errcode = '42501';
+    end if;
   end if;
 
   if new.category_id is not null and not exists (
@@ -799,8 +803,10 @@ language plpgsql
 set search_path = pg_catalog
 as $function$
 begin
-  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
-    raise exception 'workspace_document_settings_identity_is_immutable' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if new.workspace_id is distinct from old.workspace_id then
+      raise exception 'workspace_document_settings_identity_is_immutable' using errcode = '42501';
+    end if;
   end if;
   new.updated_at := now();
   return new;
@@ -826,17 +832,19 @@ begin
     raise exception 'document_delivery_version_binding_mismatch' using errcode = '23514';
   end if;
 
-  if tg_op = 'UPDATE' and (
-    new.workspace_id is distinct from old.workspace_id
-    or new.document_id is distinct from old.document_id
-    or new.document_version_id is distinct from old.document_version_id
-    or new.channel is distinct from old.channel
-    or new.recipient_user_id is distinct from old.recipient_user_id
-    or new.recipient_email is distinct from old.recipient_email
-    or new.recipient_phone is distinct from old.recipient_phone
-    or new.created_by is distinct from old.created_by
-  ) then
-    raise exception 'document_delivery_identity_is_immutable' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if (
+      new.workspace_id is distinct from old.workspace_id
+      or new.document_id is distinct from old.document_id
+      or new.document_version_id is distinct from old.document_version_id
+      or new.channel is distinct from old.channel
+      or new.recipient_user_id is distinct from old.recipient_user_id
+      or new.recipient_email is distinct from old.recipient_email
+      or new.recipient_phone is distinct from old.recipient_phone
+      or new.created_by is distinct from old.created_by
+    ) then
+      raise exception 'document_delivery_identity_is_immutable' using errcode = '42501';
+    end if;
   end if;
 
   if tg_op = 'UPDATE' then new.updated_at := now(); end if;
@@ -871,12 +879,14 @@ begin
     end if;
   end if;
 
-  if tg_op = 'UPDATE' and old.document_version_id is not null then
-    if new.document_version_id is distinct from old.document_version_id
-       or new.document_id is distinct from old.document_id
-       or new.workspace_id is distinct from old.workspace_id
-       or new.document_hash is distinct from old.document_hash then
-      raise exception 'esign_request_document_version_is_immutable' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    if old.document_version_id is not null then
+      if new.document_version_id is distinct from old.document_version_id
+         or new.document_id is distinct from old.document_id
+         or new.workspace_id is distinct from old.workspace_id
+         or new.document_hash is distinct from old.document_hash then
+        raise exception 'esign_request_document_version_is_immutable' using errcode = '42501';
+      end if;
     end if;
   end if;
   return new;
