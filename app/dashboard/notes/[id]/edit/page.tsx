@@ -25,6 +25,7 @@ export default async function EditNotePage({
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle()
+  const note = rawNote ? decryptRow("notes", rawNote as Record<string, unknown>) : rawNote
 
   return (
     <div className="space-y-5">
