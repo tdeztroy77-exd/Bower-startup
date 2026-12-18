@@ -190,9 +190,16 @@ begin
     )
     left join public.contacts c on c.id = x.contact_id
     where c.id is null
-       or not private.can_link_contact_to_property(x.contact_id, p_property_id)
+       or not (
+         c.user_id = v_actor
+         or c.linked_user_id = v_actor
+         or (
+           c.company_id is not null
+           and public.company_role(c.company_id, v_actor) in ('admin', 'manager')
+         )
+       )
   ) then
-    raise exception 'every_new_owner_must_be_an_accessible_contact' using errcode = '42501';
+    raise exception 'every_new_owner_must_be_an_accessible_legal_party' using errcode = '42501';
   end if;
 
   if p_evidence_document_id is not null and not exists (
