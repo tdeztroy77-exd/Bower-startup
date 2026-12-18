@@ -19,8 +19,8 @@
  *   processing it, so schema differences are reported rather than guessed.
  *
  *   Current planned fields include tenant identity/contact, owner profiles,
- *   M-Pesa payer identity, document filenames, operational notes, maintenance
- *   free text and SMS recipient/message content. When a new PII field is added
+ *   M-Pesa payer identity, document filenames, household labels/member identity,
+ *   operational notes, maintenance free text and SMS recipient/message content. When a new PII field is added
  *   to Supabase, update this plan, corresponding read/write paths and migrations.
  *   Absence from this plan does not mean a field is non-sensitive.
  *
@@ -360,6 +360,63 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     lookup: "none",
     rationale:
       "The document filename (supabase-setup/01-create-tables.sql) — for identity documents this is itself identifying ('Wanjiku_National_ID.pdf'). Encrypted; never searched, so no blind index.",
+  },
+
+  {
+    table: "tenant_households",
+    column: "household_name",
+    mode: "randomised",
+    context: "tenant_households.household_name",
+    lookup: "none",
+    rationale: "Household labels can contain family names or other identifying information.",
+  },
+  {
+    table: "tenant_households",
+    column: "notes",
+    mode: "randomised",
+    context: "tenant_households.notes",
+    lookup: "none",
+    rationale: "Household notes can contain sensitive family, tenancy or access information.",
+  },
+  {
+    table: "household_members",
+    column: "full_name",
+    mode: "randomised",
+    context: "household_members.full_name",
+    lookup: "none",
+    rationale: "Occupant-only household member identity; linked tenant identities resolve through the tenant relation.",
+  },
+  {
+    table: "household_members",
+    column: "email",
+    mode: "randomised",
+    context: "household_members.email",
+    lookup: "none",
+    rationale: "Occupant-only household member contact email.",
+  },
+  {
+    table: "household_members",
+    column: "phone",
+    mode: "randomised",
+    context: "household_members.phone",
+    lookup: "none",
+    rationale: "Occupant-only household member contact phone.",
+  },
+  {
+    table: "household_members",
+    column: "relationship",
+    mode: "randomised",
+    context: "household_members.relationship",
+    lookup: "none",
+    rationale: "Family or household relationship is sensitive personal context.",
+  },
+  {
+    table: "household_members",
+    column: "notes",
+    mode: "randomised",
+    context: "household_members.notes",
+    lookup: "none",
+    rationale: "Household member notes can contain sensitive personal information.",
   },
 
   /* ------------------------------------------------------ operational PII */

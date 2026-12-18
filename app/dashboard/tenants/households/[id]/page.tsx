@@ -10,8 +10,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { createClient } from "@/lib/supabase/client"
-import { apiFetch } from "@/lib/api/client"
 
 type Member = {
   id: string
@@ -61,44 +59,25 @@ export default function HouseholdDetailPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const supabase = createClient()
-    const [householdResult, memberResult, tenantRows, propertyResult] = await Promise.all([
-      supabase.from("tenant_households")
-        .select("id,household_name,status,property_id,company_id,primary_tenant_id,properties(name)")
-        .eq("id", params.id).maybeSingle(),
-      supabase.from("household_members")
-        .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
-        .eq("household_id", params.id).order("created_at", { ascending: false }),
-      apiFetch<any[]>("/api/tenants"),
-      supabase.from("properties").select("id,name,company_id").order("name"),
-    ])
-
-    if (householdResult.error || !householdResult.data) {
-      setError(householdResult.error?.message || "Household not found.")
+    try {
+      const response = await fetch(`/api/tenants/households/${params.id}`, { cache: "no-store" })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Failed to load household")
+      setHousehold(data.household as Household)
+      setHouseholdName(data.household.household_name)
+      setHouseholdPropertyId(data.household.property_id || "none")
+      setMembers(Array.isArray(data.members) ? data.members as Member[] : [])
+      setTenantOptions(Array.isArray(data.tenantOptions) ? data.tenantOptions as TenantOption[] : [])
+      setPropertyOptions(Array.isArray(data.propertyOptions) ? data.propertyOptions : [])
+      setCanManage(data.canManage === true)
+      setError(null)
+    } catch (err: any) {
       setHousehold(null)
       setCanManage(false)
-    } else {
-      setHousehold(householdResult.data as Household)
-      setHouseholdName(householdResult.data.household_name)
-      setHouseholdPropertyId(householdResult.data.property_id || "none")
-      const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_household", { p_household_id: params.id })
-      setCanManage(!permissionError && allowed === true)
-      setError(null)
+      setError(err.message || "Failed to load household")
+    } finally {
+      setLoading(false)
     }
-    if (memberResult.error) setError(memberResult.error.message)
-    else setMembers((memberResult.data || []) as Member[])
-    setTenantOptions((tenantRows || []).filter((tenant: { company_id: string | null; property_id: string | null }) => tenant.company_id === householdResult.data?.company_id && tenant.property_id === householdResult.data?.property_id) as TenantOption[])
-    if (!propertyResult.error) {
-      const availableProperties = propertyResult.data || []
-      const permissionResults = await Promise.all(availableProperties.map(async (property: { id: string; company_id: string | null }) => {
-        if (!property.company_id) return property.id
-        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_property", { p_property_id: property.id })
-        return !permissionError && allowed === true ? property.id : null
-      }))
-      const manageablePropertyIds = new Set(permissionResults.filter((id): id is string => Boolean(id)))
-      setPropertyOptions(availableProperties.filter((property: { id: string; company_id: string | null }) => property.company_id === householdResult.data?.company_id && (!property.company_id || manageablePropertyIds.has(property.id))))
-    }
-    setLoading(false)
   }, [params.id])
 
   useEffect(() => { if (params.id) void load() }, [params.id, load])
@@ -108,26 +87,21 @@ export default function HouseholdDetailPage() {
     if (!canManage || !household || !householdName.trim()) return
     setHouseholdSaving(true)
     setError(null)
-    const selectedProperty = propertyOptions.find(property => property.id === householdPropertyId)
-    if (selectedProperty && selectedProperty.company_id !== household.company_id) {
-      setError("A household cannot be moved between personal and company workspaces. Choose a property in the existing workspace.")
-      setHouseholdSaving(false)
-      return
-    }
-    const nextCompanyId = household.company_id
-    const supabase = createClient()
-    const { error: updateError } = await supabase.from("tenant_households").update({
-      household_name: householdName.trim(),
-      property_id: householdPropertyId === "none" ? null : householdPropertyId,
-      company_id: nextCompanyId,
-      updated_at: new Date().toISOString(),
-    }).eq("id", household.id)
-    if (updateError) setError(updateError.message)
-    else {
+    try {
+      const response = await fetch(`/api/tenants/households/${household.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ household_name: householdName.trim(), property_id: householdPropertyId === "none" ? null : householdPropertyId }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not update household")
       setEditingHousehold(false)
       await load()
+    } catch (err: any) {
+      setError(err.message || "Could not update household")
+    } finally {
+      setHouseholdSaving(false)
     }
-    setHouseholdSaving(false)
   }
 
   const addMember = async (event: React.FormEvent) => {
@@ -135,13 +109,6 @@ export default function HouseholdDetailPage() {
     if (!canManage) return
     setSaving(true)
     setError(null)
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user || !household) {
-      setError("Your session has expired or the household is unavailable.")
-      setSaving(false)
-      return
-    }
     if ((role === "primary_leaseholder" || role === "co_tenant") && existingTenantId === "none") {
       setError("A leaseholder or co-tenant must be linked to a tenant identity. Use an occupant-only record for other household members.")
       setSaving(false)
@@ -154,84 +121,48 @@ export default function HouseholdDetailPage() {
       setSaving(false)
       return
     }
-    const { error: insertError } = await supabase.from("household_members").insert({
-      user_id: user.id,
-      company_id: household.company_id,
-      household_id: household.id,
-      tenant_id: existingTenantId === "none" ? null : existingTenantId,
-      full_name: name.trim(),
-      email: email.trim() || null,
-      phone: phone.trim() || null,
-      role,
-      relationship: relationship.trim() || null,
-      occupancy_status: "pending",
-    })
-    if (insertError) {
-      setError(insertError.message)
-    } else {
-      setName("")
-      setEmail("")
-      setPhone("")
-      setExistingTenantId("none")
-      setRelationship("")
-      setRole("approved_occupant")
-      setShowForm(false)
+    try {
+      const response = await fetch(`/api/tenants/households/${params.id}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenant_id: existingTenantId === "none" ? null : existingTenantId,
+          full_name: name.trim(), email: email.trim() || null, phone: phone.trim() || null,
+          role, relationship: relationship.trim() || null,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not add household member")
+      setName(""); setEmail(""); setPhone(""); setExistingTenantId("none")
+      setRelationship(""); setRole("approved_occupant"); setShowForm(false)
       await load()
+    } catch (err: any) {
+      setError(err.message || "Could not add household member")
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   const declineMember = async (member: Member) => {
     if (!canManage || member.occupancy_status !== "pending") return
-    const supabase = createClient()
-    const { error: declineError } = await supabase.from("household_members").update({
-      occupancy_status: "declined",
-      approved_by: null,
-      approved_at: null,
-      occupancy_end: null,
-      updated_at: new Date().toISOString(),
-    }).eq("id", member.id)
-    if (declineError) setError(declineError.message)
+    const response = await fetch(`/api/tenants/households/${params.id}/members/${member.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ occupancy_status: "declined" }),
+    })
+    const data = await response.json()
+    if (!response.ok) setError(data.error || "Could not decline household member")
     else await load()
   }
 
   const updateStatus = async (member: Member, status: "approved" | "moved_out") => {
     if (!canManage) return
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      setError("Your session has expired. Sign in again.")
-      return
-    }
-    if (member.role === "primary_leaseholder") {
-      if (!member.tenant_id) {
-        setError("A primary leaseholder must be linked to a tenant identity.")
-        return
-      }
-      const { error: primaryError } = await supabase.rpc("set_household_primary_leaseholder", {
-        p_member_id: member.id,
-        p_status: status,
-      })
-      if (primaryError) {
-        setError(primaryError.message)
-        return
-      }
-      await load()
-      return
-    }
-
-    const now = new Date().toISOString()
-    const { error: updateError } = await supabase.from("household_members").update({
-      occupancy_status: status,
-      approved_by: status === "approved" ? user.id : member.approved_by,
-      approved_at: status === "approved" ? (member.approved_at || now) : member.approved_at,
-      occupancy_start: status === "approved" ? (member.occupancy_start || now.slice(0, 10)) : member.occupancy_start,
-      occupancy_end: status === "moved_out" ? now.slice(0, 10) : null,
-      updated_at: now,
-    }).eq("id", member.id)
-
-    if (updateError) {
-      setError(updateError.message)
+    const response = await fetch(`/api/tenants/households/${params.id}/members/${member.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ occupancy_status: status }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      setError(data.error || "Could not update household member")
       return
     }
     await load()

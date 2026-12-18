@@ -124,8 +124,8 @@ create table if not exists public.household_members (
   user_id uuid not null references auth.users(id) on delete cascade,
   company_id uuid references public.companies(id) on delete cascade,
   household_id uuid not null references public.tenant_households(id) on delete cascade,
-  tenant_id uuid references public.tenants(id) on delete set null,
-  full_name text not null,
+  tenant_id uuid references public.tenants(id) on delete restrict,
+  full_name text,
   email text,
   phone text,
   role text not null default 'approved_occupant'
@@ -141,7 +141,9 @@ create table if not exists public.household_members (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint household_member_dates_check
-    check (occupancy_end is null or occupancy_start is null or occupancy_end >= occupancy_start)
+    check (occupancy_end is null or occupancy_start is null or occupancy_end >= occupancy_start),
+  constraint household_member_identity_check
+    check (tenant_id is not null or nullif(btrim(coalesce(full_name, '')), '') is not null)
 );
 create index if not exists household_members_household_idx
   on public.household_members (household_id, occupancy_status);

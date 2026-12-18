@@ -9,9 +9,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { createClient } from "@/lib/supabase/client"
 
-type Household = { id: string; household_name: string; status: string; property_id: string | null; primary_tenant_id: string | null; created_at: string; properties?: { name: string } | null; household_members?: { id: string; occupancy_status: string }[] }
+type Household = { id: string; household_name: string; status: string; property_id: string | null; primary_tenant_id: string | null; created_at: string; properties?: { name: string } | null; household_members?: { id: string; occupancy_status: string }[]; member_count?: number }
 type HouseholdProperty = { id: string; name: string; company_id: string | null }
 
 export default function HouseholdsPage() {
@@ -26,39 +25,39 @@ export default function HouseholdsPage() {
   const [showCreate,setShowCreate] = useState(false)
 
   const load = async () => {
-    const supabase=createClient()
-    const [households,propertyRows]=await Promise.all([
-      supabase.from("tenant_households").select("id,household_name,status,property_id,primary_tenant_id,created_at,properties(name),household_members(id,occupancy_status)").order("created_at",{ascending:false}),
-      supabase.from("properties").select("id,name,company_id").order("name")
-    ])
-    if(households.error) setError(households.error.message)
-    else setRows((households.data||[]) as Household[])
-    if(!propertyRows.error) {
-      const availableProperties = (propertyRows.data || []) as HouseholdProperty[]
-      const permissions = await Promise.all(availableProperties.map(async property => {
-        if (!property.company_id) return property.id
-        const { data: allowed, error: permissionError } = await supabase.rpc("can_manage_tenant_property", { p_property_id: property.id })
-        return !permissionError && allowed === true ? property.id : null
-      }))
-      const manageablePropertyIds = new Set(permissions.filter((id): id is string => Boolean(id)))
-      setProperties(availableProperties.filter(property => !property.company_id || manageablePropertyIds.has(property.id)))
+    try {
+      const response = await fetch("/api/tenants/households", { cache: "no-store" })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Failed to load households")
+      setRows(Array.isArray(data.households) ? data.households : [])
+      setProperties(Array.isArray(data.properties) ? data.properties : [])
+    } catch (err: any) {
+      setError(err.message || "Failed to load households")
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
   useEffect(()=>{void load()},[])
 
   const create = async (event:React.FormEvent) => {
     event.preventDefault(); setSaving(true); setError(null)
-    const supabase=createClient()
-    const {data:{user}}=await supabase.auth.getUser()
-    if(!user){setError("Your session has expired. Sign in again.");setSaving(false);return}
-    const {error:insertError}=await supabase.from("tenant_households").insert({
-      user_id:user.id, property_id:propertyId==="none"?null:propertyId,
-      household_name:name.trim(), company_id:properties.find(p=>p.id===propertyId)?.company_id || null, status:"active"
-    })
-    if(insertError) setError(insertError.message)
-    else {setName("");setPropertyId("none");setShowCreate(false);await load()}
-    setSaving(false)
+    try {
+      const response = await fetch("/api/tenants/households", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ household_name: name.trim(), property_id: propertyId === "none" ? null : propertyId }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Could not create household")
+      setName("")
+      setPropertyId("none")
+      setShowCreate(false)
+      await load()
+    } catch (err: any) {
+      setError(err.message || "Could not create household")
+    } finally {
+      setSaving(false)
+    }
   }
 
   const filtered=rows.filter(r=>r.household_name.toLowerCase().includes(query.toLowerCase()) || r.properties?.name?.toLowerCase().includes(query.toLowerCase()))
@@ -83,7 +82,7 @@ export default function HouseholdsPage() {
           :filtered.map(row=><tr key={row.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30">
             <td className="px-3 py-3"><Link className="font-medium text-foreground hover:text-primary" href={`/dashboard/tenants/households/${row.id}`}>{row.household_name}</Link><p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{row.id.slice(0,8).toUpperCase()}</p></td>
             <td className="px-3 py-3 text-xs text-muted-foreground">{row.properties?.name||"Not assigned"}</td>
-            <td className="px-3 py-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Users className="size-3.5"/>{row.household_members?.length||0}</span></td>
+            <td className="px-3 py-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Users className="size-3.5"/>{row.member_count ?? row.household_members?.length ?? 0}</span></td>
             <td className="px-3 py-3"><span className="text-xs capitalize text-muted-foreground">{row.status}</span></td>
             <td className="px-3 py-3 text-right text-xs tabular-nums text-muted-foreground">{new Date(row.created_at).toLocaleDateString()}</td>
           </tr>)}

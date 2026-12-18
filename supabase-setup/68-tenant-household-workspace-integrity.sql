@@ -15,9 +15,6 @@ declare
   v_parent_company_id uuid;
   v_property_user_id uuid;
   v_property_company_id uuid;
-  v_parent_name text;
-  v_parent_email text;
-  v_parent_phone text;
 begin
   if private.current_bower_user_id() is null then
     raise exception 'Authentication is required';
@@ -154,8 +151,8 @@ begin
     end if;
 
     if new.tenant_id is not null then
-      select user_id, company_id, full_name, email, phone
-        into v_parent_user_id, v_parent_company_id, v_parent_name, v_parent_email, v_parent_phone
+      select user_id, company_id
+        into v_parent_user_id, v_parent_company_id
       from public.tenants
       where id = new.tenant_id;
 
@@ -174,9 +171,9 @@ begin
         raise exception 'You are not a member of the linked tenant workspace';
       end if;
 
-      new.full_name := v_parent_name;
-      new.email := v_parent_email;
-      new.phone := v_parent_phone;
+      -- Linked members resolve identity through the tenant relation. Do not
+      -- copy ciphertext across column contexts; occupant-only members store
+      -- their own encrypted fields on household_members.
     end if;
 
     return new;

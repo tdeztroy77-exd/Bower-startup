@@ -86,6 +86,12 @@ stateDiagram-v2
   converted --> [*]
 ```
 
+## Household identity protection
+
+Households use the canonical `tenant_households` and `household_members` tables. Household labels and occupant-only member identity/contact fields are encrypted with table-and-column-specific AES-GCM contexts. A member linked to a tenant stores only the tenant foreign key; the API resolves and decrypts that tenant relation for display. The database trigger validates workspace ownership but never copies ciphertext between columns with different authenticated-data contexts. This avoids an authentication-tag mismatch and prevents stale duplicate tenant identity data.
+
+All household reads and mutations go through authenticated server APIs. Browser components do not query household or tenant PII tables directly. A partial unique index permits at most one pending or approved primary leaseholder per household, while a separate unique index prevents one tenant being primary in multiple active households.
+
 ## 2. Domain model
 ### Identity and workspace
 - auth.users is the authentication identity; Bower user/workspace records are authorization and product context.

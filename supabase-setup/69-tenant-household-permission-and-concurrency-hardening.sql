@@ -442,12 +442,28 @@ begin
   ) then
     raise exception 'Duplicate primary leaseholder memberships exist. Resolve household_members duplicates before applying migration 69.';
   end if;
+
+  if exists (
+    select household_id
+    from public.household_members
+    where role = 'primary_leaseholder'
+      and occupancy_status in ('pending','approved')
+    group by household_id
+    having count(*) > 1
+  ) then
+    raise exception 'A household has multiple pending or approved primary leaseholders. Resolve household_members duplicates before applying migration 69.';
+  end if;
 end $$;
 
 create unique index if not exists household_members_one_primary_tenant_active_idx
   on public.household_members (tenant_id)
   where tenant_id is not null
     and role = 'primary_leaseholder'
+    and occupancy_status in ('pending','approved');
+
+create unique index if not exists household_members_one_primary_per_household_idx
+  on public.household_members (household_id)
+  where role = 'primary_leaseholder'
     and occupancy_status in ('pending','approved');
 
 -- Migration 64 already installs the unique household_id index. This

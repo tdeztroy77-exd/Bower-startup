@@ -42,6 +42,11 @@ Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modif
 | /api/paybill/stream | GET (SSE) | C2B payer PII decrypts before authenticated stream emission; stream timers clean up on cancellation and response is no-store. |
 | /api/tenants/[id]/invite | POST, DELETE | Tenant email decrypts and must match requested invite email before linking auth identity. |
 | /api/tenants/[id]/portal-link | POST, DELETE | Tenant lookup selects only ID; raw one-time token returned once, only hash stored. |
+| /api/tenants/households | GET, POST | Household names decrypt on read and encrypt on create; property scope is checked server-side. |
+| /api/tenants/households/[id] | GET, PATCH | Household/member reads decrypt with context-specific keys; workspace and property permissions are checked before updates. |
+| /api/tenants/households/[id]/members | POST | Linked tenant identities remain normalized by foreign key; occupant-only identity/contact fields encrypt before insert. |
+| /api/tenants/households/[id]/members/[memberId] | PATCH | Membership status transitions are permission checked; primary leaseholder transitions use the database command and unique index. |
+| /api/tenants/[id]/household | GET | Tenant household relationships are read through the server API and household labels decrypt before response. |
 | /api/portal/[token]/maintenance | POST | One-time portal token resolution decrypts tenant identity server-side; rate-limited; maintenance title/description/notes encrypted before insert. |
 | /api/portal/[token]/pay | POST | Portal token binds tenant and invoice; amount comes from invoice; phone decrypts server-side; M-Pesa phone encrypted before transaction insert. |
 | /api/backup/schedule, /api/profile/avatar | GET, POST | Profile metadata updates pass through the PII encryption row helper; avatar bytes are sanitized and owner-folder scoped. |

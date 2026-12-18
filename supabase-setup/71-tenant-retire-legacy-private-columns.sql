@@ -196,6 +196,28 @@ begin
     raise exception 'Tenant internal notes still contain plaintext personal data';
   end if;
 
+
+  if exists (
+    select 1 from public.tenant_households h
+    where
+      (nullif(btrim(coalesce(h.household_name,'')), '') is not null and h.household_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(h.notes,'')), '') is not null and h.notes !~ v_envelope_pattern)
+  ) then
+    raise exception 'Household name or notes still contain plaintext personal data';
+  end if;
+
+  if exists (
+    select 1 from public.household_members m
+    where
+      (nullif(btrim(coalesce(m.full_name,'')), '') is not null and m.full_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.email,'')), '') is not null and m.email !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.phone,'')), '') is not null and m.phone !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.relationship,'')), '') is not null and m.relationship !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.notes,'')), '') is not null and m.notes !~ v_envelope_pattern)
+  ) then
+    raise exception 'Household member personal data remains plaintext';
+  end if;
+
   if exists (
     select 1 from public.notes n
     where
