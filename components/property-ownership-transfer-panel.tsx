@@ -138,7 +138,7 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
             <form onSubmit={submitTransfer} className="mt-4 space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs text-muted-foreground">Effective date
-                  <input type="date" required value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
+                  <input type="date" required max={new Date().toISOString().slice(0, 10)} value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
                 </label>
                 <label className="space-y-1.5 text-xs text-muted-foreground">Reason
                   <input required maxLength={160} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Sale, inheritance, transfer…" className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground" />
