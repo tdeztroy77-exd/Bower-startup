@@ -18,7 +18,7 @@ test("management agreements serialize overlap checks per property", () => {
   assert.match(migration, /management_agreement_scope_overlaps_existing_agreement/)
   assert.match(migration, /v_is_service_role boolean/)
   assert.match(migration, /v_actor is null and not v_is_service_role/)
-  assert.match(migration, /if not v_is_service_role then[\\s\\S]*?management_agreement_requires_company_admin_or_manager/)
+  assert.match(migration, /if not v_is_service_role then[\s\S]*?management_agreement_requires_company_admin_or_manager/)
 })
 
 test("management agreements preserve property, company and creator identity", () => {
@@ -26,10 +26,10 @@ test("management agreements preserve property, company and creator identity", ()
   assert.match(migration, /new\.company_id is distinct from old\.company_id/)
   assert.match(migration, /new\.created_by is distinct from old\.created_by/)
   assert.match(migration, /agreement_unit_must_be_an_active_unit_of_property/)
-  assert.match(migration, /lead_member_must_be_active_member_of_agency/)
+  assert.match(migration, /lead_member_must_be_active_workspace_member_of_agency/)
   assert.match(migration, /assigned_member_must_be_active_workspace_member_of_agency/)
-  assert.match(migration, /join public\\.workspace_memberships wm/)
-  assert.match(migration, /wm\\.status = 'active'/)
+  assert.match(migration, /join public\.workspace_memberships wm/)
+  assert.match(migration, /wm\.status = 'active'/)
 })
 
 test("management agreement UI and APIs support multiple scoped arrangements", () => {
