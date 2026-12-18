@@ -65,6 +65,7 @@ assert.match(unitPermissionsMigration, /private\.can_manage_property_unit\(prope
 assert.match(unitPermissionsMigration, /private\.can_manage_property_workspace\(property_id\)/)
 assert.match(unitPermissionsMigration, /new\.id is distinct from old\.id/)
 assert.match(unitPermissionsMigration, /property_unit_identity_is_immutable/)
+assert.match(unitPermissionsMigration, /before update on public\.property_units/)
 assert.match(unitPermissionsMigration, /property_units_insert_access/)
 assert.match(unitPermissionsMigration, /property_units_update_access/)
 assert.match(unitPermissionsMigration, /property_units_delete_access/)
