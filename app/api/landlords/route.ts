@@ -36,7 +36,7 @@ export const GET = withAuth(async (_request, { supabase }) => {
     supabase
       .from("managed_landlords")
       .select("id, name, contact_email, contact_phone, contact:contacts(name, email, phone), properties:managed_landlord_properties(ownership_percentage, property:properties(name))")
-      .order("created_at", { ascending: true }),
+      .order("onboarded_at", { ascending: true }),
   ])
 
   const relationshipsMissing = isMissingTableError(relationshipsResult.error)
