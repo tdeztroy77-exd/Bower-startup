@@ -37,6 +37,196 @@ as $function$
   );
 $function$;
 
+-- Remove the legacy creator bypass for company-owned records. A company
+-- workspace member, legal owner, assigned accepted agent or active scoped
+-- management company must now establish access through an explicit relation.
+create or replace function private.can_access_property(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = target_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
+        or (
+          p.landlord_id is not null
+          and exists (
+            select 1 from public.managed_landlords ml
+            where ml.id = p.landlord_id
+              and ml.user_id = private.current_bower_user_id()
+          )
+        )
+        or exists (
+          select 1
+          from public.managed_landlord_properties mlp
+          join public.managed_landlords ml on ml.id = mlp.landlord_id
+          where mlp.property_id = p.id
+            and ml.user_id = private.current_bower_user_id()
+        )
+        or (
+          p.managing_agent_id is not null
+          and exists (
+            select 1
+            from public.team_members tm
+            where tm.id = p.managing_agent_id
+              and tm.user_id = private.current_bower_user_id()
+              and tm.status = 'active'
+              and tm.accepted_at is not null
+              and public.is_company_member(tm.company_id, private.current_bower_user_id())
+          )
+        )
+        or exists (
+          select 1
+          from public.property_management_arrangements a
+          where a.property_id = p.id
+            and a.status = 'active'
+            and public.is_company_member(a.company_id, private.current_bower_user_id())
+        )
+      )
+  );
+$function$;
+
+create or replace function private.can_access_property_unit(p_property_id uuid, p_unit_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = p_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
+        or private.can_view_legal_owner_property(p.id)
+        or exists (
+          select 1
+          from public.property_management_arrangements a
+          where a.property_id = p.id
+            and a.status = 'active'
+            and public.is_company_member(a.company_id, private.current_bower_user_id())
+            and (a.unit_id is null or a.unit_id = p_unit_id)
+        )
+      )
+  );
+$function$;
+
+create or replace function private.can_access_property_service(
+  p_property_id uuid,
+  p_unit_id uuid,
+  p_services text[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = p_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and not exists (
+            select 1 from public.property_management_arrangements a
+            where a.property_id = p.id and a.status = 'active'
+          )
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
+        or exists (
+          select 1
+          from public.property_management_arrangements a
+          where a.property_id = p.id
+            and a.status = 'active'
+            and public.is_company_member(a.company_id, private.current_bower_user_id())
+            and (a.unit_id is null or (p_unit_id is not null and a.unit_id = p_unit_id))
+            and (
+              cardinality(a.service_scope) = 0
+              or a.service_scope && coalesce(p_services, '{}'::text[])
+            )
+        )
+      )
+  );
+$function$;
+
+create or replace function private.can_manage_property_service(
+  p_property_id uuid,
+  p_unit_id uuid,
+  p_services text[]
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = p_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and not exists (
+            select 1 from public.property_management_arrangements a
+            where a.property_id = p.id and a.status = 'active'
+          )
+          and (
+            public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'agent'
+              and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+            )
+            or (
+              public.company_role(p.company_id, private.current_bower_user_id()) = 'accountant'
+              and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+            )
+          )
+        )
+        or exists (
+          select 1
+          from public.property_management_arrangements a
+          where a.property_id = p.id
+            and a.status = 'active'
+            and (
+              public.company_role(a.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'agent'
+                and coalesce(p_services, '{}'::text[]) && array['leasing','tenant_relations','maintenance','inspections']::text[]
+              )
+              or (
+                public.company_role(a.company_id, private.current_bower_user_id()) = 'accountant'
+                and coalesce(p_services, '{}'::text[]) && array['rent_collection','accounting']::text[]
+              )
+            )
+            and (a.unit_id is null or (p_unit_id is not null and a.unit_id = p_unit_id))
+            and (
+              cardinality(a.service_scope) = 0
+              or a.service_scope && coalesce(p_services, '{}'::text[])
+            )
+        )
+      )
+  );
+$function$;
+
 create or replace function private.can_manage_property_workspace(target_property_id uuid)
 returns boolean
 language sql
@@ -111,6 +301,15 @@ as $function$
       )
   );
 $function$;
+
+revoke all on function private.can_access_property(uuid) from public, anon;
+revoke all on function private.can_access_property_unit(uuid,uuid) from public, anon;
+revoke all on function private.can_access_property_service(uuid,uuid,text[]) from public, anon;
+revoke all on function private.can_manage_property_service(uuid,uuid,text[]) from public, anon;
+grant execute on function private.can_access_property(uuid) to authenticated, service_role;
+grant execute on function private.can_access_property_unit(uuid,uuid) to authenticated, service_role;
+grant execute on function private.can_access_property_service(uuid,uuid,text[]) to authenticated, service_role;
+grant execute on function private.can_manage_property_service(uuid,uuid,text[]) to authenticated, service_role;
 
 revoke all on function private.can_manage_property(uuid) from public, anon;
 revoke all on function private.can_manage_property_workspace(uuid) from public, anon;
