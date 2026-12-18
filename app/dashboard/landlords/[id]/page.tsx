@@ -142,6 +142,7 @@ export default function LandlordProfilePage() {
           {properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => ({ ...agreement, propertyName: property.name, unitCode: property.property_units?.find((unit) => unit.id === agreement.unit_id)?.unit_code }))).length === 0
             ? <p className="p-4 text-sm text-muted-foreground">No management arrangements linked to these properties.</p>
             : <div className="divide-y divide-border">{properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => {
+              const unitCode = property.property_units?.find((unit) => unit.id === agreement.unit_id)?.unit_code
               const feeTerms = [
                 agreement.fee_percentage != null ? `${agreement.fee_percentage}%` : null,
                 agreement.fixed_fee_amount != null ? `${agreement.currency} ${agreement.fixed_fee_amount.toLocaleString()}` : null,
