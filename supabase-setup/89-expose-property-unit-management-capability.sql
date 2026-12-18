@@ -16,7 +16,7 @@ as $function$
     select 1 from public.properties p
     where p.id = target_property_id
       and (
-        p.user_id = private.current_bower_user_id()
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
         or (
           p.company_id is not null
           and not exists (
