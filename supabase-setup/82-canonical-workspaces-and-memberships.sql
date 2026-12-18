@@ -121,6 +121,36 @@ as $function$
     );
 $function$;
 
+create or replace function private.can_manage_workspace_properties(
+  p_workspace_id uuid,
+  p_user_id uuid default private.current_bower_user_id()
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+  select
+    p_user_id is not null
+    and (
+      coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or p_user_id = private.current_bower_user_id()
+    )
+    and exists (
+      select 1
+      from public.workspace_memberships wm
+      where wm.workspace_id = p_workspace_id
+        and wm.user_id = p_user_id
+        and wm.status = 'active'
+        and wm.accepted_at is not null
+        and wm.role in ('owner', 'admin', 'manager')
+    );
+$function$;
+
+revoke all on function private.can_manage_workspace_properties(uuid, uuid) from public, anon;
+grant execute on function private.can_manage_workspace_properties(uuid, uuid) to authenticated, service_role;
+
 revoke all on function private.is_workspace_member(uuid, uuid) from public, anon;
 revoke all on function private.can_manage_workspace(uuid, uuid) from public, anon;
 grant execute on function private.is_workspace_member(uuid, uuid) to authenticated, service_role;
@@ -714,6 +744,45 @@ alter table public.properties
 
 create index if not exists properties_workspace_id_idx
   on public.properties(workspace_id);
+
+-- Properties are now authorized through their canonical workspace. The
+-- legacy user_id/company_id columns remain for compatibility and audit, but
+-- they no longer decide workspace-level read/write access.
+drop policy if exists "Users can view their own properties" on public.properties;
+drop policy if exists properties_select_own_authenticated on public.properties;
+drop policy if exists properties_select_company on public.properties;
+drop policy if exists properties_workspace_select on public.properties;
+drop policy if exists properties_select_relationship_access on public.properties;
+drop policy if exists properties_insert_workspace on public.properties;
+drop policy if exists properties_update_workspace on public.properties;
+drop policy if exists properties_delete_workspace on public.properties;
+drop policy if exists properties_select_workspace_member on public.properties;
+drop policy if exists properties_insert_workspace_member on public.properties;
+drop policy if exists properties_update_workspace_manager on public.properties;
+drop policy if exists properties_delete_workspace_manager on public.properties;
+
+create policy properties_select_workspace_member
+  on public.properties for select to authenticated
+  using (
+    private.is_workspace_member(workspace_id)
+    or public.can_access_property(id)
+  );
+
+create policy properties_insert_workspace_member
+  on public.properties for insert to authenticated
+  with check (
+    user_id = private.current_bower_user_id()
+    and private.is_workspace_member(workspace_id)
+  );
+
+create policy properties_update_workspace_manager
+  on public.properties for update to authenticated
+  using (private.can_manage_workspace_properties(workspace_id))
+  with check (private.can_manage_workspace_properties(workspace_id));
+
+create policy properties_delete_workspace_manager
+  on public.properties for delete to authenticated
+  using (private.can_manage_workspace_properties(workspace_id));
 
 create or replace function private.assign_property_workspace()
 returns trigger
