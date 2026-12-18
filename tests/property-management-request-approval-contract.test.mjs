@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const migration = await readFile(join(here, "../supabase-setup/88-two-sided-property-management-requests.sql"), "utf8")
 const requestApi = await readFile(join(here, "../app/api/company/management-requests/route.ts"), "utf8")
 const approvalApi = await readFile(join(here, "../app/api/properties/[id]/management-arrangements/[arrangementId]/route.ts"), "utf8")
+const propertyManagementApi = await readFile(join(here, "../app/api/properties/[id]/management-arrangements/route.ts"), "utf8")
 const cancelApi = await readFile(join(here, "../app/api/company/management-requests/[id]/route.ts"), "utf8")
 const panel = await readFile(join(here, "../components/property-management-panel.tsx"), "utf8")
 
@@ -22,6 +23,10 @@ test("external management companies can request access without receiving propert
 
 test("property workspace members approve or decline requests before access is activated", () => {
   assert.match(migration, /property_management_arrangements_update_workspace_approval/)
+  assert.match(migration, /p\.company_id is null and p\.user_id = private\.current_bower_user_id\(\)/)
+  assert.match(migration, /v_property\.company_id is null and v_property\.user_id = v_actor/)
+  assert.doesNotMatch(migration, /^\s*p\.user_id = private\.current_bower_user_id\(\)/m)
+  assert.match(propertyManagementApi, /!property\.company_id && property\.user_id === userId/)
   assert.match(migration, /workspace_approved_at := now\(\)/)
   assert.match(migration, /workspace_approved_by := v_actor/)
   assert.match(migration, /workspace_approval_can_only_change_agreement_status/)
