@@ -58,3 +58,9 @@ test("workspace tables are protected by RLS and least-privilege grants", () => {
   assert.match(migration, /create policy workspace_memberships_select_scoped/)
   assert.match(migration, /create policy workspace_memberships_insert_admin/)
 })
+
+test("legacy policy replacement is safe to re-run", () => {
+  assert.match(migration, /drop policy if exists companies_modify_owner_authenticated on public\\.companies;[\\s\\S]*?create policy companies_modify_owner_authenticated/)
+  assert.match(migration, /drop policy if exists team_members_insert_owner_authenticated on public\\.team_members;[\\s\\S]*?create policy team_members_insert_owner_authenticated/)
+  assert.match(migration, /drop policy if exists properties_select_own_authenticated on public\\.properties;[\\s\\S]*?create policy properties_select_own_authenticated/)
+})

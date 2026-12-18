@@ -572,12 +572,14 @@ grant execute on function public.is_company_admin(uuid, uuid) to authenticated, 
 -- boundary. Owner/member behavior remains available through explicit policies.
 drop policy if exists companies_modify_own on public.companies;
 drop policy if exists companies_modify_owner on public.companies;
+drop policy if exists companies_modify_owner_authenticated on public.companies;
 create policy companies_modify_owner_authenticated
   on public.companies for all to authenticated
   using (owner_id = private.current_bower_user_id())
   with check (owner_id = private.current_bower_user_id());
 
 drop policy if exists team_members_insert_owner on public.team_members;
+drop policy if exists team_members_insert_owner_authenticated on public.team_members;
 create policy team_members_insert_owner_authenticated
   on public.team_members for insert to authenticated
   with check (
@@ -589,6 +591,7 @@ create policy team_members_insert_owner_authenticated
   );
 
 drop policy if exists "Users can view their own properties" on public.properties;
+drop policy if exists properties_select_own_authenticated on public.properties;
 create policy properties_select_own_authenticated
   on public.properties for select to authenticated
   using (user_id = private.current_bower_user_id());
