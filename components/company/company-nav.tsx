@@ -11,6 +11,7 @@ const SECTIONS = [
   { name: "Allocation", href: "/dashboard/company/allocation", exact: false },
   { name: "Chat", href: "/dashboard/company/chat", exact: false },
   { name: "Calendar", href: "/dashboard/company/calendar", exact: false },
+  { name: "Management requests", href: "/dashboard/company/management-requests", exact: false },
 ]
 
 type CompanyContextOption = { id: string; name: string; role: string }
