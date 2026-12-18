@@ -522,7 +522,7 @@ begin
     raise exception 'document_template_workspace_mismatch' using errcode = '23514';
   end if;
 
-  if new.managed_landlord_id is not null and not exists (
+  if not v_is_service_role and new.managed_landlord_id is not null and not exists (
     select 1 from public.managed_landlords ml
     where ml.id = new.managed_landlord_id
       and (
