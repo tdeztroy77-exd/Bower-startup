@@ -61,7 +61,7 @@ test("API routes decrypt every selected protected PII projection", async () => {
 })
 
 test("all writes to PII-bearing tables pass through encryptRow", async () => {
-  const routes = await filesUnder(root)
+  const routes = (await Promise.all(roots.map(filesUnder))).flat()
   const failures = []
   for (const path of routes) {
     const source = await readFile(path, "utf8")
@@ -71,7 +71,7 @@ test("all writes to PII-bearing tables pass through encryptRow", async () => {
         "i",
       )
       if (write.test(source) && !new RegExp("encryptRow\\(\"" + rule.table + "\"").test(source)) {
-        failures.push(relative(root, path) + " writes " + rule.table + " without encryptRow")
+        failures.push(relative(repoRoot, path) + " writes " + rule.table + " without encryptRow")
       }
     }
   }
