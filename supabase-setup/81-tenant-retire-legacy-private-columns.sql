@@ -1,11 +1,10 @@
 -- 81-tenant-retire-legacy-private-columns.sql
--- Apply ONLY after scripts/backfill-tenant-private-details.ts --apply has
--- completed successfully and its counts have been reviewed.
--- The script copies/encrypts profile data and encrypts contact values before
--- these legacy plaintext columns are removed.
+-- Destructive cleanup, only after migrations 63-80, successful dry-run and apply
+-- of both PII backfills, and a complete code/SQL consumer audit. This migration
+-- repeats migration 71's preflight before dropping any legacy source columns.
 
 -- Fail closed if the encryption/backfill prerequisites were skipped. This
--- preflight intentionally runs before any legacy column is removed.
+-- preflight is repeated here immediately before destructive retirement.
 do $migration81$
 declare
   v_envelope_pattern constant text :=
