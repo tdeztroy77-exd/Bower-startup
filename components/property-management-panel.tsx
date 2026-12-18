@@ -352,7 +352,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
             </div>
           ) : <p className="py-5 text-sm text-muted-foreground">No units recorded.</p>}
 
-          {canCreateUnits ? <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
+          {(canCreateUnits || (editingUnitId && units.some((unit) => unit.id === editingUnitId && unit.can_manage))) ? <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingUnitId ? "Edit unit" : "Add a unit"}</summary>
             <form onSubmit={submitUnit} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label><span className={labelClass}>Unit code *</span><input required maxLength={80} className={inputClass} value={unitForm.unit_code} onChange={(e) => setUnitForm({ ...unitForm, unit_code: e.target.value })} placeholder="A-01" /></label>
