@@ -222,6 +222,8 @@ test("legal owners receive metadata access without inheriting tenant or finance 
   assert.match(migration, /property_party_roles_select_legal_owner/)
   assert.match(migration, /property_units_select_legal_owner/)
   assert.match(migration, /property_management_arrangements_select_legal_owner/)
+  assert.match(migration, /property_portfolio_properties_select_scoped/)
+  assert.match(migration, /public\.can_access_property\(property_id\) or private\.can_view_legal_owner_property\(property_id\)/)
   assert.doesNotMatch(migration, /create policy .* on public\.(tenants|rent_payments|expenses|documents)/)
   assert.match(migration, /does not grant generic property-service access/)
 })
