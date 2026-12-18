@@ -63,23 +63,41 @@ begin
   if new.lead_member_id is not null and not exists (
     select 1
     from public.team_members m
+    join public.workspaces w
+      on w.workspace_type = 'company'
+     and w.company_id = m.company_id
+    join public.workspace_memberships wm
+      on wm.workspace_id = w.id
+     and wm.user_id = m.user_id
+     and wm.status = 'active'
+     and wm.accepted_at is not null
     where m.id = new.lead_member_id
       and m.company_id = new.company_id
+      and m.user_id is not null
       and m.status = 'active'
       and m.accepted_at is not null
   ) then
-    raise exception 'lead_member_must_be_active_member_of_agency' using errcode = '23503';
+    raise exception 'lead_member_must_be_active_workspace_member_of_agency' using errcode = '23503';
   end if;
 
   if new.assigned_member_id is not null and not exists (
     select 1
     from public.team_members m
+    join public.workspaces w
+      on w.workspace_type = 'company'
+     and w.company_id = m.company_id
+    join public.workspace_memberships wm
+      on wm.workspace_id = w.id
+     and wm.user_id = m.user_id
+     and wm.status = 'active'
+     and wm.accepted_at is not null
     where m.id = new.assigned_member_id
       and m.company_id = new.company_id
+      and m.user_id is not null
       and m.status = 'active'
       and m.accepted_at is not null
   ) then
-    raise exception 'assigned_member_must_be_active_member_of_agency' using errcode = '23503';
+    raise exception 'assigned_member_must_be_active_workspace_member_of_agency' using errcode = '23503';
   end if;
 
   -- The trigger's overlap check is a read-then-write operation. Serialize

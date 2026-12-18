@@ -24,7 +24,9 @@ test("management agreements preserve property, company and creator identity", ()
   assert.match(migration, /new\.created_by is distinct from old\.created_by/)
   assert.match(migration, /agreement_unit_must_be_an_active_unit_of_property/)
   assert.match(migration, /lead_member_must_be_active_member_of_agency/)
-  assert.match(migration, /assigned_member_must_be_active_member_of_agency/)
+  assert.match(migration, /assigned_member_must_be_active_workspace_member_of_agency/)
+  assert.match(migration, /join public\\.workspace_memberships wm/)
+  assert.match(migration, /wm\\.status = 'active'/)
 })
 
 test("management agreement UI and APIs support multiple scoped arrangements", () => {
