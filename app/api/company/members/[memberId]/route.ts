@@ -114,6 +114,13 @@ export const PATCH = withAuth(async (request, { supabase, userId }, params) => {
 
     const target = toCompanyMember(existing, company)
 
+    if (target.role === "admin" && !member.is_owner) {
+      return errorResponse("Only the company owner can modify an administrator", 403)
+    }
+    if (parsed.data.role === "admin" && !member.is_owner) {
+      return errorResponse("Only the company owner can grant administrator access", 403)
+    }
+
     if (!canManageMember({ user_id: userId, role: member.role, is_owner: member.is_owner }, target)) {
       return errorResponse("You cannot change this member", 403)
     }
@@ -198,6 +205,10 @@ export const DELETE = withAuth(async (_request, { supabase, userId }, params) =>
     if (!existing) return errorResponse("Member not found", 404)
 
     const target = toCompanyMember(existing, company)
+
+    if (target.role === "admin" && !member.is_owner) {
+      return errorResponse("Only the company owner can remove an administrator", 403)
+    }
 
     if (!canRemoveMember({ user_id: userId, role: member.role, is_owner: member.is_owner }, target)) {
       return errorResponse("You cannot remove this member", 403)

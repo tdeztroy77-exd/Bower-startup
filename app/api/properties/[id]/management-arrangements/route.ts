@@ -96,14 +96,45 @@ function buildArrangement(fields: Record<string, any>, createdBy?: string) {
   }
 }
 
-export const GET = withAuth(async (_req, { supabase }, params) => {
+export const GET = withAuth(async (_req, { supabase, userId }, params) => {
+  const { data: property, error: propertyError } = await supabase
+    .from("properties")
+    .select("user_id, company_id")
+    .eq("id", params.id)
+    .maybeSingle()
+  if (propertyError) return dbError("app/api/properties/[id]/management-arrangements/route.ts:property", propertyError, 500)
+  if (!property) return successResponse([])
+
+  let canManageWorkspace = property.user_id === userId
+  if (property.company_id) {
+    const { data: role, error: roleError } = await supabase.rpc("company_role", {
+      p_company_id: property.company_id,
+      p_user: userId,
+    })
+    if (roleError) return dbError("app/api/properties/[id]/management-arrangements/route.ts:role", roleError, 500)
+    canManageWorkspace ||= role === "admin" || role === "manager"
+  }
+  const { data: legalOwnerCanManage, error: ownerError } = await supabase.rpc(
+    "can_manage_property_ownership",
+    { target_property_id: params.id },
+  )
+  if (ownerError && ownerError.code !== "42883") {
+    return dbError("app/api/properties/[id]/management-arrangements/route.ts:owner", ownerError, 500)
+  }
+  canManageWorkspace ||= legalOwnerCanManage === true
+
   const { data, error } = await supabase
     .from("property_management_arrangements")
-    .select("id, property_id, unit_id, company_id, agreement_reference, service_scope, fee_model, fee_percentage, fixed_fee_amount, per_unit_fee_amount, currency, billing_frequency, effective_from, effective_to, status, lead_member_id, assigned_member_id, agreement_document_id, notes, created_at, updated_at, company:companies(id,name), unit:property_units(id,unit_code,name)")
+    .select("id, property_id, unit_id, company_id, created_by, agreement_reference, service_scope, fee_model, fee_percentage, fixed_fee_amount, per_unit_fee_amount, currency, billing_frequency, effective_from, effective_to, status, lead_member_id, assigned_member_id, agreement_document_id, notes, workspace_approved_at, workspace_approved_by, created_at, updated_at, company:companies(id,name), unit:property_units(id,unit_code,name)")
     .eq("property_id", params.id)
     .order("effective_from", { ascending: false })
   if (error) return dbError("app/api/properties/[id]/management-arrangements/route.ts", error, 500)
-  return successResponse(data ?? [])
+
+  return successResponse((data ?? []).map((agreement: any) => ({
+    ...agreement,
+    can_approve: canManageWorkspace && agreement.status === "pending" && agreement.created_by !== userId,
+    can_revoke: canManageWorkspace && agreement.status === "active",
+  })))
 })
 
 export const POST = withAuth(async (req, { supabase, userId }, params) => {

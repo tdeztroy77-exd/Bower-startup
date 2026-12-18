@@ -86,6 +86,10 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     const email = normalizeEmail(parsed.data.email)
     const role = parsed.data.role as CompanyInvitation["role"]
 
+    if (role === "admin" && !member.is_owner) {
+      return errorResponse("Only the company owner can invite an administrator", 403)
+    }
+
     // Clear invitations whose time is up so the partial unique index on
     // (company_id, lower(email)) does not block a fresh invite for the
     // same address.

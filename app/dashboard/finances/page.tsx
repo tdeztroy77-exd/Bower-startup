@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
 import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 import { RecurringExpensesPanel } from "@/components/recurring-expenses-panel"
@@ -60,26 +59,14 @@ export default function FinancesPage() {
   useEffect(() => {
     const fetchFinancialData = async () => {
       try {
-        const supabase = createClient()
         const currentMonth = new Date()
-        const firstDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth(), 1)).toISOString().slice(0, 10)
-        const lastDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0)).toISOString().slice(0, 10)
-
         const month = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}`
-        const [payments, expensesRes] = await Promise.all([
-          apiFetch<any[]>(`/api/payments?month=${month}&limit=100`),
-          supabase
-            .from("expenses")
-            .select("*, properties(name)")
-            .gte("expense_date", firstDayOfMonth)
-            .lte("expense_date", lastDayOfMonth)
-            .order("expense_date", { ascending: false }),
+        const [paymentsRows, expenseRows] = await Promise.all([
+          apiFetch<any[]>(`/api/payments?month=${month}&include_paid_month=true&order_by=due_date`),
+          apiFetch<any[]>(`/api/expenses?month=${month}`),
         ])
-
-        if (expensesRes.error) throw expensesRes.error
-
-        setRentPayments(payments || [])
-        setExpenses(expensesRes.data || [])
+        setRentPayments(paymentsRows || [])
+        setExpenses(expenseRows || [])
       } catch (err: any) {
         console.error("[bower] fetch finances error", err)
         setError(err.message || "Failed to load financial data")

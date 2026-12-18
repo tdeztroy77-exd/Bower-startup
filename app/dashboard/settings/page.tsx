@@ -22,6 +22,8 @@ import {
   updateNotifications,
 } from "@/lib/actions/settings"
 
+export const runtime = "nodejs"
+
 export const dynamic = "force-dynamic"
 
 const tabTriggerClass =

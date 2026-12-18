@@ -53,6 +53,11 @@ type Arrangement = {
   lead_member_id: string | null
   assigned_member_id: string | null
   notes: string | null
+  created_by?: string
+  workspace_approved_at?: string | null
+  workspace_approved_by?: string | null
+  can_approve?: boolean
+  can_revoke?: boolean
 }
 
 const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
@@ -203,6 +208,26 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
       setError(saveError instanceof Error ? saveError.message : "Could not create management agreement")
     } finally {
       setSavingAgreement(false)
+    }
+  }
+
+  const decideWorkspaceRequest = async (agreement: Arrangement, status: "active" | "terminated") => {
+    setError(null)
+    setNotice(null)
+    try {
+      const response = await fetch(
+        `/api/properties/${propertyId}/management-arrangements/${agreement.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        },
+      )
+      await readJson(response)
+      setNotice(status === "active" ? "Management request approved. The company now has scoped access." : "Management request declined.")
+      await load()
+    } catch (decisionError) {
+      setError(decisionError instanceof Error ? decisionError.message : "Could not update the management request")
     }
   }
 
@@ -365,9 +390,20 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
                 <p><strong className="text-foreground">Fee:</strong> {feeDescription(agreement)}</p>
                 <p><strong className="text-foreground">Term:</strong> {agreement.effective_from}{agreement.effective_to ? ` to ${agreement.effective_to}` : " · open-ended"}</p>
               </div>
+              {agreement.can_approve && agreement.status === "pending" ? (
+                <div className="mt-3 flex justify-end gap-3">
+                  <button type="button" onClick={() => void decideWorkspaceRequest(agreement, "terminated")} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Decline request</button>
+                  <button type="button" onClick={() => void decideWorkspaceRequest(agreement, "active")} className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Approve request</button>
+                </div>
+              ) : null}
+              {agreement.can_revoke && agreement.status === "active" ? (
+                <div className="mt-3 flex justify-end">
+                  <button type="button" onClick={() => void decideWorkspaceRequest(agreement, "terminated")} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Revoke access</button>
+                </div>
+              ) : null}
               {agreement.status === "active" || agreement.status === "pending" || agreement.status === "paused" ? <div className="mt-3 flex justify-end gap-4">
                 {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => editAgreement(agreement)} className="text-xs font-medium text-primary underline-offset-2 hover:underline">Edit agreement</button> : null}
-                {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
+                {!agreement.can_revoke && eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
               </div> : null}
             </article>
           )) : <p className="py-5 text-sm text-muted-foreground">No signed management agreement recorded.</p>}
