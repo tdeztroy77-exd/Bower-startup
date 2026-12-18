@@ -211,3 +211,15 @@ test("ownership transfers preserve immutable history without moving operational 
   assert.match(transferPanel, /Math\.round\(shareTotal \* 100\) !== 10000/)
   assert.match(propertyPage, /PropertyOwnershipTransferPanel/)
 })
+
+
+test("legal owners receive metadata access without inheriting tenant or finance permissions", () => {
+  const migration = read("../supabase-setup/84-legal-owner-read-access.sql")
+  assert.match(migration, /private\.can_view_legal_owner_property/)
+  assert.match(migration, /properties_select_legal_owner/)
+  assert.match(migration, /property_party_roles_select_legal_owner/)
+  assert.match(migration, /property_units_select_legal_owner/)
+  assert.match(migration, /property_management_arrangements_select_legal_owner/)
+  assert.doesNotMatch(migration, /create policy .* on public\.(tenants|rent_payments|expenses|documents)/)
+  assert.match(migration, /does not grant generic property-service access/)
+})
