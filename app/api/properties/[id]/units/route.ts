@@ -48,7 +48,7 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
   if (error) return dbError("app/api/properties/[id]/units/route.ts", error, 500)
 
   const [createPermission, unitPermissions] = await Promise.all([
-    supabase.rpc("can_manage_property", { target_property_id: params.id }),
+    supabase.rpc("can_create_property_units", { target_property_id: params.id }),
     supabase.rpc("get_property_unit_permissions", { target_property_id: params.id }),
   ])
   if (createPermission.error) return dbError("app/api/properties/[id]/units/route.ts:create-permission", createPermission.error, 500)
