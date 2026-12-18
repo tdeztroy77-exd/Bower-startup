@@ -424,6 +424,36 @@ begin
     end if;
   end if;
 
+  if v_is_service_role then
+    if tg_op = 'INSERT'
+       and new.role = 'admin'
+       and new.user_id is distinct from v_owner_user_id
+       and (new.status <> 'active' or new.invited_by is distinct from v_owner_user_id) then
+      raise exception 'Only workspace owner can grant admin role';
+    end if;
+
+    if tg_op = 'UPDATE' then
+      if old.role = 'admin' and old.user_id is distinct from v_owner_user_id then
+        if not (
+          old.status in ('invited', 'removed', 'suspended')
+          and new.status = 'active'
+          and new.role = 'admin'
+          and new.invited_by = v_owner_user_id
+        ) then
+          raise exception 'Only workspace owner can modify an administrator membership';
+        end if;
+      elsif new.role = 'admin' and new.user_id is distinct from v_owner_user_id then
+        if not (
+          old.status in ('invited', 'removed', 'suspended')
+          and new.status = 'active'
+          and new.invited_by = v_owner_user_id
+        ) then
+          raise exception 'Only workspace owner can grant admin role';
+        end if;
+      end if;
+    end if;
+  end if;
+
   return new;
 end;
 $function$;
@@ -534,6 +564,299 @@ drop trigger if exists guard_workspace_membership_role_before_write on public.wo
 create trigger guard_workspace_membership_role_before_write
   before insert or update or delete on public.workspace_memberships
   for each row execute function private.guard_workspace_membership_role();
+
+create or replace function private.sync_team_member_workspace_membership()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_company_id uuid;
+  v_workspace_id uuid;
+  v_owner_user_id uuid;
+  v_user_id uuid;
+  v_email text;
+  v_membership_role text;
+  v_membership_status text;
+  v_membership_id uuid;
+  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
+begin
+  if tg_op = 'DELETE' then
+    v_company_id := old.company_id;
+    v_user_id := old.user_id;
+    v_email := nullif(lower(btrim(old.email)), '');
+  else
+    v_company_id := new.company_id;
+    v_user_id := new.user_id;
+    v_email := nullif(lower(btrim(new.email)), '');
+  end if;
+
+  select w.id, w.owner_user_id
+    into v_workspace_id, v_owner_user_id
+    from public.workspaces w
+   where w.workspace_type = 'company'
+     and w.company_id = v_company_id;
+
+  if v_workspace_id is null then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    raise exception 'Company workspace must exist before team membership can be synchronised';
+  end if;
+
+  if tg_op = 'DELETE' then
+    -- Company deletion uses trusted cascades; workspace membership rows are
+    -- removed with the workspace itself. Ordinary removals are soft.
+    if not v_is_service_role then
+      update public.workspace_memberships wm
+         set status = 'removed',
+             updated_at = now()
+       where wm.workspace_id = v_workspace_id
+         and (
+           (v_user_id is not null and wm.user_id = v_user_id)
+           or (
+             v_user_id is null
+             and v_email is not null
+             and wm.user_id is null
+             and lower(wm.invitation_email) = v_email
+           )
+         );
+    end if;
+    return old;
+  end if;
+
+  v_membership_role := case
+    when v_user_id = v_owner_user_id or lower(coalesce(new.role, '')) = 'owner' then 'admin'
+    else new.role
+  end;
+
+  v_membership_status := case
+    when lower(coalesce(new.status, '')) = 'suspended' then 'suspended'
+    when lower(coalesce(new.status, '')) = 'removed' then 'removed'
+    when lower(coalesce(new.status, '')) in ('active', 'accepted')
+      and v_user_id is not null
+      and new.accepted_at is not null then 'active'
+    else 'invited'
+  end;
+
+  select wm.id into v_membership_id
+    from public.workspace_memberships wm
+   where wm.workspace_id = v_workspace_id
+     and (
+       (v_user_id is not null and wm.user_id = v_user_id)
+       or (
+         v_email is not null
+         and lower(wm.invitation_email) = v_email
+         and (wm.user_id is null or wm.user_id = v_user_id)
+       )
+     )
+   order by case when v_user_id is not null and wm.user_id = v_user_id then 0 else 1 end
+   limit 1;
+
+  if v_membership_id is null then
+    insert into public.workspace_memberships (
+      workspace_id, user_id, role, status, permissions,
+      invitation_email, invited_by, accepted_at
+    )
+    values (
+      v_workspace_id,
+      v_user_id,
+      v_membership_role,
+      v_membership_status,
+      '{}'::jsonb,
+      v_email,
+      new.invited_by,
+      case when v_membership_status = 'active' then new.accepted_at else null end
+    );
+  else
+    update public.workspace_memberships wm
+       set user_id = v_user_id,
+           role = v_membership_role,
+           status = v_membership_status,
+           invitation_email = v_email,
+           invited_by = new.invited_by,
+           accepted_at = case
+             when v_membership_status = 'active' then coalesce(new.accepted_at, now())
+             else coalesce(new.accepted_at, wm.accepted_at)
+           end,
+           updated_at = now()
+     where wm.id = v_membership_id;
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.sync_team_member_workspace_membership() from public, anon, authenticated;
+drop trigger if exists sync_team_member_workspace_membership_after_write on public.team_members;
+create trigger sync_team_member_workspace_membership_after_write
+  after insert or update or delete on public.team_members
+  for each row execute function private.sync_team_member_workspace_membership();
+
+create or replace function public.list_active_workspace_members(target_workspace_id uuid)
+returns table(user_id uuid, role text)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+  select wm.user_id, wm.role
+  from public.workspace_memberships wm
+  join public.workspaces w on w.id = wm.workspace_id
+  where wm.workspace_id = target_workspace_id
+    and w.workspace_type = 'company'
+    and wm.user_id is not null
+    and wm.status = 'active'
+    and wm.accepted_at is not null
+    and private.is_workspace_member(target_workspace_id);
+$function$;
+
+revoke all on function public.list_active_workspace_members(uuid) from public, anon;
+grant execute on function public.list_active_workspace_members(uuid) to authenticated, service_role;
+
+create or replace function public.accept_company_invitation(
+  p_token_hash text,
+  p_user_id uuid,
+  p_name text default null,
+  p_department text default null,
+  p_job_title text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  v_invitation public.company_invitations;
+  v_company public.companies;
+  v_member_id uuid;
+  v_member_name text;
+  v_user_email text;
+begin
+  if p_user_id is null then
+    raise exception 'invitation_user_required';
+  end if;
+
+  select lower(u.email) into v_user_email
+    from auth.users u
+   where u.id = p_user_id;
+
+  if v_user_email is null then
+    raise exception 'invitation_user_email_missing';
+  end if;
+
+  select * into v_invitation
+    from public.company_invitations
+   where token_hash = p_token_hash
+   for update;
+
+  if not found then
+    raise exception 'invitation_not_found';
+  end if;
+
+  if v_invitation.status <> 'pending' then
+    raise exception 'invitation_not_pending';
+  end if;
+
+  if v_invitation.expires_at <= now() then
+    update public.company_invitations
+       set status = 'expired'
+     where id = v_invitation.id;
+    raise exception 'invitation_expired';
+  end if;
+
+  if lower(v_invitation.email) is distinct from v_user_email then
+    raise exception 'invitation_email_mismatch' using errcode = '42501';
+  end if;
+
+  select * into v_company
+    from public.companies
+   where id = v_invitation.company_id;
+
+  if not found then
+    raise exception 'invitation_company_missing';
+  end if;
+
+  if v_invitation.role = 'admin'
+     and v_invitation.invited_by is distinct from v_company.owner_id then
+    raise exception 'only_company_owner_can_invite_admin' using errcode = '42501';
+  end if;
+
+  v_member_name := coalesce(
+    nullif(btrim(p_name), ''),
+    nullif(btrim(v_invitation.name), ''),
+    split_part(v_invitation.email, '@', 1)
+  );
+
+  insert into public.team_members (
+    company_id, user_id, name, email, role, department, job_title,
+    status, accepted_at, invited_by
+  )
+  values (
+    v_invitation.company_id,
+    p_user_id,
+    v_member_name,
+    v_invitation.email,
+    v_invitation.role,
+    coalesce(nullif(btrim(p_department), ''), v_invitation.department),
+    coalesce(nullif(btrim(p_job_title), ''), v_invitation.job_title),
+    'active',
+    now(),
+    v_invitation.invited_by
+  )
+  on conflict (company_id, email) do update
+    set user_id = excluded.user_id,
+        name = excluded.name,
+        role = excluded.role,
+        department = excluded.department,
+        job_title = excluded.job_title,
+        status = 'active',
+        accepted_at = now(),
+        invited_by = excluded.invited_by
+  returning id into v_member_id;
+
+  update public.company_invitations
+     set status = 'accepted',
+         accepted_at = now(),
+         accepted_by = p_user_id
+   where id = v_invitation.id;
+
+  if v_invitation.invited_by is not null then
+    insert into public.notifications (
+      company_id, user_id, type, title, message, severity, link, is_read, metadata
+    )
+    values (
+      v_invitation.company_id,
+      v_invitation.invited_by,
+      'invite_accepted',
+      v_member_name || ' joined ' || v_company.name,
+      v_member_name || ' accepted your invitation and is now part of the team.',
+      'success',
+      '/dashboard/company',
+      false,
+      jsonb_build_object(
+        'company_id', v_invitation.company_id,
+        'member_name', v_member_name,
+        'member_email', v_invitation.email,
+        'role', v_invitation.role
+      )
+    );
+  end if;
+
+  return jsonb_build_object(
+    'company_id', v_invitation.company_id,
+    'company_name', v_company.name,
+    'company_slug', v_company.slug,
+    'member_id', v_member_id,
+    'role', v_invitation.role,
+    'member_name', v_member_name
+  );
+end;
+$function$;
+
+revoke all on function public.accept_company_invitation(text, uuid, text, text, text) from public, anon, authenticated;
+grant execute on function public.accept_company_invitation(text, uuid, text, text, text) to service_role;
 
 -- New Auth users receive their personal workspace automatically. This is a
 -- separate trigger from profile creation and does not depend on trigger order.
