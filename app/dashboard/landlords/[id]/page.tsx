@@ -92,6 +92,7 @@ export default function LandlordProfilePage() {
   const properties = profile.properties ?? []
   const tasks = profile.tasks ?? []
   const maintenance = profile.maintenance ?? []
+  const propertyById = new Map(properties.map((property) => [property.id, property]))
 
   return (
     <div className="space-y-5">
@@ -163,10 +164,17 @@ export default function LandlordProfilePage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Tasks" description="Work items attached to this landlord or their properties.">
-          {tasks.length ? <div className="divide-y divide-border">{tasks.map((task) => <div key={task.id} className="flex items-center gap-3 p-3"><ClipboardList className="size-4 text-muted-foreground" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{task.title}</p><p className="text-xs text-muted-foreground">{task.status} · {task.priority}{task.due_at ? ` · Due ${new Date(task.due_at).toLocaleDateString()}` : ""}</p></div></div>)}</div> : <p className="p-4 text-sm text-muted-foreground">No tasks linked.</p>}
+          {tasks.length ? <div className="divide-y divide-border">{tasks.map((task) => {
+            const property = task.property_id ? propertyById.get(task.property_id) : null
+            return <div key={task.id} className="flex items-center gap-3 p-3"><ClipboardList className="size-4 text-muted-foreground" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{task.title}</p><p className="text-xs text-muted-foreground">{task.status} · {task.priority}{task.due_at ? ` · Due ${new Date(task.due_at).toLocaleDateString()}` : ""}</p>{property ? <Link href={`/dashboard/properties/${property.id}`} className="mt-1 inline-block text-xs text-primary hover:underline">{property.name}</Link> : null}</div></div>
+          })}</div> : <p className="p-4 text-sm text-muted-foreground">No tasks linked.</p>}
         </Panel>
-        <Panel title="Maintenance" description="Maintenance activity across the owner's properties.">
-          {maintenance.length ? <div className="divide-y divide-border">{maintenance.map((item) => <div key={item.id} className="flex items-center gap-3 p-3"><Wrench className="size-4 text-muted-foreground" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.category} · {item.status || "Unspecified"} · {item.responsibility || "Unassigned"}</p></div></div>)}</div> : <p className="p-4 text-sm text-muted-foreground">No maintenance records linked.</p>}
+        <Panel title="Maintenance" description="Maintenance activity across the owner's properties and units.">
+          {maintenance.length ? <div className="divide-y divide-border">{maintenance.map((item) => {
+            const property = propertyById.get(item.property_id)
+            const unit = property?.property_units?.find((candidate) => candidate.id === item.unit_id)
+            return <div key={item.id} className="flex items-center gap-3 p-3"><Wrench className="size-4 text-muted-foreground" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.category} · {item.status || "Unspecified"} · {item.responsibility || "Unassigned"}{unit ? ` · Unit ${unit.unit_code}` : ""}</p>{property ? <Link href={`/dashboard/properties/${property.id}`} className="mt-1 inline-block text-xs text-primary hover:underline">{property.name}</Link> : null}</div></div>
+          })}</div> : <p className="p-4 text-sm text-muted-foreground">No maintenance records linked.</p>}
         </Panel>
       </div>
     </div>
