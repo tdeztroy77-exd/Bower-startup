@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { MaintenanceForm } from "@/components/maintenance-form"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 
 export default function EditMaintenancePage() {
   const params = useParams<{ id: string }>()
@@ -21,13 +21,7 @@ export default function EditMaintenancePage() {
     if (!params?.id) return
     const fetchRequest = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("maintenance_requests")
-          .select("*")
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
+        const data = await apiFetch<any>(`/api/maintenance/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setMaintenanceRequest(data)
       } catch (error) {
