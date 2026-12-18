@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -22,6 +23,7 @@ import {
 } from "@/lib/actions/settings"
 
 export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
 
 const tabTriggerClass =
   "group flex min-h-[58px] w-[190px] shrink-0 items-center justify-start gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground data-[state=active]:bg-primary/[0.07] data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full"
@@ -37,7 +39,7 @@ export default async function SettingsPage() {
     redirect("/auth/login")
   }
 
-  const { data: profile } = await supabase
+  const { data: rawProfile } = await supabase
     .from("user_profiles")
     .select("*")
     .eq("user_id", user.id)
