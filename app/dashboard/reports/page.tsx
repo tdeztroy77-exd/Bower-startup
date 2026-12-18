@@ -12,6 +12,9 @@ import { buildPortfolioAnalytics } from "@/lib/analytics/portfolio"
 import { OwnerStatementButton } from "@/components/owner-statement-button"
 import { ReportCharts } from "./charts"
 
+type PortfolioOption = { id: string; name: string; company_id: string | null; status: string }
+type PortfolioPropertyLink = { property_id: string }
+
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
@@ -36,8 +39,8 @@ export default async function ReportsPage({
     .select("id, name, company_id, status")
     .eq("status", "active")
     .order("name", { ascending: true })
-  const portfolioOptions = portfolioOptionsResult.error ? [] : portfolioOptionsResult.data ?? []
-  const selectedPortfolio = portfolioOptions.find((portfolio) => portfolio.id === requestedPortfolioId) ?? null
+  const portfolioOptions: PortfolioOption[] = portfolioOptionsResult.error ? [] : (portfolioOptionsResult.data ?? []) as PortfolioOption[]
+  const selectedPortfolio = portfolioOptions.find((portfolio: PortfolioOption) => portfolio.id === requestedPortfolioId) ?? null
 
   if (requestedPortfolioId && !selectedPortfolio) {
     return <div className="py-16 text-center text-sm text-muted-foreground">That portfolio is not available in your current workspace.</div>
@@ -49,7 +52,7 @@ export default async function ReportsPage({
   if (portfolioLinksResult?.error) {
     return <div className="py-16 text-center text-sm text-muted-foreground">Could not load the selected portfolio's property links.</div>
   }
-  const portfolioPropertyIds = (portfolioLinksResult?.data ?? []).map((link) => link.property_id)
+  const portfolioPropertyIds = ((portfolioLinksResult?.data ?? []) as PortfolioPropertyLink[]).map((link: PortfolioPropertyLink) => link.property_id)
   const scopedPropertyIds = portfolioPropertyIds.length ? portfolioPropertyIds : ["00000000-0000-0000-0000-000000000000"]
 
   const now = new Date()
@@ -155,7 +158,7 @@ export default async function ReportsPage({
               <input type="hidden" name="months" value={months} />
               <select name="portfolio_id" defaultValue={selectedPortfolio?.id ?? ""} aria-label="Filter reports by portfolio" className="h-9 max-w-[170px] rounded-lg border border-border bg-card px-2 text-xs">
                 <option value="">All my properties</option>
-                {portfolioOptions.map((portfolio) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
+                {portfolioOptions.map((portfolio: PortfolioOption) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
               </select>
               <button type="submit" className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium hover:text-primary">Apply</button>
             </form>
