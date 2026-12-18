@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface NoteFormProps {
@@ -40,18 +41,13 @@ export function NoteForm({ note, isEditing = false }: NoteFormProps) {
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [propertiesResult, tenantsResult] = await Promise.all([
+      const [propertiesResult, tenantRows] = await Promise.all([
         supabase.from("properties").select("id, name, address").order("name"),
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
-          .eq("status", "active")
-          .order("full_name"),
+        apiFetch<any[]>("/api/tenants?status=active"),
       ])
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
       else setProperties(propertiesResult.data || [])
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
+      setTenants(tenantRows || [])
     }
     fetchData()
   }, [])

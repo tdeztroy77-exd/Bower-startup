@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { LifeBuoy } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const metadata: Metadata = {
   title: { absolute: "Bower" },
@@ -69,7 +70,7 @@ export default async function DashboardLayout({
     }
   }
 
-  const profile = profileResult.data
+  const profile = profileResult.data ? decryptRow("user_profiles", profileResult.data as Record<string, any>) : null
   const company = companyResult.data
 
   const userName = profile?.full_name || undefined

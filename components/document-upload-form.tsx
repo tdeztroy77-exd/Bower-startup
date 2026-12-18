@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, Upload, File, AlertCircle, CheckCircle2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 import { tenantName } from "@/lib/utils"
 
@@ -46,13 +47,9 @@ export function DocumentUploadForm() {
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [propertiesResult, tenantsResult] = await Promise.all([
+      const [propertiesResult, tenantRows] = await Promise.all([
         supabase.from("properties").select("id, name, address").order("name"),
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id, unit_id")
-          .eq("status", "active")
-          .order("full_name"),
+        apiFetch<any[]>("/api/tenants?status=active"),
       ])
 
       if (propertiesResult.error) {
@@ -61,11 +58,7 @@ export function DocumentUploadForm() {
         setProperties(propertiesResult.data || [])
       }
 
-      if (tenantsResult.error) {
-        console.error("[bower] fetch tenants error", tenantsResult.error)
-      } else {
-        setTenants(tenantsResult.data || [])
-      }
+      setTenants(tenantRows || [])
     }
 
     fetchData()

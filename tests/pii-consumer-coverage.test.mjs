@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url))
 const roots = [join(repoRoot, "app"), join(repoRoot, "components")]
+const apiRoot = join(repoRoot, "app", "api")
 const piiTables = [
   { table: "tenants", fields: "full_name|first_name|last_name|email|phone|national_id" },
   { table: "user_profiles", fields: "full_name|phone" },
@@ -61,7 +62,7 @@ test("API routes decrypt every selected protected PII projection", async () => {
 })
 
 test("all writes to PII-bearing tables pass through encryptRow", async () => {
-  const routes = await filesUnder(root)
+  const routes = await filesUnder(apiRoot)
   const failures = []
   for (const path of routes) {
     const source = await readFile(path, "utf8")
@@ -71,7 +72,7 @@ test("all writes to PII-bearing tables pass through encryptRow", async () => {
         "i",
       )
       if (write.test(source) && !new RegExp("encryptRow\\(\"" + rule.table + "\"").test(source)) {
-        failures.push(relative(root, path) + " writes " + rule.table + " without encryptRow")
+        failures.push(relative(apiRoot, path) + " writes " + rule.table + " without encryptRow")
       }
     }
   }

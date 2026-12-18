@@ -14,6 +14,7 @@ import { DeleteButton } from "@/components/delete-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 function propertyTone(status?: string | null) {
@@ -51,7 +52,7 @@ export default function PropertyPage() {
         const supabase = createClient()
         const [propRes, tenantsRes, relationshipsRes] = await Promise.all([
           supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
-          supabase.from("tenants").select("*, property_units(unit_code, name)").eq("property_id", params.id).eq("status", "active"),
+          apiFetch<any[]>(`/api/tenants?property_id=${encodeURIComponent(params.id)}&status=active`),
           supabase.from("property_party_roles").select("id, role, ownership_percentage, management_scope, is_primary, contact:contacts(name, email, phone)").eq("property_id", params.id).order("created_at", { ascending: true }),
         ])
         if (!propRes.data) {
@@ -59,7 +60,7 @@ export default function PropertyPage() {
         } else {
           setProperty(propRes.data)
         }
-        setTenants(tenantsRes.data || [])
+        setTenants(tenantsRes || [])
         setRelationships(relationshipsRes.data || [])
         setRelationshipsError(relationshipsRes.error?.message ?? null)
       } catch (error) {

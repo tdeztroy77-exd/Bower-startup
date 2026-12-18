@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface PaymentFormProps {
@@ -43,17 +44,12 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [tenantsResult, propertiesResult] = await Promise.all([
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id, unit_id, property_units(unit_code, name)")
-          .eq("status", "active")
-          .order("full_name"),
+      const [tenantRows, propertiesResult] = await Promise.all([
+        apiFetch<any[]>("/api/tenants?status=active"),
         supabase.from("properties").select("id, name, address").order("name"),
       ])
 
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
+      setTenants(tenantRows || [])
 
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
       else setProperties(propertiesResult.data || [])

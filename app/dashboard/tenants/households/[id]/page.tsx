@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 
 type Member = {
   id: string
@@ -61,14 +62,14 @@ export default function HouseholdDetailPage() {
 
   const load = useCallback(async () => {
     const supabase = createClient()
-    const [householdResult, memberResult, tenantResult, propertyResult] = await Promise.all([
+    const [householdResult, memberResult, tenantRows, propertyResult] = await Promise.all([
       supabase.from("tenant_households")
         .select("id,household_name,status,property_id,company_id,primary_tenant_id,properties(name)")
         .eq("id", params.id).maybeSingle(),
       supabase.from("household_members")
         .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
         .eq("household_id", params.id).order("created_at", { ascending: false }),
-      supabase.from("tenants").select("id,full_name,email,phone,company_id,property_id").order("full_name"),
+      apiFetch<any[]>("/api/tenants"),
       supabase.from("properties").select("id,name,company_id").order("name"),
     ])
 
@@ -86,7 +87,7 @@ export default function HouseholdDetailPage() {
     }
     if (memberResult.error) setError(memberResult.error.message)
     else setMembers((memberResult.data || []) as Member[])
-    if (!tenantResult.error) setTenantOptions((tenantResult.data || []).filter((tenant: { company_id: string | null; property_id: string | null }) => tenant.company_id === householdResult.data?.company_id && tenant.property_id === householdResult.data?.property_id) as TenantOption[])
+    setTenantOptions((tenantRows || []).filter((tenant: { company_id: string | null; property_id: string | null }) => tenant.company_id === householdResult.data?.company_id && tenant.property_id === householdResult.data?.property_id) as TenantOption[])
     if (!propertyResult.error) {
       const availableProperties = propertyResult.data || []
       const permissionResults = await Promise.all(availableProperties.map(async (property: { id: string; company_id: string | null }) => {
