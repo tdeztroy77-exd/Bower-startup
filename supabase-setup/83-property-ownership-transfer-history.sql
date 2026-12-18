@@ -121,6 +121,9 @@ begin
   if p_effective_date is null then
     raise exception 'ownership_transfer_effective_date_required' using errcode = '22023';
   end if;
+  if p_effective_date > current_date then
+    raise exception 'future_ownership_transfers_are_not_yet_supported' using errcode = '22023';
+  end if;
   if nullif(btrim(p_reason), '') is null or char_length(btrim(p_reason)) > 160 then
     raise exception 'ownership_transfer_reason_required' using errcode = '22023';
   end if;
