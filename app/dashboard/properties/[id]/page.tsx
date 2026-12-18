@@ -15,6 +15,7 @@ import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { PropertyOwnershipTransferPanel } from "@/components/property-ownership-transfer-panel"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 function propertyTone(status?: string | null) {
@@ -50,9 +51,9 @@ export default function PropertyPage() {
     const fetchData = async () => {
       try {
         const supabase = createClient()
-        const [propRes, tenantsRes, relationshipsRes] = await Promise.all([
+        const [propRes, tenantRows, relationshipsRes] = await Promise.all([
           supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
-          supabase.from("tenants").select("*, property_units(unit_code, name)").eq("property_id", params.id).eq("status", "active"),
+          apiFetch<any[]>(`/api/tenants?property_id=${encodeURIComponent(params.id)}&status=active`).catch(() => []),
           supabase.from("property_party_roles").select("id, role, ownership_percentage, management_scope, is_primary, contact:contacts(name, email, phone)").eq("property_id", params.id).order("created_at", { ascending: true }),
         ])
         if (!propRes.data) {
@@ -60,7 +61,7 @@ export default function PropertyPage() {
         } else {
           setProperty(propRes.data)
         }
-        setTenants(tenantsRes.data || [])
+        setTenants(tenantRows || [])
         setRelationships(relationshipsRes.data || [])
         setRelationshipsError(relationshipsRes.error?.message ?? null)
       } catch (error) {
