@@ -171,17 +171,17 @@ export default function PortfoliosPage() {
                           {property ? <Link href={`/dashboard/properties/${property.id}`} className="truncate text-sm font-medium hover:text-primary">{property.name}</Link> : <span className="text-sm text-muted-foreground">Property unavailable</span>}
                           <p className="truncate text-xs text-muted-foreground">{property ? [property.address, property.city, property.county].filter(Boolean).join(", ") : ""}</p>
                         </div>
-                        {portfolio.status === "active" ? <button type="button" onClick={() => removeProperty(portfolio.id, item.property_id)} aria-label="Remove property from portfolio" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="size-4" /></button>
+                        {portfolio.status === "active" ? <button type="button" onClick={() => removeProperty(portfolio.id, item.property_id)} aria-label="Remove property from portfolio" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="size-4" /></button> : null}
                       </div>
                     })}
                   </div> : <p className="text-sm text-muted-foreground">No properties have been added to this portfolio.</p>}
-                  <div className="flex gap-2">
+                  {portfolio.status === "active" ? <div className="flex gap-2">
                     <select value={propertySelections[portfolio.id] ?? ""} onChange={(event) => setPropertySelections((previous) => ({ ...previous, [portfolio.id]: event.target.value }))} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm">
                       <option value="">Add an accessible property…</option>
                       {choices.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
                     </select>
                     <Button type="button" variant="outline" disabled={!propertySelections[portfolio.id]} onClick={() => addProperty(portfolio.id)}>Add property</Button>
-                  </div>
+                  </div> : <p className="text-xs text-muted-foreground">Archived portfolios are read-only. Restore to change their property links.</p>}
                 </div>
               </Panel>
             )
