@@ -249,6 +249,12 @@ declare
   v_actor uuid := private.current_bower_user_id();
   v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
 begin
+  if tg_op = 'UPDATE' and not v_is_service_role
+     and (new.workspace_id is distinct from old.workspace_id
+       or new.user_id is distinct from old.user_id) then
+    raise exception 'Workspace membership identity is immutable';
+  end if;
+
   select w.owner_user_id, w.workspace_type
     into v_owner_user_id, v_workspace_type
     from public.workspaces w
@@ -268,19 +274,25 @@ begin
     end if;
   end if;
 
-  if not v_is_service_role
-     and new.role = 'admin'
-     and new.user_id is distinct from v_owner_user_id
-     and v_actor is distinct from v_owner_user_id then
-    raise exception 'Only workspace owner can grant admin role';
-  end if;
+  if not v_is_service_role then
+    if tg_op = 'INSERT' and new.role = 'admin'
+       and new.user_id is distinct from v_owner_user_id
+       and v_actor is distinct from v_owner_user_id then
+      raise exception 'Only workspace owner can grant admin role';
+    end if;
 
-  if tg_op = 'UPDATE'
-     and not v_is_service_role
-     and old.role = 'admin'
-     and new.role is distinct from 'admin'
-     and v_actor is distinct from v_owner_user_id then
-    raise exception 'Only workspace owner can change an administrator role';
+    if tg_op = 'UPDATE' then
+      if old.role = 'admin' and v_actor is distinct from v_owner_user_id then
+        raise exception 'Only workspace owner can modify an administrator membership';
+      end if;
+
+      if new.role = 'admin'
+         and old.role is distinct from 'admin'
+         and new.user_id is distinct from v_owner_user_id
+         and v_actor is distinct from v_owner_user_id then
+        raise exception 'Only workspace owner can grant admin role';
+      end if;
+    end if;
   end if;
 
   return new;
