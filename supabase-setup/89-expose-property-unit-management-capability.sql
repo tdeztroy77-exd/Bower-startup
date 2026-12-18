@@ -35,6 +35,27 @@ as $function$
   );
 $function$;
 
+create or replace function private.can_manage_property_workspace(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = target_property_id
+      and (
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+        )
+      )
+  );
+$function$;
+
 create or replace function private.can_manage_property_unit(
   target_property_id uuid,
   target_unit_id uuid
@@ -69,8 +90,10 @@ as $function$
 $function$;
 
 revoke all on function private.can_manage_property(uuid) from public, anon;
+revoke all on function private.can_manage_property_workspace(uuid) from public, anon;
 revoke all on function private.can_manage_property_unit(uuid,uuid) from public, anon;
 grant execute on function private.can_manage_property(uuid) to authenticated, service_role;
+grant execute on function private.can_manage_property_workspace(uuid) to authenticated, service_role;
 grant execute on function private.can_manage_property_unit(uuid,uuid) to authenticated, service_role;
 
 create or replace function public.can_manage_property(target_property_id uuid)
@@ -102,10 +125,24 @@ grant execute on function public.can_manage_property(uuid) to authenticated, ser
 grant execute on function public.get_property_unit_permissions(uuid) to authenticated, service_role;
 
 drop policy if exists property_units_manage_access on public.property_units;
-create policy property_units_manage_access
-  on public.property_units for all to authenticated
+drop policy if exists property_units_insert_access on public.property_units;
+drop policy if exists property_units_update_access on public.property_units;
+drop policy if exists property_units_delete_access on public.property_units;
+
+create policy property_units_insert_access
+  on public.property_units for insert to authenticated
+  with check (private.can_manage_property(property_id));
+
+create policy property_units_update_access
+  on public.property_units for update to authenticated
   using (private.can_manage_property_unit(property_id, id))
   with check (private.can_manage_property_unit(property_id, id));
+
+-- External managers may retire or edit their scoped units, but physical
+-- deletion remains a property-workspace owner/admin operation.
+create policy property_units_delete_access
+  on public.property_units for delete to authenticated
+  using (private.can_manage_property_workspace(property_id));
 
 create or replace function public.guard_property_unit_identity()
 returns trigger
