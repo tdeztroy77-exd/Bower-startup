@@ -31,6 +31,21 @@ create policy property_management_arrangements_insert_access
     )
   );
 
+drop policy if exists property_management_arrangements_update_requester_withdraw
+  on public.property_management_arrangements;
+create policy property_management_arrangements_update_requester_withdraw
+  on public.property_management_arrangements for update to authenticated
+  using (
+    status = 'pending'
+    and created_by = private.current_bower_user_id()
+    and public.company_role(company_id, private.current_bower_user_id()) in ('admin', 'manager')
+  )
+  with check (
+    status = 'terminated'
+    and created_by = private.current_bower_user_id()
+    and public.company_role(company_id, private.current_bower_user_id()) in ('admin', 'manager')
+  );
+
 drop policy if exists property_management_arrangements_update_workspace_approval
   on public.property_management_arrangements;
 create policy property_management_arrangements_update_workspace_approval
@@ -83,7 +98,7 @@ declare
   v_is_property_manager boolean := false;
   v_can_access_property boolean := false;
   v_conflict uuid;
-  v_unchanged_fields jsonb;
+  v_unchanged_fields boolean;
 begin
   if v_actor is null and not v_is_service_role then
     raise exception 'authentication_required' using errcode = '28000';
