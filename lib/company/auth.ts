@@ -6,6 +6,7 @@
  * it is never the authority that grants company access.
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { cookies } from "next/headers"
 import type { Company, CompanyMember, CompanyRole } from "./types"
 import { isCompanyAdmin } from "./permissions"
 
@@ -228,8 +229,8 @@ export async function requireCompanyOwner(
 
 /**
  * The caller must belong to the company, as owner or as an active workspace
- * member. With no companyId, resolve the caller's own company first, then
- * their earliest active company-workspace membership.
+ * member. An explicit companyId wins; otherwise the validated active-company
+ * cookie selects among multiple company workspaces before default fallback.
  */
 export async function requireCompanyMember(
   supabase: SupabaseClient,
@@ -253,6 +254,23 @@ export async function requireCompanyMember(
       throw new CompanyAuthError("You are not an active member of this company workspace", 403)
     }
     return { company, member: membership }
+  }
+
+  const cookieStore = await cookies()
+  const selectedCompanyId = cookieStore.get("bower-active-company-id")?.value
+  if (selectedCompanyId) {
+    const selectedCompany = await loadCompanyById(supabase, selectedCompanyId)
+    if (selectedCompany?.owner_id === userId) {
+      const membership = await loadMembership(supabase, userId, selectedCompany.id)
+      const member = membership
+        ? { ...membership, role: "admin" as CompanyRole, is_owner: true }
+        : toOwnerMember(selectedCompany, { user_id: userId })
+      return { company: selectedCompany, member }
+    }
+    if (selectedCompany) {
+      const membership = await loadMembership(supabase, userId, selectedCompany.id)
+      if (membership) return { company: selectedCompany, member: membership }
+    }
   }
 
   const owned = await loadCompanyByOwner(supabase, userId)
