@@ -108,11 +108,12 @@ export default function LandlordProfilePage() {
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Maintenance records</p><p className="mt-1 text-2xl font-semibold tabular-nums">{maintenance.length}</p></div>
       </div>
 
+      <p className="text-xs text-muted-foreground">Operational and financial counts include only records exposed by your existing property-service permissions. Legal ownership alone does not grant access to tenant or accounting details.</p>
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Tenant records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.tenants ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Rent payment records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.rentPayments ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Expense records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.expenses ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Documents</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.documents ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible tenant records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.tenants ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible rent payment records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.rentPayments ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible expense records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.expenses ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible documents</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.documents ?? 0}</p></div>
       </div>
 
       <Panel title="Properties & ownership" description="Legal ownership links and property-level operations.">
