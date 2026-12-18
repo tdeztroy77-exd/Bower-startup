@@ -110,7 +110,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
 
   const { data: landlord, error: landlordError } = await supabase
     .from("managed_landlords")
-    .select("id, company_id, user_id, name, slug, status, contact_email, contact_phone, manager, contact_role, contact_id, lead_member_id, contact:contacts(id, name, email, phone, party_type, linked_user_id), properties:managed_landlord_properties(id, property_id, ownership_percentage, property:properties(id, name, address, city, county, type, status, ownership_status, property_units(id, unit_code, status)))")
+    .select("id, company_id, user_id, name, slug, status, contact_email, contact_phone, manager, contact_role, contact_id, lead_member_id, contact:contacts(id, name, email, phone, party_type, linked_user_id), properties:managed_landlord_properties(id, property_id, ownership_percentage, property:properties(id, name, address, city, county, type, status, ownership_status, property_units(id, unit_code, status), property_management_arrangements(id, company_id, service_scope, status, effective_from, effective_to, company:companies(id, name))))")
     .eq("id", params.id)
     .maybeSingle()
 
