@@ -51,7 +51,11 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
     if (y && m) {
       const start = new Date(Date.UTC(y, m - 1, 1)).toISOString()
       const end = new Date(Date.UTC(y, m, 0, 23, 59, 59)).toISOString()
-      query = query.gte("due_date", start).lte("due_date", end)
+      if (searchParams.get("include_paid_month") === "true") {
+        query = query.or(`and(due_date.gte.${start},due_date.lte.${end}),and(paid_date.gte.${start},paid_date.lte.${end})`)
+      } else {
+        query = query.gte("due_date", start).lte("due_date", end)
+      }
     }
   } else if (year) {
     const start = new Date(Date.UTC(Number(year), 0, 1)).toISOString()
