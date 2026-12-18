@@ -41,10 +41,20 @@ as $function$
     from public.properties p
     where p.id = target_property_id
       and (
-        (p.company_id is null and p.user_id = private.current_bower_user_id())
-        or (
-          p.company_id is not null
-          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+        p.user_id = private.current_bower_user_id()
+        or exists (
+          select 1
+          from public.property_party_roles r
+          join public.contacts c on c.id = r.contact_id
+          where r.property_id = p.id
+            and r.role = 'owner'
+            and (
+              c.linked_user_id = private.current_bower_user_id()
+              or (
+                c.company_id is not null
+                and public.company_role(c.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+              )
+            )
         )
       )
   );
