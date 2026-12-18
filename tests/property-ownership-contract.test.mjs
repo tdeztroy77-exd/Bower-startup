@@ -200,6 +200,7 @@ test("ownership transfers preserve immutable history without moving operational 
   assert.match(migration, /insert into public\.managed_landlord_properties/)
   assert.match(migration, /on conflict \(company_id, contact_id\)/)
   assert.match(migration, /role IDs stable/)
+  assert.doesNotMatch(migration, /ownership_status = 'verified'/)
   assert.doesNotMatch(migration, /update public\.(tenants|rent_payments|expenses|documents|property_management_arrangements|property_portfolio_properties)/)
   assert.match(migration, /revoke insert, update, delete on public\.property_ownership_transfers from authenticated/)
   assert.match(transferApi, /record_property_ownership_transfer/)
