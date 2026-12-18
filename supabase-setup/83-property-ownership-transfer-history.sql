@@ -171,6 +171,7 @@ begin
           or x.ownership_percentage is null
           or x.ownership_percentage <= 0
           or x.ownership_percentage > 100
+          or x.ownership_percentage <> round(x.ownership_percentage, 2)
      ) then
     raise exception 'new_ownership_shares_must_be_unique_and_total_exactly_100' using errcode = '23514';
   end if;
