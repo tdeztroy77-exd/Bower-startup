@@ -13,23 +13,25 @@ security definer
 set search_path = pg_catalog
 as $function$
   select exists (
-    select 1
-    from public.properties p
+    select 1 from public.properties p
     where p.id = target_property_id
       and (
-        (p.company_id is null and p.user_id = private.current_bower_user_id())
+        p.user_id = private.current_bower_user_id()
         or (
           p.company_id is not null
-          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+          and not exists (
+            select 1 from public.property_management_arrangements a
+            where a.property_id = p.id and a.status = 'active'
+          )
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
         or exists (
-          select 1
-          from public.property_management_arrangements a
+          select 1 from public.property_management_arrangements a
           where a.property_id = p.id
             and a.unit_id is null
             and cardinality(a.service_scope) = 0
             and a.status = 'active'
-            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+            and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin','manager')
         )
       )
   );
@@ -54,6 +56,27 @@ as $function$
         )
       )
   );
+$function$;
+
+create or replace function private.can_create_property_units(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select private.can_manage_property_workspace(target_property_id)
+    or exists (
+      select 1
+      from public.properties p
+      join public.property_management_arrangements a
+        on a.property_id = p.id
+      where p.id = target_property_id
+        and a.unit_id is null
+        and cardinality(a.service_scope) = 0
+        and a.status = 'active'
+        and public.company_role(a.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+    );
 $function$;
 
 create or replace function private.can_manage_property_unit(
@@ -91,9 +114,11 @@ $function$;
 
 revoke all on function private.can_manage_property(uuid) from public, anon;
 revoke all on function private.can_manage_property_workspace(uuid) from public, anon;
+revoke all on function private.can_create_property_units(uuid) from public, anon;
 revoke all on function private.can_manage_property_unit(uuid,uuid) from public, anon;
 grant execute on function private.can_manage_property(uuid) to authenticated, service_role;
 grant execute on function private.can_manage_property_workspace(uuid) to authenticated, service_role;
+grant execute on function private.can_create_property_units(uuid) to authenticated, service_role;
 grant execute on function private.can_manage_property_unit(uuid,uuid) to authenticated, service_role;
 
 create or replace function public.can_manage_property(target_property_id uuid)
@@ -104,6 +129,16 @@ security definer
 set search_path = pg_catalog, public, private
 as $function$
   select private.can_manage_property(target_property_id);
+$function$;
+
+create or replace function public.can_create_property_units(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+  select private.can_create_property_units(target_property_id);
 $function$;
 
 create or replace function public.get_property_unit_permissions(target_property_id uuid)
@@ -120,8 +155,10 @@ as $function$
 $function$;
 
 revoke all on function public.can_manage_property(uuid) from public, anon;
+revoke all on function public.can_create_property_units(uuid) from public, anon;
 revoke all on function public.get_property_unit_permissions(uuid) from public, anon;
 grant execute on function public.can_manage_property(uuid) to authenticated, service_role;
+grant execute on function public.can_create_property_units(uuid) to authenticated, service_role;
 grant execute on function public.get_property_unit_permissions(uuid) to authenticated, service_role;
 
 drop policy if exists property_units_manage_access on public.property_units;
@@ -131,7 +168,7 @@ drop policy if exists property_units_delete_access on public.property_units;
 
 create policy property_units_insert_access
   on public.property_units for insert to authenticated
-  with check (private.can_manage_property(property_id));
+  with check (private.can_create_property_units(property_id));
 
 create policy property_units_update_access
   on public.property_units for update to authenticated
@@ -165,7 +202,9 @@ create trigger property_unit_identity_immutable
   for each row execute function public.guard_property_unit_identity();
 
 comment on function public.can_manage_property(uuid) is
-  'Returns whether the current user may create units for a property through its canonical workspace or an active full-property management agreement.';
+  'Returns the existing service-management capability used by tenant, rent, maintenance, damage and expense policies.';
+comment on function public.can_create_property_units(uuid) is
+  'Returns whether the current user may create units through the property workspace or an active full-property management agreement.';
 comment on function public.get_property_unit_permissions(uuid) is
   'Returns per-unit management permissions only for units the current user may access. Unit-scoped full-service agreements do not grant access to other units.';
 
