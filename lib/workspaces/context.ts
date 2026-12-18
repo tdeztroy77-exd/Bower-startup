@@ -171,7 +171,10 @@ export async function resolveActiveWorkspace(
   if (storedId) {
     try {
       return await loadWorkspaceContext(supabase, userId, storedId)
-    } catch {
+    } catch (error) {
+      if (!(error instanceof WorkspaceAuthError) || ![403, 404].includes(error.status)) {
+        throw error
+      }
       // A stale/revoked selection falls back to the user's personal workspace.
     }
   }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { withAuth, dbError, errorResponse } from "@/lib/api"
 import {
+  ACTIVE_WORKSPACE_COOKIE,
+  WORKSPACE_COOKIE_MAX_AGE,
   CompanyAuthError,
   listCompanyContexts,
   loadCompanyById,
@@ -18,9 +20,31 @@ export const GET = withAuth(async (_request, { supabase, userId }) => {
     const cookieStore = await cookies()
     const storedId = cookieStore.get(ACTIVE_COMPANY_COOKIE)?.value
     const selected = contexts.find((context) => context.company.id === storedId) ?? contexts[0] ?? null
+    let activeWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value ?? null
+
+    if (!activeWorkspaceId && selected) {
+      const { data: workspace, error: workspaceError } = await supabase
+        .from("workspaces")
+        .select("id")
+        .eq("workspace_type", "company")
+        .eq("company_id", selected.company.id)
+        .maybeSingle()
+      if (workspaceError) throw workspaceError
+      if (workspace) {
+        activeWorkspaceId = workspace.id
+        cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspace.id, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: WORKSPACE_COOKIE_MAX_AGE,
+        })
+      }
+    }
 
     return NextResponse.json({
       activeCompanyId: selected?.company.id ?? null,
+      activeWorkspaceId,
       workspaces: contexts.map(({ company, member }) => ({
         id: company.id,
         name: company.name,
@@ -51,6 +75,15 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     if (!membership) return errorResponse("You are not a member of this company workspace", 403)
 
     const cookieStore = await cookies()
+    const { data: workspace, error: workspaceError } = await supabase
+      .from("workspaces")
+      .select("id")
+      .eq("workspace_type", "company")
+      .eq("company_id", companyId)
+      .maybeSingle()
+    if (workspaceError) return dbError("app/api/company/active/route.ts:workspace", workspaceError, 500)
+    if (!workspace) return errorResponse("Canonical company workspace is missing", 500)
+
     cookieStore.set(ACTIVE_COMPANY_COOKIE, companyId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -58,8 +91,15 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       path: "/",
       maxAge: COOKIE_MAX_AGE,
     })
+    cookieStore.set(ACTIVE_WORKSPACE_COOKIE, workspace.id, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: WORKSPACE_COOKIE_MAX_AGE,
+    })
 
-    return NextResponse.json({ ok: true, activeCompanyId: companyId })
+    return NextResponse.json({ ok: true, activeCompanyId: companyId, activeWorkspaceId: workspace.id })
   } catch (error) {
     if (error instanceof CompanyAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
