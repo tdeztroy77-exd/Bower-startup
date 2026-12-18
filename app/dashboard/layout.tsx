@@ -75,8 +75,8 @@ export default async function DashboardLayout({
   const profile = profileResult.data ? decryptRow("user_profiles", profileResult.data as Record<string, unknown>) : null
   const company = companyResult.data
 
-  const userName = profile?.full_name || undefined
-  const companyName = company?.name || profile?.company_name || null
+  const userName = typeof profile?.full_name === "string" ? profile.full_name : undefined
+  const companyName = company?.name || (typeof profile?.company_name === "string" ? profile.company_name : null)
 
   return (
     <SidebarProvider className="workspace-surface min-h-screen">
