@@ -2,6 +2,10 @@ import { dbError, errorResponse, successResponse, withAuth } from "@/lib/api"
 
 type RouteParams = { id: string }
 
+function first<T>(value: T | T[] | null): T | null {
+  return Array.isArray(value) ? value[0] ?? null : value
+}
+
 export const GET = withAuth(async (request, { supabase }, params: RouteParams) => {
   const source = new URL(request.url).searchParams.get("source")
   if (source !== "property" && source !== "company") {
@@ -130,14 +134,14 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     source,
     owner: {
       id: landlord.id,
-      name: landlord.name,
+      name: first(landlord.contact as any)?.name || landlord.name,
       status: landlord.status,
-      email: landlord.contact?.email ?? landlord.contact_email,
-      phone: landlord.contact?.phone ?? landlord.contact_phone,
+      email: first(landlord.contact as any)?.email ?? landlord.contact_email,
+      phone: first(landlord.contact as any)?.phone ?? landlord.contact_phone,
       contactRole: landlord.contact_role,
       contactId: landlord.contact_id,
       leadMemberId: landlord.lead_member_id,
-      partyType: landlord.contact?.party_type ?? null,
+      partyType: first(landlord.contact as any)?.party_type ?? null,
     },
     properties: (landlord.properties ?? []).map((item: any) => ({
       ...item.property,
