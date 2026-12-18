@@ -29,10 +29,54 @@ create unique index if not exists property_ownership_transfers_reference_uidx
 
 alter table public.property_ownership_transfers enable row level security;
 
+create or replace function private.can_manage_property_ownership(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+  select exists (
+    select 1
+    from public.properties p
+    where p.id = target_property_id
+      and (
+        p.user_id = private.current_bower_user_id()
+        or (
+          p.company_id is not null
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+        )
+        or exists (
+          select 1
+          from public.managed_landlord_properties mlp
+          join public.managed_landlords ml on ml.id = mlp.landlord_id
+          where mlp.property_id = p.id
+            and ml.user_id = private.current_bower_user_id()
+        )
+      )
+  );
+$function$;
+
+revoke all on function private.can_manage_property_ownership(uuid) from public, anon;
+grant execute on function private.can_manage_property_ownership(uuid) to authenticated;
+
+create or replace function public.can_manage_property_ownership(target_property_id uuid)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = pg_catalog, public, private
+as $function$
+  select private.can_manage_property_ownership(target_property_id);
+$function$;
+
+revoke all on function public.can_manage_property_ownership(uuid) from public, anon;
+grant execute on function public.can_manage_property_ownership(uuid) to authenticated;
+
 drop policy if exists property_ownership_transfers_select_access on public.property_ownership_transfers;
 create policy property_ownership_transfers_select_access
 on public.property_ownership_transfers for select to authenticated
-using (public.can_access_property(property_id));
+using (private.can_manage_property_ownership(property_id));
 
 grant select on public.property_ownership_transfers to authenticated;
 revoke all on public.property_ownership_transfers from anon;
@@ -97,13 +141,7 @@ begin
   -- Legal ownership may be changed by the personal property owner or the
   -- owning company's administrator/manager. A service-only management
   -- arrangement is not, by itself, authority to transfer legal title.
-  if not (
-    v_property.user_id = v_actor
-    or (
-      v_property.company_id is not null
-      and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
-    )
-  ) then
+  if not private.can_manage_property_ownership(p_property_id) then
     raise exception 'property_ownership_transfer_forbidden' using errcode = '42501';
   end if;
 
