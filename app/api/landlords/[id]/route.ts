@@ -1,4 +1,4 @@
-import { dbError, errorResponse, successResponse, withAuth } from "@/lib/api"
+import { dbError, errorResponse, isMissingTableError, successResponse, withAuth } from "@/lib/api"
 
 type RouteParams = { id: string }
 
@@ -44,7 +44,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (!contactResult.data) return errorResponse("Owner contact not found", 404)
 
     const propertyIds = [...new Set((rolesResult.data ?? []).map((item) => item.property_id))]
-    const [propertiesResult, tasksResult, maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount] = await Promise.all([
+    const [propertiesResult, tasksResult, maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount, portfolioLinksResult] = await Promise.all([
       propertyIds.length
         ? supabase
             .from("properties")
@@ -69,6 +69,11 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       propertyIds.length ? supabase.from("rent_payments").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
       propertyIds.length ? supabase.from("expenses").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
       propertyIds.length ? supabase.from("documents").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
+      propertyIds.length
+        ? supabase.from("property_portfolio_properties")
+            .select("id, portfolio_id, property_id, portfolio:property_portfolios(id, name, company_id, status)")
+            .in("property_id", propertyIds)
+        : Promise.resolve({ data: [], error: null }),
     ])
 
     if (propertiesResult.error) return dbError("app/api/landlords/[id]:properties", propertiesResult.error)
@@ -78,6 +83,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (paymentsCount.error) return dbError("app/api/landlords/[id]:payment_count", paymentsCount.error)
     if (expensesCount.error) return dbError("app/api/landlords/[id]:expense_count", expensesCount.error)
     if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
+    if (portfolioLinksResult.error && !isMissingTableError(portfolioLinksResult.error)) return dbError("app/api/landlords/[id]:portfolios", portfolioLinksResult.error)
 
     const propertyById = new Map((propertiesResult.data ?? []).map((property: any) => [property.id, property]))
     const ownershipRelationships = (rolesResult.data ?? []).map((role) => ({
@@ -92,6 +98,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       properties: propertiesResult.data ?? [],
       tasks: tasksResult.data ?? [],
       maintenance: maintenanceResult.data ?? [],
+      portfolios: (portfolioLinksResult.data ?? []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id),
       relatedCounts: {
         tenants: tenantsCount.count ?? 0,
         rentPayments: paymentsCount.count ?? 0,
@@ -136,7 +143,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
   let maintenance: Array<Record<string, unknown>> = []
   let relatedCounts = { tenants: 0, rentPayments: 0, expenses: 0, documents: 0 }
   if (propertyIds.length) {
-    const [maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount] = await Promise.all([
+    const [maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount, portfolioLinksResult] = await Promise.all([
       supabase.from("maintenance_requests")
         .select("id, title, category, status, priority, property_id, unit_id, responsibility")
         .in("property_id", propertyIds)
@@ -145,12 +152,16 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       supabase.from("rent_payments").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
       supabase.from("expenses").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
       supabase.from("documents").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
+      supabase.from("property_portfolio_properties")
+        .select("id, portfolio_id, property_id, portfolio:property_portfolios(id, name, company_id, status)")
+        .in("property_id", propertyIds),
     ])
     if (maintenanceResult.error) return dbError("app/api/landlords/[id]:maintenance", maintenanceResult.error)
     if (tenantsCount.error) return dbError("app/api/landlords/[id]:tenant_count", tenantsCount.error)
     if (paymentsCount.error) return dbError("app/api/landlords/[id]:payment_count", paymentsCount.error)
     if (expensesCount.error) return dbError("app/api/landlords/[id]:expense_count", expensesCount.error)
     if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
+    if (portfolioLinksResult.error && !isMissingTableError(portfolioLinksResult.error)) return dbError("app/api/landlords/[id]:portfolios", portfolioLinksResult.error)
     maintenance = maintenanceResult.data ?? []
     relatedCounts = {
       tenants: tenantsCount.count ?? 0,
@@ -185,6 +196,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     tasks: tasksResult.data ?? [],
     channels: channelsResult.data ?? [],
     maintenance,
+    portfolios: (propertyIds.length ? (typeof portfolioLinksResult === "undefined" ? [] : portfolioLinksResult.data ?? []) : []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id),
     relatedCounts,
   })
 })
