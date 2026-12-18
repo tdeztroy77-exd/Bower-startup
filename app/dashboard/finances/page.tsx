@@ -62,7 +62,7 @@ export default function FinancesPage() {
         const currentMonth = new Date()
         const month = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}`
         const [paymentsRows, expenseRows] = await Promise.all([
-          apiFetch<any[]>(`/api/payments?month=${month}&include_paid_month=true`),
+          apiFetch<any[]>(`/api/payments?month=${month}&include_paid_month=true&order_by=due_date`),
           apiFetch<any[]>(`/api/expenses?month=${month}`),
         ])
         setRentPayments(paymentsRows || [])
