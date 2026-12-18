@@ -32,7 +32,7 @@ export default function NoteDetailPage() {
     if (!params?.id) return
     const fetchNote = async () => {
       try {
-        const data = await apiFetch<any>(`/api/notes/${params.id}`)
+        const data = await apiFetch<any>(`/api/notes/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setNote(data)
       } catch (err) {

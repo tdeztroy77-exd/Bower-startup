@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
 
 export default async function EditNotePage({
   params,
@@ -18,13 +19,13 @@ export default async function EditNotePage({
   } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
 
-  const { data: encryptedNote } = await supabase
+  const { data: rawNote } = await supabase
     .from("notes")
     .select("*")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle()
-  const note = encryptedNote ? decryptRow("notes", encryptedNote as Record<string, any>) : null
+  const note = rawNote ? decryptRow("notes", rawNote as Record<string, unknown>) : rawNote
 
   return (
     <div className="space-y-5">

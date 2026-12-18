@@ -83,7 +83,7 @@ export default function MaintenanceDetailPage() {
     if (!params?.id) return
     const fetchRequest = async () => {
       try {
-        const data = await apiFetch<any>(`/api/maintenance/${params.id}`)
+        const data = await apiFetch<any>(`/api/maintenance/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setMaintenanceRequest(data)
       } catch (error) {
