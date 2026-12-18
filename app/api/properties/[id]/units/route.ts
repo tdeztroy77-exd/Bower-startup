@@ -47,13 +47,26 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     .order("unit_code", { ascending: true })
   if (error) return dbError("app/api/properties/[id]/units/route.ts", error, 500)
 
-  const { data: canManage, error: permissionError } = await supabase.rpc(
-    "can_manage_property",
-    { target_property_id: params.id },
-  )
-  if (permissionError) return dbError("app/api/properties/[id]/units/route.ts:permission", permissionError, 500)
+  const [createPermission, unitPermissions] = await Promise.all([
+    supabase.rpc("can_manage_property", { target_property_id: params.id }),
+    supabase.rpc("get_property_unit_permissions", { target_property_id: params.id }),
+  ])
+  if (createPermission.error) return dbError("app/api/properties/[id]/units/route.ts:create-permission", createPermission.error, 500)
+  if (unitPermissions.error) return dbError("app/api/properties/[id]/units/route.ts:unit-permissions", unitPermissions.error, 500)
 
-  return successResponse({ units: data ?? [], can_manage: canManage === true })
+  const permissionByUnit = new Map(
+    (unitPermissions.data ?? []).map((permission: { unit_id: string; can_manage: boolean }) => [
+      permission.unit_id,
+      permission.can_manage,
+    ] as const),
+  )
+  return successResponse({
+    units: (data ?? []).map((unit: any) => ({
+      ...unit,
+      can_manage: permissionByUnit.get(unit.id) === true,
+    })),
+    can_manage_create: createPermission.data === true,
+  })
 })
 
 export const POST = withAuth(async (req, { supabase, userId }, params) => {
