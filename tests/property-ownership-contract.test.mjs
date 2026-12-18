@@ -141,3 +141,28 @@ test("landlord profiles preserve cross-module property and company relationships
   assert.match(profilePage, /Maintenance/)
   assert.match(landlordDirectory, /\/dashboard\/landlords\/\$\{encodeURIComponent\(row\.id\)\}\?source=\$\{row\.source\}/)
 })
+
+
+test("portfolios are workspace groupings with independent property links", () => {
+  const migration = read("../supabase-setup/82-property-portfolios-foundation.sql")
+  const portfolioApi = read("../app/api/portfolios/route.ts")
+  const propertyLinksApi = read("../app/api/portfolios/[id]/properties/route.ts")
+  const portfolioPage = read("../app/dashboard/portfolios/page.tsx")
+  const sidebar = read("../components/dashboard-sidebar.tsx")
+
+  assert.match(migration, /create table if not exists public\.property_portfolios/)
+  assert.match(migration, /create table if not exists public\.property_portfolio_properties/)
+  assert.match(migration, /unique \(portfolio_id, property_id\)/)
+  assert.match(migration, /public\.can_access_property\(property_id\)/)
+  assert.match(migration, /public\.company_role\(company_id, private\.current_bower_user_id\(\)\) in \('admin', 'manager'\)/)
+  assert.match(migration, /A portfolio is a workspace-scoped grouping, not a legal ownership record/)
+  assert.match(portfolioApi, /withAuth/)
+  assert.match(portfolioApi, /property_portfolios/)
+  assert.match(propertyLinksApi, /property_portfolio_properties/)
+  assert.match(propertyLinksApi, /added_by: userId/)
+  assert.match(propertyLinksApi, /export const DELETE/)
+  assert.match(portfolioPage, /Personal workspace/)
+  assert.match(portfolioPage, /Company workspace/)
+  assert.match(portfolioPage, /apiFetch<Portfolio\[]>\("\/api\/portfolios"\)/)
+  assert.match(sidebar, /href: "\/dashboard\/portfolios"/)
+})
