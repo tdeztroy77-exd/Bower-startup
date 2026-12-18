@@ -11,6 +11,8 @@ const transferMigration = await readFile(join(here, "../supabase-setup/84-proper
 
 test("normal property edits cannot change existing legal-owner identity or shares", () => {
   assert.match(migration, /replace_property_party_roles_unchecked/)
+  assert.match(migration, /select \\* into v_property[\\s\\S]*?for update/)
+  assert.match(migration, /property_relationship_management_forbidden/)
   assert.match(migration, /v_existing_owner_count > 0/)
   assert.match(migration, /v_requested_owners is distinct from v_existing_owners/)
   assert.match(migration, /legal_ownership_changes_require_recorded_transfer/)

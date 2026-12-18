@@ -33,13 +33,39 @@ security definer
 set search_path = pg_catalog, public, private
 as $function$
 declare
+  v_actor uuid := private.current_bower_user_id();
+  v_property public.properties%rowtype;
   v_existing_owner_count integer;
   v_existing_owners jsonb;
   v_requested_owners jsonb;
   v_result jsonb;
 begin
+  if v_actor is null then
+    raise exception 'authentication_required' using errcode = '28000';
+  end if;
   if jsonb_typeof(p_relationships) is distinct from 'array' then
     raise exception 'relationships_must_be_an_array' using errcode = '22023';
+  end if;
+
+  -- Lock the property before comparing allocations. Ownership transfers lock
+  -- the same row, so an ordinary edit cannot race a transfer and replace the
+  -- just-updated owner set.
+  select * into v_property
+    from public.properties p
+   where p.id = p_property_id
+   for update;
+  if not found then
+    raise exception 'property_not_found' using errcode = 'P0002';
+  end if;
+
+  if not (
+    v_property.user_id = v_actor
+    or (
+      v_property.company_id is not null
+      and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
+    )
+  ) then
+    raise exception 'property_relationship_management_forbidden' using errcode = '42501';
   end if;
 
   select count(*)
