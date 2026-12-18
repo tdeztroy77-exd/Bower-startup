@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { TenantForm } from "@/components/tenant-form"
-import { createClient } from "@/lib/supabase/client"
 import { tenantName } from "@/lib/utils"
 
 export default function EditTenantPage() {
@@ -20,25 +19,26 @@ export default function EditTenantPage() {
 
   useEffect(() => {
     if (!params?.id) return
+    let active = true
     const fetchTenant = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("tenants")
-          .select("id, tenant_type, first_name, last_name, full_name, email, phone, property_id, unit_id, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at")
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
-        if (!data) setNotFound(true)
-        else setTenant(data)
+        const response = await fetch(`/api/tenants/${params.id}`, { cache: "no-store" })
+        const data = await response.json()
+        if (!response.ok) {
+          if (response.status === 404) setNotFound(true)
+          else throw new Error(data.error || "Failed to load tenant")
+        } else if (active) {
+          setTenant(data)
+        }
       } catch (error) {
         console.error("[bower] fetch tenant error", error)
-        setNotFound(true)
+        if (active) setNotFound(true)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    fetchTenant()
+    void fetchTenant()
+    return () => { active = false }
   }, [params?.id])
 
   if (loading) {
