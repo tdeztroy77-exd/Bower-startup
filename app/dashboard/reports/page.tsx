@@ -139,13 +139,21 @@ export default async function ReportsPage({
                 </Link>
               ))}
             </div>
-            <OwnerStatementButton />
-            <Link
+            {!selectedPortfolio ? <OwnerStatementButton /> : null}
+            {!selectedPortfolio ? <Link
               href="/api/export?format=csv"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12px] font-medium text-foreground hover:border-primary/30 hover:text-primary"
             >
               <Download className="size-3.5" /> Export
-            </Link>
+            </Link> : null}
+            <form action="/dashboard/reports" method="get" className="flex items-center gap-1.5">
+              <input type="hidden" name="months" value={months} />
+              <select name="portfolio_id" defaultValue={selectedPortfolio?.id ?? ""} aria-label="Filter reports by portfolio" className="h-9 max-w-[170px] rounded-lg border border-border bg-card px-2 text-xs">
+                <option value="">All my properties</option>
+                {portfolioOptions.map((portfolio) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
+              </select>
+              <button type="submit" className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium hover:text-primary">Apply</button>
+            </form>
           </>
         }
       />
