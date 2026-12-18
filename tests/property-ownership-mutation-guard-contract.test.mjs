@@ -21,6 +21,9 @@ test("normal property edits cannot change existing legal-owner identity or share
   assert.match(migration, /before insert or update or delete on public\.property_party_roles/)
   assert.match(propertyApi, /update_property_with_management/)
   assert.match(transferMigration, /record_property_ownership_transfer/)
+  assert.match(transferMigration, /set_config\\('app\\.bower_ownership_transfer', 'on', true\\)/)
+  assert.match(migration, /current_setting\\('app\\.bower_ownership_transfer', true\\) = 'on'/)
+  assert.match(migration, /Ownership transfers are recorded events, not independent evidence/)
 })
 
 test("existing properties without recorded owners can receive their initial allocation", () => {

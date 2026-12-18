@@ -119,6 +119,42 @@ $function$;
 revoke all on function public.replace_property_party_roles(uuid,jsonb) from public, anon;
 grant execute on function public.replace_property_party_roles(uuid,jsonb) to authenticated;
 
+create or replace function public.mark_property_ownership_verified()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_owner_count integer;
+  v_share_total numeric(7,2);
+begin
+  if new.role <> 'owner' then
+    return new;
+  end if;
+
+  -- Ownership transfers are recorded events, not independent evidence of
+  -- legal verification. The transfer function preserves the prior status.
+  if current_setting('app.bower_ownership_transfer', true) = 'on' then
+    return new;
+  end if;
+
+  select count(*), coalesce(sum(ownership_percentage), 0)
+    into v_owner_count, v_share_total
+    from public.property_party_roles
+   where property_id = new.property_id
+     and role = 'owner';
+
+  if v_owner_count > 0 and v_share_total = 100 then
+    update public.properties
+       set ownership_status = 'verified'
+     where id = new.property_id
+       and ownership_status = 'unverified';
+  end if;
+
+  return new;
+end;
+$function$;
+
 -- Direct INSERT/UPDATE/DELETE would bypass the guarded writer and the
 -- ownership-transfer audit. Only the trusted SECURITY DEFINER workflows
 -- (owner allocation writer and ownership-transfer recorder) may mutate rows.

@@ -293,6 +293,11 @@ begin
   -- rebuilds managed_landlord_properties links after owner-role IDs change.
   -- Replace legal-owner rows only. Keep manager, agent and agency role IDs
   -- stable so assignments, access rules and downstream records are unaffected.
+  -- Suppress the ordinary "declared shares total 100%" status trigger
+  -- while rebuilding title allocations. A transfer event is not evidence
+  -- verification; the existing verification state must be preserved.
+  perform set_config('app.bower_ownership_transfer', 'on', true);
+
   delete from public.property_party_roles
   where property_id = p_property_id and role = 'owner';
 
@@ -369,6 +374,8 @@ begin
       end,
       updated_at = now()
   where id = p_property_id;
+
+  perform set_config('app.bower_ownership_transfer', 'off', true);
 
   return jsonb_build_object(
     'transfer_id', v_transfer_id,
