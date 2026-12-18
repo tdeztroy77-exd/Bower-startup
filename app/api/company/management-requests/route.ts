@@ -31,7 +31,9 @@ export const GET = withAuth(async (_request, { supabase, userId }) => {
   if (error) return dbError("app/api/company/management-requests/route.ts:list", error, 500)
   return successResponse((data ?? []).map((row: any) => ({
     ...row,
-    can_withdraw: row.status === "pending" && row.created_by === userId,
+    can_withdraw: ["admin", "manager"].includes(context.member.role)
+      && row.status === "pending"
+      && row.created_by === userId,
   })))
 })
 
@@ -61,9 +63,9 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     return errorResponse("Choose valid management services", 400)
   }
 
-  const feeModel = typeof body.fee_model === "string" ? body.fee_model : "none"
+  const feeModel = (typeof body.fee_model === "string" ? body.fee_model : "none") as typeof FEE_MODELS[number]
   if (!FEE_MODELS.includes(feeModel)) return errorResponse("Invalid management fee model", 400)
-  const frequency = typeof body.billing_frequency === "string" ? body.billing_frequency : "monthly"
+  const frequency = (typeof body.billing_frequency === "string" ? body.billing_frequency : "monthly") as typeof FREQUENCIES[number]
   if (!FREQUENCIES.includes(frequency)) return errorResponse("Invalid billing frequency", 400)
 
   const effectiveFrom = typeof body.effective_from === "string" && body.effective_from
