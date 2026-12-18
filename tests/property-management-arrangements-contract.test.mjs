@@ -16,6 +16,9 @@ test("management agreements serialize overlap checks per property", () => {
   assert.match(migration, /a\.unit_id is null or new\.unit_id is null or a\.unit_id = new\.unit_id/)
   assert.match(migration, /a\.service_scope && new\.service_scope/)
   assert.match(migration, /management_agreement_scope_overlaps_existing_agreement/)
+  assert.match(migration, /v_is_service_role boolean/)
+  assert.match(migration, /v_actor is null and not v_is_service_role/)
+  assert.match(migration, /if not v_is_service_role then[\\s\\S]*?management_agreement_requires_company_admin_or_manager/)
 })
 
 test("management agreements preserve property, company and creator identity", () => {

@@ -12,10 +12,11 @@ set search_path = pg_catalog, public, private
 as $function$
 declare
   v_actor uuid := private.current_bower_user_id();
+  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
   v_property public.properties%rowtype;
   v_conflict uuid;
 begin
-  if v_actor is null then
+  if v_actor is null and not v_is_service_role then
     raise exception 'authentication_required' using errcode = '28000';
   end if;
 
@@ -35,19 +36,21 @@ begin
     raise exception 'property_not_found' using errcode = 'P0002';
   end if;
 
-  if public.company_role(new.company_id, v_actor) not in ('admin', 'manager') then
-    raise exception 'management_agreement_requires_company_admin_or_manager' using errcode = '42501';
-  end if;
+  if not v_is_service_role then
+    if public.company_role(new.company_id, v_actor) not in ('admin', 'manager') then
+      raise exception 'management_agreement_requires_company_admin_or_manager' using errcode = '42501';
+    end if;
 
-  if not (
-    v_property.user_id = v_actor
-    or (
-      v_property.company_id is not null
-      and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
-    )
-    or private.can_access_property(new.property_id)
-  ) then
-    raise exception 'property_management_agreement_not_authorised' using errcode = '42501';
+    if not (
+      v_property.user_id = v_actor
+      or (
+        v_property.company_id is not null
+        and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
+      )
+      or private.can_access_property(new.property_id)
+    ) then
+      raise exception 'property_management_agreement_not_authorised' using errcode = '42501';
+    end if;
   end if;
 
   if new.unit_id is not null and not exists (
