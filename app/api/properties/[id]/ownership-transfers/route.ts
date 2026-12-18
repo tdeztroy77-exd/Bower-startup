@@ -3,6 +3,12 @@ import { dbError, errorResponse, successResponse, withAuth } from "@/lib/api"
 type RouteParams = { id: string }
 
 export const GET = withAuth(async (_request, { supabase }, params: RouteParams) => {
+  const { data: allowed, error: accessError } = await supabase.rpc("can_manage_property_ownership", {
+    target_property_id: params.id,
+  })
+  if (accessError) return dbError("app/api/properties/[id]/ownership-transfers/route.ts:access", accessError)
+  if (allowed !== true) return errorResponse("You are not authorised to view legal ownership transfer history for this property", 403)
+
   const { data, error } = await supabase
     .from("property_ownership_transfers")
     .select("id, property_id, effective_date, reference, reason, notes, evidence_document_id, previous_owners, new_owners, recorded_by, recorded_at")
