@@ -13,6 +13,7 @@ import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { DeleteButton } from "@/components/delete-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
+import { PropertyOwnershipTransferPanel } from "@/components/property-ownership-transfer-panel"
 import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
@@ -186,6 +187,8 @@ export default function PropertyPage() {
           </div>
         )}
       </Panel>
+
+      <PropertyOwnershipTransferPanel propertyId={property.id} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Property details" description="Recorded facts for this property.">
