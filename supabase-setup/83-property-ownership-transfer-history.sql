@@ -40,9 +40,7 @@ as $function$
     select 1
     from public.properties p
     where p.id = target_property_id
-      and (
-        p.user_id = private.current_bower_user_id()
-        or exists (
+      and exists (
           select 1
           from public.property_party_roles r
           join public.contacts c on c.id = r.contact_id
@@ -56,7 +54,6 @@ as $function$
               )
             )
         )
-      )
   );
 $function$;
 
