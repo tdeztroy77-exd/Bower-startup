@@ -91,3 +91,13 @@ test("M-Pesa status does not return raw provider payloads to the browser", () =>
   assert.doesNotMatch(route, /select\("id, status, result_desc, raw_response/)
   assert.match(route, /raw_response: \{/)
 })
+
+
+test("migration 71 is validation-only and migration 81 owns destructive cleanup", () => {
+  const gate = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
+  const retire = read("../supabase-setup/81-tenant-retire-legacy-private-columns.sql")
+  assert.doesNotMatch(gate, /drop column/i)
+  assert.match(gate, /C2B payer PII/)
+  assert.match(retire, /drop column if exists national_id/)
+  assert.match(retire, /C2B payer PII/)
+})

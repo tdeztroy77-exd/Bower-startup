@@ -1,4 +1,4 @@
--- 71-tenant-private-details-retire-legacy-columns.sql
+-- 71-tenant-private-data-backfill-validation.sql
 -- Apply ONLY after scripts/backfill-tenant-private-details.ts --apply has
 -- completed successfully and its counts have been reviewed.
 -- The script copies/encrypts profile data and encrypts contact values before
@@ -122,10 +122,6 @@ begin
   ) then
     raise exception 'Legacy private tenant profile values have not all been migrated to tenant_private_details';
   end if;
-end;
-$migration71$;
-
-
   -- All PII columns in the application encryption plan must be encrypted,
   -- and every searchable field must have its matching blind index.
   if exists (
@@ -170,12 +166,12 @@ $migration71$;
       (nullif(btrim(coalesce(m.phone,'')), '') is not null and
         (m.phone !~ v_envelope_pattern or nullif(m.phone_blind_index,'') is null))
       or exists (
-        select 1 from jsonb_object_keys(coalesce(m.raw_response, '{}'::jsonb)) as k
-        where k not in ('ResponseCode','ResponseDescription','CustomerMessage','MerchantRequestID','CheckoutRequestID','ResultCode','ResultDesc')
+        select 1 from jsonb_object_keys(coalesce(m.raw_response, '{}'::jsonb)) as keys(key)
+        where key not in ('ResponseCode','ResponseDescription','CustomerMessage','MerchantRequestID','CheckoutRequestID','ResultCode','ResultDesc')
       )
       or exists (
-        select 1 from jsonb_object_keys(coalesce(m.raw_callback, '{}'::jsonb)) as k
-        where k not in ('ResultCode','ResultDesc','Amount','MpesaReceiptNumber','TransactionDate')
+        select 1 from jsonb_object_keys(coalesce(m.raw_callback, '{}'::jsonb)) as keys(key)
+        where key not in ('ResultCode','ResultDesc','Amount','MpesaReceiptNumber','TransactionDate')
       )
   ) then
     raise exception 'STK payer PII remains plaintext or in a raw provider payload';
@@ -188,23 +184,10 @@ $migration71$;
     raise exception 'Document names remain plaintext or have an invalid encrypted envelope';
   end if;
 
--- No CASCADE: any unreviewed dependent view, function or constraint must stop
--- this migration instead of being silently removed.
-alter table public.tenants
-  drop column if exists national_id,
-  drop column if exists legal_name,
-  drop column if exists middle_name,
-  drop column if exists preferred_name,
-  drop column if exists date_of_birth,
-  drop column if exists nationality,
-  drop column if exists organisation_registration_number,
-  drop column if exists organisation_registration_country,
-  drop column if exists postal_address,
-  drop column if exists city,
-  drop column if exists county,
-  drop column if exists country,
-  drop column if exists emergency_contact_name,
-  drop column if exists emergency_contact_phone,
-  drop column if exists emergency_contact_email;
+end;
+$migration71$;
+
+
+-- Legacy columns are retained by migration 71; retirement is deferred to migration 81.
 
 notify pgrst, 'reload schema';

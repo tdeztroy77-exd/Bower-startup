@@ -1,6 +1,6 @@
 # Tenant and application endpoint audit
 
-Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modified tenant routes, and the existing tenant PII consumers touched by the encryption plan (contacts, payments, profile, documents, M-Pesa and reconciliation). This is a code-level review against the branch head; live RLS execution cannot be certified until migrations 63–80 are applied in a controlled environment.
+Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modified tenant routes, and the existing tenant PII consumers touched by the encryption plan (contacts, payments, profile, documents, M-Pesa and reconciliation). This is a code-level review against the branch head; live RLS execution cannot be certified until migrations 63–81 are applied in a controlled environment.
 
 ## Route inventory
 
@@ -39,11 +39,11 @@ Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modif
 
 ## Release blockers and residual verification
 
-1. **Database not migrated:** migrations 63–80 are not applied to the live Bower project. The new tenant/application endpoints will not be production-ready until the schema, RLS, grants, Storage bucket and RPCs are installed and verified.
-2. **Backfill dry-run required:** run the existing tenant-private backfill and the new PII-column backfill in dry-run mode after schema installation. Compare source/destination emergency-contact counts, verify every encrypted envelope and every required blind index, and inspect sanitized provider-payload counts. Do not apply migration 71 until this is clean.
-3. **Migration 71 is destructive:** the expanded preflight now checks tenant, profile, M-Pesa, C2B and document PII plus blind indexes and provider payload redaction. Still inspect dependencies/views/functions before applying it.
+1. **Database not migrated:** migrations 63–81 are not applied to the live Bower project. The new tenant/application endpoints will not be production-ready until the schema, RLS, grants, Storage bucket and RPCs are installed and verified.
+2. **Backfill dry-run required:** run the existing tenant-private backfill and the new PII-column backfill in dry-run mode after schema installation. Compare source/destination emergency-contact counts, verify every encrypted envelope and every required blind index, and inspect sanitized provider-payload counts. Do not apply migration 81 until this is clean.
+3. **Migration 81 is destructive:** the expanded preflight now checks tenant, profile, M-Pesa, C2B and document PII plus blind indexes and provider payload redaction. Still inspect dependencies/views/functions before applying it.
 4. **Public token abuse controls:** public offer/reference endpoints rely on 256-bit one-time tokens and same-origin checks but do not yet use a shared distributed rate limiter. The existing in-memory limiter is per-instance and is not a production-grade distributed control. Add a shared rate-limit store before opening public intake broadly.
-5. **Full repository PII consumer sweep:** this review covers the changed tenant/application endpoints and known PII integrations. A final repository-wide scan of every report, dashboard, export, backup, notification and integration reader of tenants/user_profiles/documents/c2b/mpesa fields is still required before migration 71.
+5. **Full repository PII consumer sweep:** this review covers the changed tenant/application endpoints and known PII integrations. A final repository-wide scan of every report, dashboard, export, backup, notification and integration reader of tenants/user_profiles/documents/c2b/mpesa fields is still required before migration 81.
 6. **Live acceptance tests:** test company roles, property/unit/service scopes, cross-tenant and wrong-parent IDs, revoked consent, signed document expiry, concurrent offer acceptance, callback replay/idempotency, and M-Pesa reconciliation using test records after migrations are applied.
 
 ## Decision

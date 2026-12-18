@@ -92,13 +92,13 @@ draft -> submitted -> in_review -> information_required / screening -> offer_pen
 |---|---|---|
 | 63–69 | Tenant identity, household, integrity and permission model | Schema diff, FK/RLS/grant audit; preserve existing rows |
 | 70 | Private details and service-only data access | Verify keys and every reader/writer first |
-| 65 backfill | Legacy emergency contacts to history | Compare source/destination counts; preserve every contact |
 | Backfill | Tenant private fields, contact/address/identifier values, tenant phone/email/name and provider PII | Dry-run, envelope validation, blind-index completeness, no raw PII |
-| 80 | Atomic profile command and name-free lease-expiry scan | Function grants and endpoint integration |
-| 71 | Retire legacy private columns | Only after all consumers migrate and preflight is clean |
+| 71 | Validate PII backfill only; retain legacy columns | All source/destination counts, envelopes, blind indexes and provider redaction pass |
 | 72–79 | Application foundation, evidence, references, screenings, documents, offers and lifecycle | Apply in sequence; RLS, FK, RPC, Storage and lifecycle tests |
+| 80 | Atomic profile command and name-free lease-expiry scan | Function grants and endpoint integration |
+| 81 | Retire legacy private columns | Only after complete code/SQL consumer audit and repeated preflight pass |
 
-Never apply 71 before code and SQL consumers stop reading dropped fields. Never merge/deploy while the live schema or required secrets are missing.
+Never treat 71 as column retirement. Apply 81 only after code and SQL consumers stop reading dropped fields. Never merge/deploy while the live schema or required secrets are missing.
 
 ## 9. Endpoint review checklist
 - Authenticated routes use withAuth; public routes have a documented provider/token trust boundary.
