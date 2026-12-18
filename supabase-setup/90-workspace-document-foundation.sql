@@ -749,6 +749,64 @@ begin
 end;
 $function$;
 
+create or replace function private.guard_document_category_workspace_identity()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
+    raise exception 'document_category_workspace_is_immutable' using errcode = '42501';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+create or replace function private.guard_document_template_workspace_links()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+begin
+  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
+    raise exception 'document_template_workspace_is_immutable' using errcode = '42501';
+  end if;
+
+  if new.category_id is not null and not exists (
+    select 1 from public.document_categories c
+    where c.id = new.category_id and c.workspace_id = new.workspace_id
+  ) then
+    raise exception 'document_template_category_workspace_mismatch' using errcode = '23514';
+  end if;
+
+  if new.source_document_id is not null and not exists (
+    select 1 from public.documents d
+    where d.id = new.source_document_id and d.workspace_id = new.workspace_id
+  ) then
+    raise exception 'document_template_source_workspace_mismatch' using errcode = '23514';
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+create or replace function private.guard_workspace_document_settings_identity()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  if tg_op = 'UPDATE' and new.workspace_id is distinct from old.workspace_id then
+    raise exception 'workspace_document_settings_identity_is_immutable' using errcode = '42501';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
 create or replace function private.guard_document_delivery_binding()
 returns trigger
 language plpgsql
@@ -767,6 +825,21 @@ begin
   if v_document_id is distinct from new.document_id or v_workspace_id is distinct from new.workspace_id then
     raise exception 'document_delivery_version_binding_mismatch' using errcode = '23514';
   end if;
+
+  if tg_op = 'UPDATE' and (
+    new.workspace_id is distinct from old.workspace_id
+    or new.document_id is distinct from old.document_id
+    or new.document_version_id is distinct from old.document_version_id
+    or new.channel is distinct from old.channel
+    or new.recipient_user_id is distinct from old.recipient_user_id
+    or new.recipient_email is distinct from old.recipient_email
+    or new.recipient_phone is distinct from old.recipient_phone
+    or new.created_by is distinct from old.created_by
+  ) then
+    raise exception 'document_delivery_identity_is_immutable' using errcode = '42501';
+  end if;
+
+  if tg_op = 'UPDATE' then new.updated_at := now(); end if;
   return new;
 end;
 $function$;
@@ -810,6 +883,58 @@ begin
 end;
 $function$;
 
+create or replace function private.prepare_document_delivery_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_workspace_id uuid;
+  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
+begin
+  select d.workspace_id into v_workspace_id
+  from public.document_deliveries d where d.id = new.delivery_id;
+
+  if v_workspace_id is null then
+    raise exception 'document_delivery_not_found' using errcode = '23503';
+  end if;
+  if new.workspace_id is distinct from v_workspace_id then
+    raise exception 'document_delivery_event_workspace_mismatch' using errcode = '23514';
+  end if;
+  if not v_is_service_role then
+    if new.created_by is null then new.created_by := private.current_bower_user_id(); end if;
+    if new.created_by is distinct from private.current_bower_user_id()
+       or not private.is_workspace_member(v_workspace_id) then
+      raise exception 'document_delivery_event_access_required' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function private.prepare_esign_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_workspace_id uuid;
+begin
+  select r.workspace_id into v_workspace_id
+  from public.esign_requests r where r.id = new.request_id;
+
+  if v_workspace_id is null then
+    raise exception 'esign_request_not_found' using errcode = '23503';
+  end if;
+  if new.workspace_id is distinct from v_workspace_id then
+    raise exception 'esign_event_workspace_mismatch' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
 create or replace function private.guard_document_delivery_event_immutable()
 returns trigger
 language plpgsql
@@ -830,6 +955,11 @@ begin
 end;
 $function$;
 
+revoke all on function private.guard_document_category_workspace_identity() from public, anon, authenticated;
+revoke all on function private.guard_document_template_workspace_links() from public, anon, authenticated;
+revoke all on function private.guard_workspace_document_settings_identity() from public, anon, authenticated;
+revoke all on function private.prepare_document_delivery_event() from public, anon, authenticated;
+revoke all on function private.prepare_esign_event() from public, anon, authenticated;
 revoke all on function private.guard_document_version_insert() from public, anon, authenticated;
 revoke all on function private.guard_document_version_mutation() from public, anon, authenticated;
 revoke all on function private.guard_document_current_version() from public, anon, authenticated;
@@ -840,6 +970,31 @@ revoke all on function private.guard_document_delivery_binding() from public, an
 revoke all on function private.guard_esign_document_version_binding() from public, anon, authenticated;
 revoke all on function private.guard_document_delivery_event_immutable() from public, anon, authenticated;
 revoke all on function private.guard_esign_event_immutable() from public, anon, authenticated;
+
+drop trigger if exists guard_document_category_workspace_identity on public.document_categories;
+create trigger guard_document_category_workspace_identity
+  before insert or update on public.document_categories
+  for each row execute function private.guard_document_category_workspace_identity();
+
+drop trigger if exists guard_document_template_workspace_links on public.document_templates;
+create trigger guard_document_template_workspace_links
+  before insert or update on public.document_templates
+  for each row execute function private.guard_document_template_workspace_links();
+
+drop trigger if exists guard_workspace_document_settings_identity on public.workspace_document_settings;
+create trigger guard_workspace_document_settings_identity
+  before insert or update on public.workspace_document_settings
+  for each row execute function private.guard_workspace_document_settings_identity();
+
+drop trigger if exists prepare_document_delivery_event on public.document_delivery_events;
+create trigger prepare_document_delivery_event
+  before insert on public.document_delivery_events
+  for each row execute function private.prepare_document_delivery_event();
+
+drop trigger if exists prepare_esign_event on public.esign_events;
+create trigger prepare_esign_event
+  before insert on public.esign_events
+  for each row execute function private.prepare_esign_event();
 
 drop trigger if exists guard_document_version_insert on public.document_versions;
 create trigger guard_document_version_insert
