@@ -30,27 +30,30 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
   const [notes, setNotes] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [canTransfer, setCanTransfer] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function refresh() {
     const [history, candidates] = await Promise.all([
       apiFetch<Transfer[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-transfers`),
-      apiFetch<Contact[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-candidates`),
+      apiFetch<Contact[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-candidates`).catch(() => null),
     ])
     setTransfers(history)
-    setContacts(candidates)
+    setContacts(candidates ?? [])
+    setCanTransfer(candidates !== null)
   }
 
   useEffect(() => {
     let active = true
     Promise.all([
       apiFetch<Transfer[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-transfers`),
-      apiFetch<Contact[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-candidates`),
+      apiFetch<Contact[]>(`/api/properties/${encodeURIComponent(propertyId)}/ownership-candidates`).catch(() => null),
     ])
       .then(([history, candidates]) => {
         if (!active) return
         setTransfers(history)
-        setContacts(candidates)
+        setContacts(candidates ?? [])
+        setCanTransfer(candidates !== null)
       })
       .catch((requestError) => {
         if (active) setError(requestError instanceof Error ? requestError.message : "Could not load ownership history")
@@ -129,7 +132,7 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
             </div>)}
           </div> : <p className="text-sm text-muted-foreground">No ownership transfers have been recorded for this property.</p>}
 
-          <div className="border-t border-border/70 pt-4">
+          {canTransfer ? <div className="border-t border-border/70 pt-4">
             <h3 className="text-sm font-semibold">Record a transfer</h3>
             <p className="mt-1 text-xs text-muted-foreground">Only the property owner or owning-company administrators/managers can record a legal ownership change.</p>
             <form onSubmit={submitTransfer} className="mt-4 space-y-4">
@@ -175,7 +178,7 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
                 <Button type="submit" disabled={saving || !contacts.length || Math.round(shareTotal * 100) !== 10000}>{saving ? "Recording…" : "Record ownership transfer"}</Button>
               </div>
             </form>
-          </div>
+          </div> : <p className="border-t border-border/70 pt-4 text-xs text-muted-foreground">Ownership transfer controls are limited to the property owner and owning-company administrators/managers.</p>}
         </div>
       )}
     </Panel>
