@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const migration = await readFile(join(here, "../supabase-setup/87-protect-legal-ownership-and-preserve-company-landlord-links.sql"), "utf8")
 const propertyApi = await readFile(join(here, "../app/api/properties/[id]/route.ts"), "utf8")
 const transferMigration = await readFile(join(here, "../supabase-setup/84-property-ownership-transfer-history.sql"), "utf8")
+const initialOwnerWriter = await readFile(join(here, "../supabase-setup/45-require-legal-owner-on-property-save.sql"), "utf8")
 
 test("normal property edits cannot change existing legal-owner identity or shares", () => {
   assert.match(migration, /replace_property_party_roles_unchecked/)
@@ -25,7 +26,8 @@ test("normal property edits cannot change existing legal-owner identity or share
 test("existing properties without recorded owners can receive their initial allocation", () => {
   assert.match(migration, /if v_existing_owner_count > 0 then/)
   assert.match(migration, /replace_property_party_roles_unchecked\(p_property_id, p_relationships\)/)
-  assert.match(migration, /ownership_shares_must_total_exactly_100/)
+  assert.match(initialOwnerWriter, /ownership_shares_must_total_exactly_100/)
+  assert.match(initialOwnerWriter, /property_requires_at_least_one_legal_owner/)
 })
 
 test("management updates preserve other companies' landlord-property CRM links", () => {

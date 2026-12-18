@@ -99,7 +99,7 @@ begin
       '[]'::jsonb
     )
     into v_requested_owners
-    from jsonb_array_elements(p_relationships) as rows(item)
+    from jsonb_array_elements(p_relationships) as items(item)
     where item->>'role' = 'owner';
 
     if v_requested_owners is distinct from v_existing_owners then

@@ -9,9 +9,12 @@ Make workspace identity and membership the authoritative ownership and access bo
 - A user can belong to multiple company workspaces.
 - Company ownership is represented by an active administrator membership.
 - A team invitation does not become an access grant until it has both an authenticated user identity and an accepted timestamp.
-- Properties belong to exactly one workspace. Existing `user_id` and `company_id` columns remain compatibility references during the staged migration.
+- Properties belong to exactly one operating workspace. Existing `user_id` and `company_id` columns remain compatibility references during the staged migration.
+- A user's active company workspace is selected through a validated HTTP-only cookie; company authorization rechecks membership on every request.
 - Portfolio membership groups properties but never grants property access.
 - Legal ownership, management authority, workspace membership, and portfolio grouping remain distinct relationships.
+- Existing legal-owner identities and shares cannot be changed through ordinary property edits; later changes require an append-only ownership-transfer record.
+- Multiple management companies retain independent landlord/property CRM links when one company's property relationships are refreshed.
 
 ## Authorization contract
 - Only `workspace_memberships.status = 'active'` with a non-null `accepted_at` grants access.
@@ -29,9 +32,10 @@ Make workspace identity and membership the authoritative ownership and access bo
 4. Normalize company membership helper functions.
 5. Add `properties.workspace_id`, backfill it from company ownership first and personal ownership otherwise, then enforce NOT NULL.
 6. Keep legacy identity columns and existing business-record IDs intact while application routes are migrated.
-7. Reconcile the portfolio and legal-owner branch to use `workspace_id` rather than treating `company_id` as a workspace.
-8. Migrate remaining customer-owned tables and storage policies in separately reviewed slices.
-9. Add cross-workspace isolation tests before the document schema is introduced.
+7. Reconcile portfolios, ownership history, and management agreements to use `workspace_id` and canonical memberships.
+8. Add validated active-company selection for users who belong to multiple company workspaces.
+9. Migrate remaining customer-owned tables and storage policies in separately reviewed slices.
+10. Add cross-workspace isolation tests before the document schema is introduced.
 
 ## Explicitly deferred
 - No live database migration is applied by this change.
