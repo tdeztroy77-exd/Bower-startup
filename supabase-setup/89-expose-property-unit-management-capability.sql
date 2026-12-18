@@ -398,7 +398,7 @@ $function$;
 revoke all on function public.guard_property_unit_identity() from public, anon, authenticated;
 drop trigger if exists property_unit_identity_immutable on public.property_units;
 create trigger property_unit_identity_immutable
-  before update of property_id, created_by on public.property_units
+  before update on public.property_units
   for each row execute function public.guard_property_unit_identity();
 
 comment on function public.can_manage_property(uuid) is
