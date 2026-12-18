@@ -150,6 +150,7 @@ test("landlord profiles preserve cross-module property and company relationships
 test("portfolios are workspace groupings with independent property links", () => {
   const migration = read("../supabase-setup/82-property-portfolios-foundation.sql")
   const portfolioApi = read("../app/api/portfolios/route.ts")
+  const portfolioItemApi = read("../app/api/portfolios/[id]/route.ts")
   const propertyLinksApi = read("../app/api/portfolios/[id]/properties/route.ts")
   const portfolioPage = read("../app/dashboard/portfolios/page.tsx")
   const sidebar = read("../components/dashboard-sidebar.tsx")
@@ -161,6 +162,10 @@ test("portfolios are workspace groupings with independent property links", () =>
   assert.match(migration, /public\.company_role\(company_id, private\.current_bower_user_id\(\)\) in \('admin', 'manager'\)/)
   assert.match(migration, /A portfolio is a workspace-scoped grouping, not a legal ownership record/)
   assert.match(portfolioApi, /withAuth/)
+  assert.match(portfolioItemApi, /export const PATCH/)
+  assert.match(portfolioItemApi, /status !== "active"/)
+  assert.match(portfolioPage, /toggleArchive/)
+  assert.match(portfolioPage, /Archived portfolios are read-only/)
   assert.match(portfolioApi, /property_portfolios/)
   assert.match(propertyLinksApi, /property_portfolio_properties/)
   assert.match(propertyLinksApi, /added_by: userId/)
