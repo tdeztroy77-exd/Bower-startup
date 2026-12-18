@@ -217,6 +217,8 @@ test("legal owners receive metadata access without inheriting tenant or finance 
   const migration = read("../supabase-setup/84-legal-owner-read-access.sql")
   assert.match(migration, /private\.can_view_legal_owner_property/)
   assert.match(migration, /properties_select_legal_owner/)
+  assert.match(migration, /contacts_select_linked_owner_identity/)
+  assert.match(migration, /linked_user_id = private\.current_bower_user_id\(\)/)
   assert.match(migration, /property_party_roles_select_legal_owner/)
   assert.match(migration, /property_units_select_legal_owner/)
   assert.match(migration, /property_management_arrangements_select_legal_owner/)
