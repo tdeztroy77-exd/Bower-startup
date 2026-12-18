@@ -1,0 +1,55 @@
+-- 84-legal-owner-read-access.sql
+-- Legal ownership grants read access to property and agreement metadata only.
+-- It does not grant generic property-service access to tenants, payments,
+-- expenses, private documents, maintenance administration or workspaces.
+
+create or replace function private.can_view_legal_owner_property(target_property_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from public.property_party_roles r
+    join public.contacts c on c.id = r.contact_id
+    where r.property_id = target_property_id
+      and r.role = 'owner'
+      and (
+        c.linked_user_id = private.current_bower_user_id()
+        or (
+          c.company_id is not null
+          and public.is_company_member(c.company_id, private.current_bower_user_id())
+        )
+      )
+  );
+$function$;
+
+revoke all on function private.can_view_legal_owner_property(uuid) from public, anon;
+grant execute on function private.can_view_legal_owner_property(uuid) to authenticated;
+
+drop policy if exists properties_select_legal_owner on public.properties;
+create policy properties_select_legal_owner
+on public.properties for select to authenticated
+using (private.can_view_legal_owner_property(id));
+
+drop policy if exists property_party_roles_select_legal_owner on public.property_party_roles;
+create policy property_party_roles_select_legal_owner
+on public.property_party_roles for select to authenticated
+using (private.can_view_legal_owner_property(property_id));
+
+drop policy if exists property_units_select_legal_owner on public.property_units;
+create policy property_units_select_legal_owner
+on public.property_units for select to authenticated
+using (private.can_view_legal_owner_property(property_id));
+
+drop policy if exists property_management_arrangements_select_legal_owner on public.property_management_arrangements;
+create policy property_management_arrangements_select_legal_owner
+on public.property_management_arrangements for select to authenticated
+using (private.can_view_legal_owner_property(property_id));
+
+comment on function private.can_view_legal_owner_property(uuid) is
+  'Read-only legal owner relationship predicate. Deliberately separate from property service permissions.';
+
+notify pgrst, 'reload schema';
