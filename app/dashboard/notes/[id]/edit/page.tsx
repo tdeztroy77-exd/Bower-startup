@@ -2,8 +2,10 @@ import { NoteForm } from "@/components/note-form"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
 
 export default async function EditNotePage({
   params,
@@ -17,7 +19,7 @@ export default async function EditNotePage({
   } = await supabase.auth.getUser()
   if (!user) redirect("/auth/login")
 
-  const { data: note } = await supabase
+  const { data: rawNote } = await supabase
     .from("notes")
     .select("*")
     .eq("id", id)
