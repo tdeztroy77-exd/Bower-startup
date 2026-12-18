@@ -7,6 +7,9 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
+
+export const runtime = "nodejs"
 import { formatDate, tenantName } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
@@ -108,8 +111,13 @@ export default async function NotesPage() {
     console.error("[bower] notes fetch error", error)
   }
 
-  const pinnedNotes = notes?.filter((note: any) => note.is_pinned) || []
-  const regularNotes = notes?.filter((note: any) => !note.is_pinned) || []
+  const safeNotes = (notes ?? []).map((note: Record<string, any>) => {
+    const safe = decryptRow("notes", note)
+    if (safe.tenants) safe.tenants = decryptRow("tenants", safe.tenants)
+    return safe
+  })
+  const pinnedNotes = safeNotes.filter((note: any) => note.is_pinned)
+  const regularNotes = safeNotes.filter((note: any) => !note.is_pinned)
   const recentNotes =
     notes?.filter((note: any) => {
       const noteDate = new Date(note.created_at)
@@ -136,7 +144,7 @@ export default async function NotesPage() {
       <div className="border-y border-border/60 bg-border/60 grid gap-px sm:grid-cols-3">
         <StatCard
           label="All notes"
-          value={notes?.length || 0}
+          value={safeNotes.length}
           icon={StickyNote}
           hint="Including pinned notes"
         />
@@ -171,7 +179,7 @@ export default async function NotesPage() {
         </section>
       ) : null}
 
-      {notes && notes.length > 0 && regularNotes.length > 0 ? (
+      {safeNotes.length > 0 && regularNotes.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
             All notes
@@ -184,7 +192,7 @@ export default async function NotesPage() {
         </section>
       ) : null}
 
-      {!notes || notes.length === 0 ? (
+      {safeNotes.length === 0 ? (
         <Panel bodyClassName="p-0">
           <EmptyBlock
             icon={StickyNote}
