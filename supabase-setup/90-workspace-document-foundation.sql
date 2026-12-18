@@ -1079,7 +1079,13 @@ alter table public.esign_events enable row level security;
 create policy documents_select_workspace
   on public.documents for select to authenticated
   using (
-    private.is_workspace_member(workspace_id)
+    (
+      private.is_workspace_member(workspace_id)
+      and (
+        tenant_id is null
+        or private.can_access_property_service(property_id, unit_id, array['tenant_relations']::text[])
+      )
+    )
     or (
       property_id is not null
       and tenant_id is null
@@ -1105,12 +1111,20 @@ create policy documents_update_workspace
   using (
     private.is_workspace_member(workspace_id)
     and (
+      tenant_id is null
+      or private.can_access_property_service(property_id, unit_id, array['tenant_relations']::text[])
+    )
+    and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
     )
   )
   with check (
     private.is_workspace_member(workspace_id)
+    and (
+      tenant_id is null
+      or private.can_access_property_service(property_id, unit_id, array['tenant_relations']::text[])
+    )
     and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
@@ -1124,7 +1138,13 @@ create policy document_versions_select_workspace
       select 1 from public.documents d
       where d.id = document_id
         and (
-          private.is_workspace_member(d.workspace_id)
+          (
+            private.is_workspace_member(d.workspace_id)
+            and (
+              d.tenant_id is null
+              or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+            )
+          )
           or (
             d.property_id is not null
             and d.tenant_id is null
@@ -1147,6 +1167,10 @@ create policy document_versions_insert_workspace
           d.created_by = private.current_bower_user_id()
           or private.can_manage_workspace_documents(d.workspace_id)
         )
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
     )
   );
 
@@ -1155,10 +1179,28 @@ create policy document_versions_update_upload_state
   using (
     created_by = private.current_bower_user_id()
     and private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
   )
   with check (
     created_by = private.current_bower_user_id()
     and private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
   );
 
 create policy document_categories_select_workspace
@@ -1249,19 +1291,48 @@ create policy workspace_document_settings_update
 
 create policy document_deliveries_select_workspace
   on public.document_deliveries for select to authenticated
-  using (private.is_workspace_member(workspace_id));
+  using (
+    private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
+  );
 
 create policy document_deliveries_insert_workspace
   on public.document_deliveries for insert to authenticated
   with check (
     created_by = private.current_bower_user_id()
     and private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
   );
 
 create policy document_deliveries_update_workspace
   on public.document_deliveries for update to authenticated
   using (
     private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
     and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
@@ -1269,6 +1340,15 @@ create policy document_deliveries_update_workspace
   )
   with check (
     private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
     and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
@@ -1277,18 +1357,54 @@ create policy document_deliveries_update_workspace
 
 create policy document_delivery_events_select_workspace
   on public.document_delivery_events for select to authenticated
-  using (private.is_workspace_member(workspace_id));
+  using (
+    private.is_workspace_member(workspace_id)
+    and exists (
+      select 1
+      from public.document_deliveries dd
+      join public.documents d on d.id = dd.document_id
+      where dd.id = delivery_id
+        and dd.workspace_id = workspace_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
+  );
 
 create policy document_delivery_events_insert_workspace
   on public.document_delivery_events for insert to authenticated
   with check (
     created_by = private.current_bower_user_id()
     and private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.document_deliveries dd
+      join public.documents d on d.id = dd.document_id
+      where dd.id = delivery_id
+        and dd.workspace_id = workspace_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
   );
 
 create policy esign_requests_select_workspace
   on public.esign_requests for select to authenticated
-  using (private.is_workspace_member(workspace_id));
+  using (
+    private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
+  );
 
 create policy esign_requests_insert_workspace
   on public.esign_requests for insert to authenticated
@@ -1302,6 +1418,15 @@ create policy esign_requests_update_workspace
   on public.esign_requests for update to authenticated
   using (
     private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
     and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
@@ -1309,6 +1434,15 @@ create policy esign_requests_update_workspace
   )
   with check (
     private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
     and (
       created_by = private.current_bower_user_id()
       or private.can_manage_workspace_documents(workspace_id)
