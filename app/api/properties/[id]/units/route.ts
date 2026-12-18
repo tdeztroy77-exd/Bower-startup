@@ -46,7 +46,14 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     .eq("property_id", params.id)
     .order("unit_code", { ascending: true })
   if (error) return dbError("app/api/properties/[id]/units/route.ts", error, 500)
-  return successResponse(data ?? [])
+
+  const { data: canManage, error: permissionError } = await supabase.rpc(
+    "can_manage_property",
+    { target_property_id: params.id },
+  )
+  if (permissionError) return dbError("app/api/properties/[id]/units/route.ts:permission", permissionError, 500)
+
+  return successResponse({ units: data ?? [], can_manage: canManage === true })
 })
 
 export const POST = withAuth(async (req, { supabase, userId }, params) => {
