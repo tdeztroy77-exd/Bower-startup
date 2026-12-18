@@ -24,6 +24,7 @@ type Unit = {
   floor_label: string | null
   rent_amount: number | null
   status: string
+  can_manage?: boolean
 }
 
 type Workspace = {
@@ -71,7 +72,7 @@ async function readJson(response: Response) {
 
 export function PropertyManagementPanel({ propertyId }: { propertyId: string }) {
   const [units, setUnits] = useState<Unit[]>([])
-  const [canManageUnits, setCanManageUnits] = useState(false)
+  const [canCreateUnits, setCanCreateUnits] = useState(false)
   const [agreements, setAgreements] = useState<Arrangement[]>([])
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [loading, setLoading] = useState(true)
@@ -108,7 +109,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
         readJson(unitResponse), readJson(agreementResponse), readJson(workspaceResponse),
       ])
       setUnits(Array.isArray(unitData?.units) ? unitData.units : [])
-      setCanManageUnits(unitData?.can_manage === true)
+      setCanCreateUnits(unitData?.can_manage_create === true)
       setAgreements(Array.isArray(agreementData) ? agreementData : [])
       setWorkspaces(Array.isArray(workspaceData?.workspaces) ? workspaceData.workspaces : [])
     } catch (loadError) {
@@ -332,14 +333,14 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
           {loading ? <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading units…</div> : units.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 pr-4">Unit</th><th className="pb-2 pr-4">Type</th><th className="pb-2 pr-4">Rent</th><th className="pb-2 pr-4">Status</th>{canManageUnits ? <th className="pb-2">Action</th> : null}</tr></thead>
+                <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 pr-4">Unit</th><th className="pb-2 pr-4">Type</th><th className="pb-2 pr-4">Rent</th><th className="pb-2 pr-4">Status</th>{units.some((unit) => unit.can_manage) ? <th className="pb-2">Action</th> : null}</tr></thead>
                 <tbody>
                   {units.map((unit) => <tr key={unit.id} className="border-t border-border/70">
                     <td className="py-3 pr-4"><div className="font-medium text-foreground">{unit.unit_code}</div><div className="text-xs text-muted-foreground">{unit.name || unit.floor_label || "—"}</div></td>
                     <td className="py-3 pr-4 capitalize">{unit.unit_type}</td>
                     <td className="py-3 pr-4 tabular-nums">{unit.rent_amount == null ? "—" : `KES ${Number(unit.rent_amount).toLocaleString()}`}</td>
                     <td className="py-3 pr-4"><span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{unit.status}</span></td>
-                    {canManageUnits ? <td className="py-3">
+                    {unit.can_manage ? <td className="py-3">
                       <div className="flex flex-wrap gap-3">
                         <button type="button" onClick={() => editUnit(unit)} className="text-xs font-medium text-primary underline-offset-2 hover:underline">Edit</button>
                         {unit.status === "inactive" ? <span className="text-xs text-muted-foreground">Retired</span> : <button type="button" onClick={() => void updateUnitStatus(unit, "inactive")} className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Retire</button>}
@@ -351,7 +352,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
             </div>
           ) : <p className="py-5 text-sm text-muted-foreground">No units recorded.</p>}
 
-          {canManageUnits ? <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
+          {canCreateUnits ? <details open={Boolean(editingUnitId)} className="mt-4 rounded-lg border border-dashed border-border p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-primary"><Plus className="size-4" />{editingUnitId ? "Edit unit" : "Add a unit"}</summary>
             <form onSubmit={submitUnit} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <label><span className={labelClass}>Unit code *</span><input required maxLength={80} className={inputClass} value={unitForm.unit_code} onChange={(e) => setUnitForm({ ...unitForm, unit_code: e.target.value })} placeholder="A-01" /></label>
