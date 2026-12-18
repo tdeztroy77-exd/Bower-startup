@@ -16,7 +16,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 type PriorityTone = "danger" | "warning" | "info" | "neutral"
@@ -83,17 +83,7 @@ export default function MaintenanceDetailPage() {
     if (!params?.id) return
     const fetchRequest = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("maintenance_requests")
-          .select(`
-            *,
-            properties (id, name, address),
-            tenants (id, full_name, first_name, last_name, email, phone)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
+        const data = await apiFetch<any>(`/api/maintenance/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setMaintenanceRequest(data)
       } catch (error) {
