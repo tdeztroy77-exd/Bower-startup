@@ -25,9 +25,9 @@ declare
      or (nullif(p_first_name, '') is not null and p_first_name !~ v_envelope_pattern)
      or (nullif(p_last_name, '') is not null and p_last_name !~ v_envelope_pattern)
      or (nullif(p_email, '') is not null and
-         (p_email !~ v_envelope_pattern or p_email_blind_index !~ v_blind_index_pattern))
+         (p_email !~ v_envelope_pattern or p_email_blind_index is null or p_email_blind_index !~ v_blind_index_pattern))
      or (nullif(p_phone, '') is not null and
-         (p_phone !~ v_envelope_pattern or p_phone_blind_index !~ v_blind_index_pattern))
+         (p_phone !~ v_envelope_pattern or p_phone_blind_index is null or p_phone_blind_index !~ v_blind_index_pattern))
      or p_private_payload_ciphertext is null
      or p_private_payload_ciphertext !~ v_envelope_pattern then
     raise exception 'Invalid or unencrypted tenant identity payload' using errcode = '22023';

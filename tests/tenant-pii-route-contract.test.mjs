@@ -109,6 +109,8 @@ test("atomic tenant identity RPC rejects plaintext and updates blind indexes", (
   assert.match(route, /p_email_blind_index: encryptedBase\.email_blind_index/)
   assert.match(route, /p_phone_blind_index: encryptedBase\.phone_blind_index/)
   assert.match(migration, /p_full_name is null or p_full_name !~ v_envelope_pattern/)
+  assert.match(migration, /p_email_blind_index is null/)
+  assert.match(migration, /p_phone_blind_index is null/)
   assert.match(migration, /email_blind_index = p_email_blind_index/)
   assert.match(migration, /phone_blind_index = p_phone_blind_index/)
 })
