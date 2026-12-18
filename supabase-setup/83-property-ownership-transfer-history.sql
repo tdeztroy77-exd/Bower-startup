@@ -41,17 +41,10 @@ as $function$
     from public.properties p
     where p.id = target_property_id
       and (
-        p.user_id = private.current_bower_user_id()
+        (p.company_id is null and p.user_id = private.current_bower_user_id())
         or (
           p.company_id is not null
           and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
-        )
-        or exists (
-          select 1
-          from public.managed_landlord_properties mlp
-          join public.managed_landlords ml on ml.id = mlp.landlord_id
-          where mlp.property_id = p.id
-            and ml.user_id = private.current_bower_user_id()
         )
       )
   );
@@ -101,6 +94,8 @@ declare
   v_property public.properties%rowtype;
   v_previous_owners jsonb;
   v_new_owners jsonb;
+  v_relationships jsonb;
+  v_management jsonb;
   v_owner_count integer;
   v_distinct_owner_count integer;
   v_primary_count integer;
@@ -235,22 +230,51 @@ begin
   )
   returning id into v_transfer_id;
 
-  -- Replace legal-owner rows only. Managers, agents, tenants, rent, expenses,
-  -- documents, work orders, agreements and portfolio links are untouched.
-  delete from public.property_party_roles
-  where property_id = p_property_id
-    and role = 'owner';
-
-  insert into public.property_party_roles (
-    user_id, property_id, contact_id, role, ownership_percentage, is_primary
+  -- Preserve every non-owner relationship and replace the legal-owner set
+  -- through the existing atomic management transaction. That transaction also
+  -- rebuilds managed_landlord_properties links after owner-role IDs change.
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'contact_id', r.contact_id,
+        'role', r.role,
+        'ownership_percentage', r.ownership_percentage,
+        'management_scope', r.management_scope,
+        'is_primary', r.is_primary
+      ) order by r.created_at, r.id
+    ),
+    '[]'::jsonb
   )
-  select
-    v_actor, p_property_id, x.contact_id, 'owner',
-    x.ownership_percentage, coalesce(x.is_primary, false)
+  into v_relationships
+  from public.property_party_roles r
+  where r.property_id = p_property_id
+    and r.role <> 'owner';
+
+  select v_relationships || coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'contact_id', x.contact_id,
+        'role', 'owner',
+        'ownership_percentage', x.ownership_percentage,
+        'is_primary', coalesce(x.is_primary, false)
+      ) order by x.contact_id
+    ),
+    '[]'::jsonb
+  )
+  into v_relationships
   from jsonb_to_recordset(p_new_owners) as x(
     contact_id uuid,
     ownership_percentage numeric,
     is_primary boolean
+  );
+
+  v_management := public.save_property_management(
+    p_property_id,
+    v_property.company_id,
+    null,
+    case when v_property.company_id is null then null else v_property.managing_agent_id end,
+    case when v_property.company_id is null then null else v_property.assigned_member_id end,
+    v_relationships
   );
 
   update public.properties
