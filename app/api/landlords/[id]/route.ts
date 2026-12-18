@@ -173,11 +173,14 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       leadMemberId: landlord.lead_member_id,
       partyType: first(landlord.contact as any)?.party_type ?? null,
     },
-    properties: (landlord.properties ?? []).map((item: any) => ({
-      ...item.property,
-      ownership_percentage: item.ownership_percentage,
-      ownership_link_id: item.id,
-    })),
+    properties: (landlord.properties ?? []).map((item: any) => {
+      const property = first(item.property as any)
+      return property ? {
+        ...property,
+        ownership_percentage: item.ownership_percentage,
+        ownership_link_id: item.id,
+      } : null
+    }).filter(Boolean),
     assignments: assignmentsResult.data ?? [],
     tasks: tasksResult.data ?? [],
     channels: channelsResult.data ?? [],
