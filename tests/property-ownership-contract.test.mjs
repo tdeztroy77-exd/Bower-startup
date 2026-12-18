@@ -103,6 +103,8 @@ test("landlord directory reads through the authenticated server API", () => {
   assert.match(landlordApi, /property_party_roles/)
   assert.match(landlordApi, /managed_landlords/)
   assert.match(landlordApi, /managed_landlord_properties/)
+  assert.match(landlordApi, /\.order\("onboarded_at", \{ ascending: true \}\)/)
+  assert.doesNotMatch(landlordApi, /\.from\("managed_landlords"\)[\s\S]{0,500}\.order\("created_at"/)
   assert.match(landlordApi, /isMissingTableError/)
   assert.match(landlordApi, /successResponse\(\{[\s\S]*rows,[\s\S]*migrationPending/)
   assert.match(landlordPage, /apiFetch<\{ rows: LandlordRow\[\]; migrationPending: boolean \}>\("\/api\/landlords"\)/)
