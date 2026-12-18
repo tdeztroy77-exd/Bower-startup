@@ -386,7 +386,8 @@ language plpgsql
 set search_path = pg_catalog
 as $function$
 begin
-  if new.property_id is distinct from old.property_id
+  if new.id is distinct from old.id
+     or new.property_id is distinct from old.property_id
      or new.created_by is distinct from old.created_by then
     raise exception 'property_unit_identity_is_immutable' using errcode = '42501';
   end if;
