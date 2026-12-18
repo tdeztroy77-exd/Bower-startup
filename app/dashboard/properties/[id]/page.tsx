@@ -111,17 +111,19 @@ export default function PropertyPage() {
             <StatusPill tone={propertyTone(property.status)} dot>
               {property.status || "unknown"}
             </StatusPill>
-            <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
-              <Link href={`/dashboard/properties/${property.id}/edit`}>
-                <Pencil /> Edit
-              </Link>
-            </Button>
-            <DeleteButton
-              endpoint={`/api/properties/${property.id}`}
-              resource="property"
-              redirectTo="/dashboard/properties"
-              className="rounded-lg bg-card text-destructive hover:text-destructive"
-            />
+            {canManageProperty ? <>
+              <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
+                <Link href={`/dashboard/properties/${property.id}/edit`}>
+                  <Pencil /> Edit
+                </Link>
+              </Button>
+              <DeleteButton
+                endpoint={`/api/properties/${property.id}`}
+                resource="property"
+                redirectTo="/dashboard/properties"
+                className="rounded-lg bg-card text-destructive hover:text-destructive"
+              />
+            </> : null}
           </>
         }
       />
@@ -180,16 +182,16 @@ export default function PropertyPage() {
                 </div>
               </div>
             ) : null}
-            <div className="flex justify-end">
+            {canManageProperty ? <div className="flex justify-end">
               <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
                 <Link href={`/dashboard/properties/${property.id}/edit`}>Edit relationships</Link>
               </Button>
-            </div>
+            </div> : null}
           </div>
         )}
       </Panel>
 
-      <PropertyOwnershipTransferPanel propertyId={property.id} />
+      {canManageOwnershipTransfer ? <PropertyOwnershipTransferPanel propertyId={property.id} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Property details" description="Recorded facts for this property.">
