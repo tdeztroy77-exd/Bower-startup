@@ -24,6 +24,7 @@ test("pending and unaccepted invitations never grant workspace access", () => {
   assert.match(migration, /tm\.status = 'active' and tm\.accepted_at is not null/)
   assert.match(migration, /else 'invited'/)
   assert.match(migration, /workspace_memberships_acceptance_check/)
+  assert.match(migration, /if tg_op = 'DELETE' then[\\s\\S]*?return old;/)
   assert.match(migration, /Workspace owner membership cannot be removed or downgraded/)
   assert.match(migration, /Workspace identity is immutable/)
 })

@@ -203,9 +203,15 @@ begin
   from public.workspaces w
   where w.id = old.workspace_id;
 
+  if tg_op = 'DELETE' then
+    if old.user_id = v_owner_user_id then
+      raise exception 'Workspace owner membership cannot be removed or downgraded';
+    end if;
+    return old;
+  end if;
+
   if old.user_id = v_owner_user_id then
-    if tg_op = 'DELETE'
-       or new.workspace_id is distinct from old.workspace_id
+    if new.workspace_id is distinct from old.workspace_id
        or new.user_id is distinct from old.user_id
        or new.status is distinct from 'active'
        or new.accepted_at is null
@@ -218,9 +224,6 @@ begin
     end if;
   end if;
 
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
   return new;
 end;
 $function$;
