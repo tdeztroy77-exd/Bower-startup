@@ -101,3 +101,14 @@ test("migration 71 is validation-only and migration 81 owns destructive cleanup"
   assert.match(retire, /drop column if exists national_id/)
   assert.match(retire, /C2B payer PII/)
 })
+
+
+test("atomic tenant identity RPC rejects plaintext and updates blind indexes", () => {
+  const route = read("../app/api/tenants/[id]/personal-data/route.ts")
+  const migration = read("../supabase-setup/80-tenant-application-security-reconciliation.sql")
+  assert.match(route, /p_email_blind_index: encryptedBase\.email_blind_index/)
+  assert.match(route, /p_phone_blind_index: encryptedBase\.phone_blind_index/)
+  assert.match(migration, /p_full_name is null or p_full_name !~ v_envelope_pattern/)
+  assert.match(migration, /email_blind_index = p_email_blind_index/)
+  assert.match(migration, /phone_blind_index = p_phone_blind_index/)
+})

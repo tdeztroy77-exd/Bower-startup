@@ -275,9 +275,9 @@ export const PUT = withAuth(async (request, { supabase }, params) => {
     first_name: tenantUpdate.first_name,
     last_name: tenantUpdate.last_name,
     full_name: displayName,
-    email: tenantUpdate.email ?? tenant.email,
-    phone: tenantUpdate.phone ?? tenant.phone,
-  })
+    email: tenantUpdate.email === undefined ? tenant.email : tenantUpdate.email,
+    phone: tenantUpdate.phone === undefined ? tenant.phone : tenantUpdate.phone,
+  }) as Record<string, string | null>
   const { error: profileError } = await supabase.rpc("update_tenant_identity_profile", {
     p_tenant_id: params.id,
     p_tenant_type: encryptedBase.tenant_type,
@@ -286,6 +286,8 @@ export const PUT = withAuth(async (request, { supabase }, params) => {
     p_full_name: encryptedBase.full_name,
     p_email: encryptedBase.email,
     p_phone: encryptedBase.phone,
+    p_email_blind_index: encryptedBase.email_blind_index,
+    p_phone_blind_index: encryptedBase.phone_blind_index,
     p_private_payload_ciphertext: payloadCiphertext,
   })
   if (profileError) {
