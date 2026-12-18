@@ -141,6 +141,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
   if (channelsResult.error) return dbError("app/api/landlords/[id]:channels", channelsResult.error)
 
   let maintenance: Array<Record<string, unknown>> = []
+  let portfolios: Array<Record<string, unknown>> = []
   let relatedCounts = { tenants: 0, rentPayments: 0, expenses: 0, documents: 0 }
   if (propertyIds.length) {
     const [maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount, portfolioLinksResult] = await Promise.all([
@@ -163,6 +164,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
     if (portfolioLinksResult.error && !isMissingTableError(portfolioLinksResult.error)) return dbError("app/api/landlords/[id]:portfolios", portfolioLinksResult.error)
     maintenance = maintenanceResult.data ?? []
+    portfolios = (portfolioLinksResult.data ?? []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id)
     relatedCounts = {
       tenants: tenantsCount.count ?? 0,
       rentPayments: paymentsCount.count ?? 0,
@@ -196,7 +198,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     tasks: tasksResult.data ?? [],
     channels: channelsResult.data ?? [],
     maintenance,
-    portfolios: (propertyIds.length ? (typeof portfolioLinksResult === "undefined" ? [] : portfolioLinksResult.data ?? []) : []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id),
+    portfolios,
     relatedCounts,
   })
 })
