@@ -95,7 +95,10 @@ declare
   v_previous_owners jsonb;
   v_new_owners jsonb;
   v_relationships jsonb;
-  v_management jsonb;
+  v_owner record;
+  v_managed_landlord_id uuid;
+  v_primary_landlord_id uuid;
+  v_slug text;
   v_owner_count integer;
   v_distinct_owner_count integer;
   v_primary_count integer;
@@ -268,17 +271,63 @@ begin
     is_primary boolean
   );
 
-  v_management := public.save_property_management(
-    p_property_id,
-    v_property.company_id,
-    null,
-    case when v_property.company_id is null then null else v_property.managing_agent_id end,
-    case when v_property.company_id is null then null else v_property.assigned_member_id end,
-    v_relationships
-  );
+  -- Reuse the established relationship replacement transaction. Unlike the
+  -- broader management-save function, this permits the actual property owner
+  -- to update title records even when a third-party company manages the asset.
+  perform public.replace_property_party_roles(p_property_id, v_relationships);
+
+  -- Rebuild only the company-to-landlord/property association records. The
+  -- landlord identities are upserted by their existing company/contact key;
+  -- unrelated assignments, channels, tasks, agreements and tenant records
+  -- remain attached to their existing landlord/property identifiers.
+  delete from public.managed_landlord_properties
+  where property_id = p_property_id;
+
+  if v_property.company_id is not null then
+    for v_owner in
+      select r.id as relationship_id, r.contact_id, r.ownership_percentage, r.is_primary,
+             c.name, c.email, c.phone, c.linked_user_id
+        from public.property_party_roles r
+        join public.contacts c on c.id = r.contact_id
+       where r.property_id = p_property_id and r.role = 'owner'
+       order by r.is_primary desc, r.created_at asc
+    loop
+      v_slug := trim(both '-' from regexp_replace(lower(v_owner.name), '[^a-z0-9]+', '-', 'g'))
+                || '-' || substr(v_owner.contact_id::text, 1, 8);
+
+      insert into public.managed_landlords (
+        company_id, user_id, name, slug, units, contact_email, contact_phone,
+        status, contact_id, contact_role
+      ) values (
+        v_property.company_id, v_owner.linked_user_id, v_owner.name, v_slug, 0,
+        v_owner.email, v_owner.phone, 'active', v_owner.contact_id, 'owner'
+      )
+      on conflict (company_id, contact_id) where contact_id is not null
+      do update set
+        name = excluded.name,
+        contact_email = excluded.contact_email,
+        contact_phone = excluded.contact_phone,
+        user_id = coalesce(excluded.user_id, managed_landlords.user_id),
+        status = case when managed_landlords.status = 'offboarded' then 'active' else managed_landlords.status end
+      returning id into v_managed_landlord_id;
+
+      insert into public.managed_landlord_properties (
+        company_id, landlord_id, property_id, property_party_role_id,
+        ownership_percentage, created_by
+      ) values (
+        v_property.company_id, v_managed_landlord_id, p_property_id, v_owner.relationship_id,
+        v_owner.ownership_percentage, v_actor
+      );
+
+      if v_primary_landlord_id is null then
+        v_primary_landlord_id := v_managed_landlord_id;
+      end if;
+    end loop;
+  end if;
 
   update public.properties
-  set ownership_status = 'verified',
+  set landlord_id = v_primary_landlord_id,
+      ownership_status = 'verified',
       updated_at = now()
   where id = p_property_id;
 
