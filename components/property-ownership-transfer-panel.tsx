@@ -134,7 +134,7 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
 
           {canTransfer ? <div className="border-t border-border/70 pt-4">
             <h3 className="text-sm font-semibold">Record a transfer</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Only the property owner or owning-company administrators/managers can record a legal ownership change.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Only a user explicitly linked to a legal-owner contact can record a legal ownership change.</p>
             <form onSubmit={submitTransfer} className="mt-4 space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs text-muted-foreground">Effective date
