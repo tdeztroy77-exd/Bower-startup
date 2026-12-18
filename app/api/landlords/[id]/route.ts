@@ -46,7 +46,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (rolesResult.error) return dbError("app/api/landlords/[id]:ownership", rolesResult.error)
     if (!contactResult.data) return errorResponse("Owner contact not found", 404)
 
-    const propertyIds = [...new Set((rolesResult.data ?? []).map((item) => item.property_id))]
+    const propertyIds = [...new Set((rolesResult.data ?? []).map((item: { property_id: string }) => item.property_id))]
     const [propertiesResult, tasksResult, maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount, portfolioLinksResult] = await Promise.all([
       propertyIds.length
         ? supabase
@@ -89,7 +89,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (portfolioLinksResult.error && !isMissingTableError(portfolioLinksResult.error)) return dbError("app/api/landlords/[id]:portfolios", portfolioLinksResult.error)
 
     const propertyById = new Map((propertiesResult.data ?? []).map((property: any) => [property.id, property]))
-    const ownershipRelationships = (rolesResult.data ?? []).map((role) => ({
+    const ownershipRelationships = (rolesResult.data ?? []).map((role: any) => ({
       ...role,
       property: propertyById.get(role.property_id) ?? null,
     }))
@@ -100,7 +100,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       ownershipRelationships,
       properties: propertiesResult.data ?? [],
       tasks: tasksResult.data ?? [],
-      maintenance: (maintenanceResult.data ?? []).map((row) => decryptRow("maintenance_requests", row as Record<string, unknown>)),
+      maintenance: (maintenanceResult.data ?? []).map((row: Record<string, unknown>) => decryptRow("maintenance_requests", row as Record<string, unknown>)),
       portfolios: (portfolioLinksResult.data ?? []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id),
       relatedCounts: {
         tenants: tenantsCount.count ?? 0,
