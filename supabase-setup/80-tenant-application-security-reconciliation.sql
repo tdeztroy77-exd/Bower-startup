@@ -35,8 +35,8 @@ begin
   end if;
 
   if p_tenant_type is null or p_tenant_type not in ('individual', 'organisation')
-     or nullif(btrim(coalesce(p_full_name, '')), '') is null
-     or p_full_name !~ v_envelope_pattern
+     or p_full_name is null or p_full_name !~ v_envelope_pattern
+     or nullif(btrim(p_full_name), '') is null
      or (nullif(p_first_name, '') is not null and p_first_name !~ v_envelope_pattern)
      or (nullif(p_last_name, '') is not null and p_last_name !~ v_envelope_pattern)
      or (nullif(p_email, '') is not null and (
