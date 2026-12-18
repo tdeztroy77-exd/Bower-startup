@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { Handshake, Loader2, Users } from "lucide-react"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -103,7 +104,7 @@ export default function LandlordsPage() {
               <tbody>
                 {filtered.map((row) => (
                   <tr key={`${row.source}-${row.id}`}>
-                    <td><div className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-full bg-secondary text-primary"><Users className="size-4" /></span><span className="font-medium text-foreground">{row.name}</span></div></td>
+                    <td><div className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-full bg-secondary text-primary"><Users className="size-4" /></span><Link href={`/dashboard/landlords/${encodeURIComponent(row.id)}?source=${row.source}`} className="font-medium text-foreground hover:text-primary">{row.name}</Link></div></td>
                     <td className="capitalize">{row.role}{row.ownership !== null ? ` · ${row.ownership}%` : ""}</td>
                     <td>{row.propertyName || "—"}</td>
                     <td className="hidden md:table-cell">{row.email ? <a className="text-muted-foreground hover:text-primary" href={`mailto:${row.email}`}>{row.email}</a> : "—"}</td>
