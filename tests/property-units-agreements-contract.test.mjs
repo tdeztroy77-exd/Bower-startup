@@ -59,6 +59,8 @@ assert.match(apiHelpers, /err instanceof HttpError[\s\S]*?errorResponse\(err\.me
 assert.match(unitsApi, /from\("property_units"\)/)
 assert.match(unitsApi, /rpc\("can_manage_property"/)
 assert.match(unitPermissionsMigration, /private\.can_manage_property\(target_property_id\)/)
+assert.match(unitPermissionsMigration, /private\.can_create_property_units\(target_property_id\)/)
+assert.match(unitPermissionsMigration, /and not exists \([\s\S]*?a\.status = 'active'/)
 assert.match(unitPermissionsMigration, /private\.can_manage_property_unit\(property_id, id\)/)
 assert.match(unitPermissionsMigration, /private\.can_manage_property_workspace\(property_id\)/)
 assert.match(unitPermissionsMigration, /property_units_insert_access/)
