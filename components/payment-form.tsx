@@ -43,17 +43,15 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [tenantsResult, propertiesResult] = await Promise.all([
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id, unit_id, property_units(unit_code, name)")
-          .eq("status", "active")
-          .order("full_name"),
+      const [tenants, propertiesResult] = await Promise.all([
+        apiFetch<any[]>("/api/tenants?status=active").catch((error) => {
+          console.error("[bower] fetch tenants error", error)
+          return []
+        }),
         supabase.from("properties").select("id, name, address").order("name"),
       ])
 
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
+      setTenants(tenants || [])
 
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
       else setProperties(propertiesResult.data || [])
