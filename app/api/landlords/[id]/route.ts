@@ -44,7 +44,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (!contactResult.data) return errorResponse("Owner contact not found", 404)
 
     const propertyIds = [...new Set((rolesResult.data ?? []).map((item) => item.property_id))]
-    const [propertiesResult, tasksResult, maintenanceResult] = await Promise.all([
+    const [propertiesResult, tasksResult, maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount] = await Promise.all([
       propertyIds.length
         ? supabase
             .from("properties")
@@ -65,11 +65,19 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
             .in("property_id", propertyIds)
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null }),
+      propertyIds.length ? supabase.from("tenants").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
+      propertyIds.length ? supabase.from("rent_payments").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
+      propertyIds.length ? supabase.from("expenses").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
+      propertyIds.length ? supabase.from("documents").select("id", { count: "exact", head: true }).in("property_id", propertyIds) : Promise.resolve({ count: 0, error: null }),
     ])
 
     if (propertiesResult.error) return dbError("app/api/landlords/[id]:properties", propertiesResult.error)
     if (tasksResult.error) return dbError("app/api/landlords/[id]:tasks", tasksResult.error)
     if (maintenanceResult.error) return dbError("app/api/landlords/[id]:maintenance", maintenanceResult.error)
+    if (tenantsCount.error) return dbError("app/api/landlords/[id]:tenant_count", tenantsCount.error)
+    if (paymentsCount.error) return dbError("app/api/landlords/[id]:payment_count", paymentsCount.error)
+    if (expensesCount.error) return dbError("app/api/landlords/[id]:expense_count", expensesCount.error)
+    if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
 
     const propertyById = new Map((propertiesResult.data ?? []).map((property: any) => [property.id, property]))
     const ownershipRelationships = (rolesResult.data ?? []).map((role) => ({
@@ -84,6 +92,12 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
       properties: propertiesResult.data ?? [],
       tasks: tasksResult.data ?? [],
       maintenance: maintenanceResult.data ?? [],
+      relatedCounts: {
+        tenants: tenantsCount.count ?? 0,
+        rentPayments: paymentsCount.count ?? 0,
+        expenses: expensesCount.count ?? 0,
+        documents: documentsCount.count ?? 0,
+      },
     })
   }
 
@@ -120,14 +134,30 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
   if (channelsResult.error) return dbError("app/api/landlords/[id]:channels", channelsResult.error)
 
   let maintenance: Array<Record<string, unknown>> = []
+  let relatedCounts = { tenants: 0, rentPayments: 0, expenses: 0, documents: 0 }
   if (propertyIds.length) {
-    const { data, error } = await supabase
-      .from("maintenance_requests")
-      .select("id, title, category, status, priority, property_id, unit_id, responsibility")
-      .in("property_id", propertyIds)
-      .order("created_at", { ascending: false })
-    if (error) return dbError("app/api/landlords/[id]:maintenance", error)
-    maintenance = data ?? []
+    const [maintenanceResult, tenantsCount, paymentsCount, expensesCount, documentsCount] = await Promise.all([
+      supabase.from("maintenance_requests")
+        .select("id, title, category, status, priority, property_id, unit_id, responsibility")
+        .in("property_id", propertyIds)
+        .order("created_at", { ascending: false }),
+      supabase.from("tenants").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
+      supabase.from("rent_payments").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
+      supabase.from("expenses").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
+      supabase.from("documents").select("id", { count: "exact", head: true }).in("property_id", propertyIds),
+    ])
+    if (maintenanceResult.error) return dbError("app/api/landlords/[id]:maintenance", maintenanceResult.error)
+    if (tenantsCount.error) return dbError("app/api/landlords/[id]:tenant_count", tenantsCount.error)
+    if (paymentsCount.error) return dbError("app/api/landlords/[id]:payment_count", paymentsCount.error)
+    if (expensesCount.error) return dbError("app/api/landlords/[id]:expense_count", expensesCount.error)
+    if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
+    maintenance = maintenanceResult.data ?? []
+    relatedCounts = {
+      tenants: tenantsCount.count ?? 0,
+      rentPayments: paymentsCount.count ?? 0,
+      expenses: expensesCount.count ?? 0,
+      documents: documentsCount.count ?? 0,
+    }
   }
 
   return successResponse({
@@ -152,5 +182,6 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     tasks: tasksResult.data ?? [],
     channels: channelsResult.data ?? [],
     maintenance,
+    relatedCounts,
   })
 })
