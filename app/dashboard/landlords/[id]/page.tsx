@@ -149,7 +149,7 @@ export default function LandlordProfilePage() {
               ].filter(Boolean).join(" + ")
               return <div key={agreement.id} className="p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{agreement.company?.name || "Management company"}</p><span className="text-xs text-muted-foreground">{agreement.status}</span></div>
-                <p className="text-sm text-muted-foreground">{property.name}{agreement.unit_id ? ` · Unit ${agreement.unitCode || "linked"}` : " · Whole property"} · {(agreement.service_scope ?? []).join(", ")}</p>
+                <p className="text-sm text-muted-foreground">{property.name}{agreement.unit_id ? ` · Unit ${unitCode || "linked"}` : " · Whole property"} · {(agreement.service_scope ?? []).join(", ")}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Fee: {agreement.fee_model.replaceAll("_", " ")}{feeTerms ? ` · ${feeTerms}` : ""} · {agreement.billing_frequency}</p>
                 <p className="text-xs text-muted-foreground">{agreement.effective_from}{agreement.effective_to ? ` – ${agreement.effective_to}` : " – ongoing"}{agreement.agreement_reference ? ` · Ref ${agreement.agreement_reference}` : ""}{agreement.agreement_document_id ? " · Agreement document attached" : ""}</p>
               </div>
