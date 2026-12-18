@@ -40,13 +40,16 @@ export function NoteForm({ note, isEditing = false }: NoteFormProps) {
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [propertiesResult, tenantRows] = await Promise.all([
+      const [propertiesResult, tenants] = await Promise.all([
         supabase.from("properties").select("id, name, address").order("name"),
-        apiFetch<any[]>("/api/tenants?status=active"),
+        apiFetch<any[]>("/api/tenants?status=active").catch((error) => {
+          console.error("[bower] fetch tenants error", error)
+          return []
+        }),
       ])
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
       else setProperties(propertiesResult.data || [])
-      setTenants(tenantRows || [])
+      setTenants(tenants || [])
     }
     fetchData()
   }, [])
