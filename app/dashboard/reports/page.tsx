@@ -48,6 +48,7 @@ export default async function ReportsPage({
     return <div className="py-16 text-center text-sm text-muted-foreground">Could not load the selected portfolio's property links.</div>
   }
   const portfolioPropertyIds = (portfolioLinksResult?.data ?? []).map((link) => link.property_id)
+  const scopedPropertyIds = portfolioPropertyIds.length ? portfolioPropertyIds : ["00000000-0000-0000-0000-000000000000"]
 
   const now = new Date()
   const windowStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1))
@@ -70,13 +71,13 @@ export default async function ReportsPage({
   const recurringQuery = supabase.from("expenses").select("id", { count: "exact", head: true }).eq("is_recurring", true)
 
   if (selectedPortfolio) {
-    rentQuery.in("property_id", portfolioPropertyIds)
-    expensesQuery.in("property_id", portfolioPropertyIds)
-    propertiesQuery.in("id", portfolioPropertyIds)
-    tenantsQuery.in("property_id", portfolioPropertyIds)
-    maintenanceQuery.in("property_id", portfolioPropertyIds)
-    documentsQuery.in("property_id", portfolioPropertyIds)
-    recurringQuery.in("property_id", portfolioPropertyIds)
+    rentQuery.in("property_id", scopedPropertyIds)
+    expensesQuery.in("property_id", scopedPropertyIds)
+    propertiesQuery.in("id", scopedPropertyIds)
+    tenantsQuery.in("property_id", scopedPropertyIds)
+    maintenanceQuery.in("property_id", scopedPropertyIds)
+    documentsQuery.in("property_id", scopedPropertyIds)
+    recurringQuery.in("property_id", scopedPropertyIds)
   } else {
     rentQuery.eq("user_id", user.id)
     expensesQuery.eq("user_id", user.id)
