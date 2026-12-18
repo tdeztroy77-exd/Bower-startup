@@ -129,7 +129,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     .single()
 
   if (error?.code === "23P01") throw new HttpError("This unit/service/date scope overlaps an existing active or pending agreement", 409)
-  if (error?.code === "23503") throw new HttpError("The selected unit or team assignment is invalid", 400)
+  if (error?.code === "23503") throw new HttpError("The property, selected unit, or team assignment could not be found", 400)
   if (error?.code === "42501") throw new HttpError("Your company cannot submit this management request", 403)
   if (error) return dbError("app/api/company/management-requests/route.ts:create", error, 400)
   return successResponse(data, 201)
