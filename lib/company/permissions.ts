@@ -132,6 +132,7 @@ export interface CompanyActor {
 export function canManageMember(actor: CompanyActor, target: CompanyMember): boolean {
   if (!can(actor.role, "change_member")) return false
   if (target.is_owner) return false
+  if (target.role === "admin" && !actor.is_owner) return false
   if (target.user_id && actor.user_id && target.user_id === actor.user_id) return false
   return true
 }
@@ -146,6 +147,7 @@ export function canManageMember(actor: CompanyActor, target: CompanyMember): boo
 export function canRemoveMember(actor: CompanyActor, target: CompanyMember): boolean {
   if (!can(actor.role, "remove_member")) return false
   if (target.is_owner) return false
+  if (target.role === "admin" && !actor.is_owner) return false
   if (target.user_id && actor.user_id && target.user_id === actor.user_id) return false
   return true
 }
