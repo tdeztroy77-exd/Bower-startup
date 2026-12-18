@@ -18,7 +18,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 function fileIcon(mimeType?: string | null, className = "size-4") {
@@ -37,17 +37,7 @@ export default function DocumentDetailPage() {
     if (!params?.id) return
     const fetchDocument = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("documents")
-          .select(`
-            *,
-            properties(id, name, address),
-            tenants(full_name, first_name, last_name)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
+        const data = await apiFetch<any>(`/api/documents/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
         else setDocument(data)
       } catch (error) {
