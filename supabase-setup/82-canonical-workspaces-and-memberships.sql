@@ -142,6 +142,11 @@ create policy workspace_memberships_select_scoped
   on public.workspace_memberships for select to authenticated
   using (
     user_id = private.current_bower_user_id()
+    or (
+      status = 'invited'
+      and invitation_email is not null
+      and lower(invitation_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    )
     or private.can_manage_workspace(workspace_id)
   );
 
@@ -162,8 +167,14 @@ drop policy if exists workspace_memberships_accept_invite on public.workspace_me
 create policy workspace_memberships_accept_invite
   on public.workspace_memberships for update to authenticated
   using (
-    user_id = private.current_bower_user_id()
-    and status = 'invited'
+    status = 'invited'
+    and (
+      user_id = private.current_bower_user_id()
+      or (
+        invitation_email is not null
+        and lower(invitation_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      )
+    )
   )
   with check (
     user_id = private.current_bower_user_id()
@@ -283,10 +294,20 @@ begin
     return old;
   end if;
 
-  if tg_op = 'UPDATE' and not v_is_service_role
-     and (new.workspace_id is distinct from old.workspace_id
-       or new.user_id is distinct from old.user_id) then
-    raise exception 'Workspace membership identity is immutable';
+  if tg_op = 'UPDATE' and not v_is_service_role then
+    if new.workspace_id is distinct from old.workspace_id then
+      raise exception 'Workspace membership identity is immutable';
+    end if;
+
+    if new.user_id is distinct from old.user_id
+       and not (
+         old.status = 'invited'
+         and new.status = 'active'
+         and old.user_id is null
+         and new.user_id = v_actor
+       ) then
+      raise exception 'Workspace membership identity is immutable';
+    end if;
   end if;
 
   select w.owner_user_id, w.workspace_type
@@ -321,26 +342,25 @@ begin
     end if;
   end if;
 
-  if not v_is_service_role
-     and tg_op = 'UPDATE'
-     and old.status = 'invited'
-     and new.status = 'active' then
-    if new.user_id is distinct from v_actor
-       or (old.user_id is not null and old.user_id is distinct from v_actor) then
-      raise exception 'Only the invited user can accept their workspace membership';
-    end if;
+  if not v_is_service_role and tg_op = 'UPDATE' then
+    if old.status = 'invited' and new.status = 'active' then
+      if new.user_id is distinct from v_actor
+         or (old.user_id is not null and old.user_id is distinct from v_actor) then
+        raise exception 'Only the invited user can accept their workspace membership';
+      end if;
 
-    if new.workspace_id is distinct from old.workspace_id
-       or new.role is distinct from old.role
-       or new.permissions is distinct from old.permissions
-       or new.invitation_email is distinct from old.invitation_email
-       or new.invited_by is distinct from old.invited_by then
-      raise exception 'Invitation acceptance cannot change membership permissions or identity';
-    end if;
+      if new.workspace_id is distinct from old.workspace_id
+         or new.role is distinct from old.role
+         or new.permissions is distinct from old.permissions
+         or new.invitation_email is distinct from old.invitation_email
+         or new.invited_by is distinct from old.invited_by then
+        raise exception 'Invitation acceptance cannot change membership permissions or identity';
+      end if;
 
-    if old.invitation_email is not null
-       and lower(old.invitation_email) is distinct from v_actor_email then
-      raise exception 'Workspace invitation email does not match the authenticated user';
+      if old.invitation_email is not null
+         and lower(old.invitation_email) is distinct from v_actor_email then
+        raise exception 'Workspace invitation email does not match the authenticated user';
+      end if;
     end if;
   end if;
 
