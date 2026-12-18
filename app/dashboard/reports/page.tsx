@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight, Building2, CircleDollarSign, Download, FileText, Percent, Receipt, Wrench } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
@@ -12,6 +13,7 @@ import { OwnerStatementButton } from "@/components/owner-statement-button"
 import { ReportCharts } from "./charts"
 
 export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
 
 export default async function ReportsPage({
   searchParams,
@@ -92,14 +94,16 @@ export default async function ReportsPage({
     rentQuery, expensesQuery, propertiesQuery, tenantsQuery, maintenanceQuery, documentsQuery, recurringQuery,
   ])
 
+  const safeTenants = (tenants.data || []).map((tenant: Record<string, unknown>) => decryptRow("tenants", tenant))
+
   const analytics = buildPortfolioAnalytics({
     rent: (rent.data || []) as any[],
     expenses: (expenses.data || []) as any[],
     properties: (properties.data || []) as any[],
-    tenants: (tenants.data || []) as any[],
+    tenants: safeTenants as any[],
     maintenance: (maintenance.data || []) as any[],
     documents: (documents.data || []) as any[],
-    leases: ((tenants.data || []) as any[]).map((tenant) => ({
+    leases: (safeTenants as any[]).map((tenant) => ({
       id: tenant.id,
       lease_end_date: tenant.lease_end_date,
       status: tenant.status,
