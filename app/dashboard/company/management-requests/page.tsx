@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { CompanyAuthError, requireCompanyMember } from "@/lib/company/auth"
-import { CompanyBand } from "@/components/company/company-band"
 import { CompanyNav } from "@/components/company/company-nav"
 import { CompanyManagementRequests } from "@/components/company/management-requests"
 import { Panel } from "@/components/dashboard/panel"
@@ -23,13 +22,12 @@ export default async function CompanyManagementRequestsPage() {
 
     return (
       <div className="space-y-5">
-        <CompanyBand
-          companyName={company.name}
-          description="Request property-management access and track workspace decisions."
-          members={[]}
-          departmentCount={0}
-          viewerMember={member}
-        />
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Management requests</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {company.name} · Request scoped access and track workspace decisions.
+          </p>
+        </header>
         <CompanyNav />
         <Panel title="Management requests">
           <p className="text-[13px] leading-6 text-muted-foreground">
@@ -43,6 +41,9 @@ export default async function CompanyManagementRequestsPage() {
     if (!(error instanceof CompanyAuthError)) throw error
     return (
       <div className="space-y-5">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Management requests</h1>
+        </header>
         <CompanyNav />
         <Panel title="Company workspace required">
           <p className="text-sm text-muted-foreground">{error.message}</p>
