@@ -46,13 +46,7 @@ as $function$
           join public.contacts c on c.id = r.contact_id
           where r.property_id = p.id
             and r.role = 'owner'
-            and (
-              c.linked_user_id = private.current_bower_user_id()
-              or (
-                c.company_id is not null
-                and public.company_role(c.company_id, private.current_bower_user_id()) in ('admin', 'manager')
-              )
-            )
+            and c.linked_user_id = private.current_bower_user_id()
         )
   );
 $function$;
@@ -145,8 +139,8 @@ begin
     raise exception 'property_not_found' using errcode = 'P0002';
   end if;
 
-  -- Legal ownership may be changed by the personal property owner or the
-  -- owning company's administrator/manager. A service-only management
+  -- Legal ownership may be changed only by a user explicitly linked to a
+  -- legal-owner contact. Workspace membership or a service-only management
   -- arrangement is not, by itself, authority to transfer legal title.
   if not private.can_manage_property_ownership(p_property_id) then
     raise exception 'property_ownership_transfer_forbidden' using errcode = '42501';
