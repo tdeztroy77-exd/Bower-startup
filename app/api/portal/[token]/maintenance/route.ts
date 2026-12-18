@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 import { resolvePortalToken, tenantDisplayName } from "@/lib/portal/resolve"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 const CATEGORIES = new Set([
   "general",
@@ -80,7 +81,7 @@ export async function POST(
 
   const { data: created, error } = await service
     .from("maintenance_requests")
-    .insert({
+    .insert(encryptRow("maintenance_requests", {
       user_id: link.user_id,
       property_id: tenant.property_id,
       tenant_id: tenant.id,
@@ -90,7 +91,7 @@ export async function POST(
       priority: "medium",
       status: "open",
       notes: "Raised by the tenant through the portal.",
-    })
+    }))
     .select("id, created_at")
     .single()
 

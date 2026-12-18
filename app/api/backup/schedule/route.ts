@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -43,7 +44,7 @@ export const POST = withAuth(async (request, { userId, supabase }) => {
 
   const { data, error } = await supabase
     .from("user_profiles")
-    .update(update)
+    .update(encryptRow("user_profiles", update))
     .eq("user_id", userId)
     .select("auto_backup, auto_backup_frequency")
     .maybeSingle()

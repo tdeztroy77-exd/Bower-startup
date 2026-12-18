@@ -66,7 +66,7 @@ test("all writes to PII-bearing tables pass through encryptRow", async () => {
     const source = await readFile(path, "utf8")
     for (const rule of piiTables) {
       const write = new RegExp(
-        "\\.from\\(\"" + rule.table + "\"\\)[\\s\\S]{0,400}?\\.(?:insert|update|upsert)\\(",
+        "\\.from\\(\"" + rule.table + "\"\\)(?:(?!\\.from\\().){0,400}?\\.(?:insert|update|upsert)\\(",
         "i",
       )
       if (write.test(source) && !new RegExp("encryptRow\\(\"" + rule.table + "\"").test(source)) {

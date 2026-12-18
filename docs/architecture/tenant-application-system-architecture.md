@@ -12,6 +12,80 @@ Scope: migrations 63–80, tenant identity APIs, application onboarding APIs, do
 - Preserve existing tenant, emergency-contact, payment and document history during schema evolution.
 - Make migrations additive and ordered, with destructive cleanup only after verified backfill and consumer migration.
 
+## System context and trust boundaries
+
+```mermaid
+flowchart LR
+  U[Owner / Tenant / Manager] --> UI[Bower Web or Mobile UI]
+  UI --> AUTH[Firebase-backed Bower Session]
+  UI --> API[Next.js API Layer]
+  AUTH --> API
+  API --> AUTHZ[Workspace + Role + Property Scope Checks]
+  AUTHZ --> RPC[Postgres Transactional Commands]
+  AUTHZ --> DB[(Supabase Postgres + RLS)]
+  RPC --> DB
+  API --> CRYPTO[Server-only AES-GCM + HMAC]
+  CRYPTO --> DB
+  API --> STORAGE[Private Supabase Storage]
+  API --> MPESA[M-Pesa Daraja]
+  API --> SMS[SMS Provider]
+  MPESA --> CALLBACK[Authenticated Callback Routes]
+  CALLBACK --> RPC
+  SMS --> DB
+  DB --> AUDIT[Append-only Events + Access Audit]
+```
+
+## Core domain relationship
+
+```mermaid
+erDiagram
+  USER ||--|| PERSONAL_WORKSPACE : receives
+  USER ||--o{ WORKSPACE_MEMBERSHIP : joins
+  COMPANY_WORKSPACE ||--o{ WORKSPACE_MEMBERSHIP : has
+  COMPANY_WORKSPACE ||--o{ MANAGEMENT_ARRANGEMENT : contracts
+  PROPERTY ||--o{ PROPERTY_OWNERSHIP : owned_by
+  PROPERTY ||--o{ UNIT : contains
+  PROPERTY ||--o{ MANAGEMENT_ARRANGEMENT : managed_under
+  UNIT ||--o{ TENANCY : occupied_under
+  TENANT_PERSON ||--o{ HOUSEHOLD_MEMBERSHIP : belongs_to
+  HOUSEHOLD ||--o{ HOUSEHOLD_MEMBERSHIP : groups
+  TENANCY ||--o{ TENANT_PERSON : includes
+  PROPERTY ||--o{ RENTAL_APPLICATION : receives
+  UNIT ||--o{ RENTAL_APPLICATION : requested_for
+  RENTAL_APPLICATION ||--o{ APPLICATION_APPLICANT : has
+  RENTAL_APPLICATION ||--o{ APPLICATION_DOCUMENT : collects
+  RENTAL_APPLICATION ||--o{ APPLICATION_REFERENCE : requests
+  RENTAL_APPLICATION ||--o{ APPLICATION_SCREENING : records
+  RENTAL_APPLICATION ||--o{ APPLICATION_OFFER : issues
+  RENTAL_APPLICATION ||--o{ APPLICATION_EVENT : audits
+```
+
+## Application state and command flow
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> submitted
+  submitted --> in_review
+  in_review --> information_required
+  information_required --> in_review
+  in_review --> screening
+  screening --> in_review
+  in_review --> offer_pending
+  offer_pending --> offer_accepted
+  offer_pending --> offer_declined
+  offer_pending --> expired
+  in_review --> rejected
+  draft --> withdrawn
+  submitted --> withdrawn
+  offer_accepted --> converted
+  offer_declined --> [*]
+  expired --> [*]
+  rejected --> [*]
+  withdrawn --> [*]
+  converted --> [*]
+```
+
 ## 2. Domain model
 ### Identity and workspace
 - auth.users is the authentication identity; Bower user/workspace records are authorization and product context.

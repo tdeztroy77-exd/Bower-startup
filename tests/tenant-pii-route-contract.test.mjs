@@ -159,3 +159,17 @@ test("PII plan and migration gates include notes, maintenance and SMS free text"
   assert.match(validation, /SMS recipient or message content remains plaintext/)
   assert.match(retirement, /SMS recipient or message content remains plaintext/)
 })
+
+
+test("tenant portal helper decrypts tenant identity before portal workflows use it", () => {
+  const resolver = read("../lib/portal/resolve.ts")
+  const maintenance = read("../app/api/portal/[token]/maintenance/route.ts")
+  const payment = read("../app/api/portal/[token]/pay/route.ts")
+  const backup = read("../app/api/backup/schedule/route.ts")
+  const avatar = read("../app/api/profile/avatar/route.ts")
+  assert.match(resolver, /decryptRow\("tenants"/)
+  assert.match(maintenance, /encryptRow\("maintenance_requests"/)
+  assert.match(payment, /encryptRow\("mpesa_transactions"/)
+  assert.match(backup, /encryptRow\("user_profiles"/)
+  assert.match(avatar, /encryptRow\("user_profiles"/)
+})

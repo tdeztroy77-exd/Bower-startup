@@ -42,6 +42,9 @@ Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modif
 | /api/paybill/stream | GET (SSE) | C2B payer PII decrypts before authenticated stream emission; stream timers clean up on cancellation and response is no-store. |
 | /api/tenants/[id]/invite | POST, DELETE | Tenant email decrypts and must match requested invite email before linking auth identity. |
 | /api/tenants/[id]/portal-link | POST, DELETE | Tenant lookup selects only ID; raw one-time token returned once, only hash stored. |
+| /api/portal/[token]/maintenance | POST | One-time portal token resolution decrypts tenant identity server-side; rate-limited; maintenance title/description/notes encrypted before insert. |
+| /api/portal/[token]/pay | POST | Portal token binds tenant and invoice; amount comes from invoice; phone decrypts server-side; M-Pesa phone encrypted before transaction insert. |
+| /api/backup/schedule, /api/profile/avatar | GET, POST | Profile metadata updates pass through the PII encryption row helper; avatar bytes are sanitized and owner-folder scoped. |
 | /api/dashboard/activity, /api/dashboard/leases | GET | Tenant, note and maintenance projections decrypt before building dashboard feed. |
 | /api/export, /api/export/accounting, /api/reports/owner-statement | GET | Export/report tenant, profile, document, note, maintenance and SMS fields decrypt server-side; private download responses are no-store. |
 | /api/reconciliation/match | POST | Caller-owned transaction; encrypted transaction and tenant PII decrypted server-side before matching; save remains a scoped SQL command. |

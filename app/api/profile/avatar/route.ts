@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { withAuth, dbError, errorResponse } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
 import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -67,7 +68,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     // Keep both records in step, exactly like the text fields.
     const { error: profileError } = await supabase
       .from("user_profiles")
-      .update({ avatar_url: avatarUrl })
+      .update(encryptRow("user_profiles", { avatar_url: avatarUrl }))
       .eq("user_id", userId)
 
     if (profileError) {

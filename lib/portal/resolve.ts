@@ -1,5 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/service"
 import { hashPortalToken, isPortalTokenActive } from "@/lib/portal/tokens"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export type PortalTenant = {
   id: string
@@ -38,7 +39,8 @@ export async function resolvePortalToken(raw: string) {
     .maybeSingle()
 
   if (!tenant) return null
-  return { service, link: link!, tenant: tenant as unknown as PortalTenant }
+  const safeTenant = decryptRow("tenants", tenant as Record<string, any>)
+  return { service, link: link!, tenant: safeTenant as unknown as PortalTenant }
 }
 
 export function tenantDisplayName(tenant: PortalTenant): string {

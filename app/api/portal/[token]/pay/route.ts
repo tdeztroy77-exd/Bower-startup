@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { darajaPaymentsAvailable, stkPush } from "@/lib/mpesa/daraja"
 import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 import { normaliseKenyanPhone, resolvePortalToken } from "@/lib/portal/resolve"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * POST /api/portal/[token]/pay
@@ -80,7 +81,7 @@ export async function POST(
     )
   }
 
-  const { error: insertError } = await service.from("mpesa_transactions").insert({
+  const { error: insertError } = await service.from("mpesa_transactions").insert(encryptRow("mpesa_transactions", {
     user_id: link.user_id,
     tenant_id: tenant.id,
     payment_id: invoice.id,
@@ -94,7 +95,7 @@ export async function POST(
       ResponseCode: result.ResponseCode,
       ResponseDescription: result.ResponseDescription ?? null,
     },
-  })
+  }))
   if (insertError) {
     console.error("[portal/pay] could not record the prompt", insertError.message)
     return NextResponse.json({ error: "The prompt was sent but could not be recorded. Contact your landlord." }, { status: 500 })
