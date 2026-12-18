@@ -1,0 +1,258 @@
+-- 83-property-ownership-transfer-history.sql
+-- Record an immutable ownership-change event and replace only legal-owner
+-- rows. Tenancies, balances, payments, expenses, management agreements,
+-- assignments and portfolio memberships remain attached to their existing
+-- records and are never transferred by this function.
+
+create table if not exists public.property_ownership_transfers (
+  id uuid primary key default gen_random_uuid(),
+  property_id uuid not null references public.properties(id) on delete restrict,
+  effective_date date not null,
+  reference text,
+  reason text not null,
+  notes text,
+  evidence_document_id uuid references public.documents(id) on delete set null,
+  previous_owners jsonb not null,
+  new_owners jsonb not null,
+  recorded_by uuid not null references auth.users(id) on delete restrict,
+  recorded_at timestamptz not null default now(),
+  constraint property_ownership_transfers_previous_array check (jsonb_typeof(previous_owners) = 'array'),
+  constraint property_ownership_transfers_new_array check (jsonb_typeof(new_owners) = 'array')
+);
+
+create index if not exists property_ownership_transfers_property_date_idx
+  on public.property_ownership_transfers(property_id, effective_date desc, recorded_at desc);
+
+create unique index if not exists property_ownership_transfers_reference_uidx
+  on public.property_ownership_transfers(property_id, lower(reference))
+  where reference is not null and btrim(reference) <> '';
+
+alter table public.property_ownership_transfers enable row level security;
+
+drop policy if exists property_ownership_transfers_select_access on public.property_ownership_transfers;
+create policy property_ownership_transfers_select_access
+on public.property_ownership_transfers for select to authenticated
+using (public.can_access_property(property_id));
+
+grant select on public.property_ownership_transfers to authenticated;
+revoke all on public.property_ownership_transfers from anon;
+revoke insert, update, delete on public.property_ownership_transfers from authenticated;
+
+create or replace function private.record_property_ownership_transfer(
+  p_property_id uuid,
+  p_effective_date date,
+  p_new_owners jsonb,
+  p_reason text,
+  p_reference text default null,
+  p_notes text default null,
+  p_evidence_document_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_actor uuid := private.current_bower_user_id();
+  v_property public.properties%rowtype;
+  v_previous_owners jsonb;
+  v_new_owners jsonb;
+  v_owner_count integer;
+  v_distinct_owner_count integer;
+  v_primary_count integer;
+  v_share_total numeric(9,4);
+  v_transfer_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'authentication_required' using errcode = '28000';
+  end if;
+
+  if p_effective_date is null then
+    raise exception 'ownership_transfer_effective_date_required' using errcode = '22023';
+  end if;
+  if nullif(btrim(p_reason), '') is null or char_length(btrim(p_reason)) > 160 then
+    raise exception 'ownership_transfer_reason_required' using errcode = '22023';
+  end if;
+  if p_reference is not null and char_length(btrim(p_reference)) > 120 then
+    raise exception 'ownership_transfer_reference_too_long' using errcode = '22023';
+  end if;
+  if p_notes is not null and char_length(p_notes) > 4000 then
+    raise exception 'ownership_transfer_notes_too_long' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_new_owners) is distinct from 'array'
+     or jsonb_array_length(p_new_owners) < 1
+     or jsonb_array_length(p_new_owners) > 50 then
+    raise exception 'new_owners_must_be_an_array_of_1_to_50_records' using errcode = '22023';
+  end if;
+
+  select * into v_property
+  from public.properties
+  where id = p_property_id
+  for update;
+
+  if not found then
+    raise exception 'property_not_found' using errcode = 'P0002';
+  end if;
+
+  -- Legal ownership may be changed by the personal property owner or the
+  -- owning company's administrator/manager. A service-only management
+  -- arrangement is not, by itself, authority to transfer legal title.
+  if not (
+    v_property.user_id = v_actor
+    or (
+      v_property.company_id is not null
+      and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
+    )
+  ) then
+    raise exception 'property_ownership_transfer_forbidden' using errcode = '42501';
+  end if;
+
+  select count(*), count(distinct x.contact_id),
+         count(*) filter (where coalesce(x.is_primary, false)),
+         coalesce(sum(x.ownership_percentage), 0)
+    into v_owner_count, v_distinct_owner_count, v_primary_count, v_share_total
+    from jsonb_to_recordset(p_new_owners) as x(
+      contact_id uuid,
+      ownership_percentage numeric,
+      is_primary boolean
+    );
+
+  if v_owner_count < 1
+     or v_distinct_owner_count <> v_owner_count
+     or v_primary_count > 1
+     or v_share_total <> 100
+     or exists (
+       select 1
+       from jsonb_to_recordset(p_new_owners) as x(
+         contact_id uuid,
+         ownership_percentage numeric,
+         is_primary boolean
+       )
+       where x.contact_id is null
+          or x.ownership_percentage is null
+          or x.ownership_percentage <= 0
+          or x.ownership_percentage > 100
+     ) then
+    raise exception 'new_ownership_shares_must_be_unique_and_total_exactly_100' using errcode = '23514';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_to_recordset(p_new_owners) as x(
+      contact_id uuid,
+      ownership_percentage numeric,
+      is_primary boolean
+    )
+    left join public.contacts c on c.id = x.contact_id
+    where c.id is null
+       or not private.can_link_contact_to_property(x.contact_id, p_property_id)
+  ) then
+    raise exception 'every_new_owner_must_be_an_accessible_contact' using errcode = '42501';
+  end if;
+
+  if p_evidence_document_id is not null and not exists (
+    select 1 from public.documents d
+    where d.id = p_evidence_document_id
+      and d.property_id = p_property_id
+  ) then
+    raise exception 'ownership_transfer_evidence_must_belong_to_the_property' using errcode = '23503';
+  end if;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'contact_id', r.contact_id,
+        'ownership_percentage', r.ownership_percentage,
+        'is_primary', r.is_primary
+      ) order by r.created_at, r.contact_id
+    ),
+    '[]'::jsonb
+  )
+  into v_previous_owners
+  from public.property_party_roles r
+  where r.property_id = p_property_id
+    and r.role = 'owner';
+
+  select jsonb_agg(
+    jsonb_build_object(
+      'contact_id', x.contact_id,
+      'ownership_percentage', x.ownership_percentage,
+      'is_primary', coalesce(x.is_primary, false)
+    ) order by x.contact_id
+  )
+  into v_new_owners
+  from jsonb_to_recordset(p_new_owners) as x(
+    contact_id uuid,
+    ownership_percentage numeric,
+    is_primary boolean
+  );
+
+  insert into public.property_ownership_transfers (
+    property_id, effective_date, reference, reason, notes,
+    evidence_document_id, previous_owners, new_owners, recorded_by
+  ) values (
+    p_property_id, p_effective_date, nullif(btrim(p_reference), ''),
+    btrim(p_reason), nullif(btrim(p_notes), ''),
+    p_evidence_document_id, v_previous_owners, v_new_owners, v_actor
+  )
+  returning id into v_transfer_id;
+
+  -- Replace legal-owner rows only. Managers, agents, tenants, rent, expenses,
+  -- documents, work orders, agreements and portfolio links are untouched.
+  delete from public.property_party_roles
+  where property_id = p_property_id
+    and role = 'owner';
+
+  insert into public.property_party_roles (
+    user_id, property_id, contact_id, role, ownership_percentage, is_primary
+  )
+  select
+    v_actor, p_property_id, x.contact_id, 'owner',
+    x.ownership_percentage, coalesce(x.is_primary, false)
+  from jsonb_to_recordset(p_new_owners) as x(
+    contact_id uuid,
+    ownership_percentage numeric,
+    is_primary boolean
+  );
+
+  update public.properties
+  set ownership_status = 'verified',
+      updated_at = now()
+  where id = p_property_id;
+
+  return jsonb_build_object(
+    'transfer_id', v_transfer_id,
+    'property_id', p_property_id,
+    'effective_date', p_effective_date,
+    'previous_owners', v_previous_owners,
+    'new_owners', v_new_owners
+  );
+end;
+$function$;
+
+revoke all on function private.record_property_ownership_transfer(uuid, date, jsonb, text, text, text, uuid) from public, anon, authenticated;
+
+create or replace function public.record_property_ownership_transfer(
+  p_property_id uuid,
+  p_effective_date date,
+  p_new_owners jsonb,
+  p_reason text,
+  p_reference text default null,
+  p_notes text default null,
+  p_evidence_document_id uuid default null
+)
+returns jsonb
+language sql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+  select private.record_property_ownership_transfer(
+    p_property_id, p_effective_date, p_new_owners, p_reason,
+    p_reference, p_notes, p_evidence_document_id
+  );
+$function$;
+
+revoke all on function public.record_property_ownership_transfer(uuid, date, jsonb, text, text, text, uuid) from public, anon;
+grant execute on function public.record_property_ownership_transfer(uuid, date, jsonb, text, text, text, uuid) to authenticated;
+
+notify pgrst, 'reload schema';
