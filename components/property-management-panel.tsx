@@ -107,7 +107,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
         readJson(unitResponse), readJson(agreementResponse), readJson(workspaceResponse),
       ])
       setUnits(Array.isArray(unitData) ? unitData : [])
-      setAgreements(Array.isArray(agreementData?.agreements) ? agreementData.agreements : [])
+      setAgreements(Array.isArray(agreementData) ? agreementData : [])
       setWorkspaces(Array.isArray(workspaceData?.workspaces) ? workspaceData.workspaces : [])
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load property management data")
@@ -403,7 +403,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
               ) : null}
               {agreement.status === "active" || agreement.status === "pending" || agreement.status === "paused" ? <div className="mt-3 flex justify-end gap-4">
                 {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => editAgreement(agreement)} className="text-xs font-medium text-primary underline-offset-2 hover:underline">Edit agreement</button> : null}
-                {eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
+                {!agreement.can_revoke && eligibleWorkspaces.some((workspace) => workspace.id === agreement.company_id) ? <button type="button" onClick={() => void terminateAgreement(agreement)} className="text-xs font-medium text-destructive underline-offset-2 hover:underline">Terminate agreement</button> : null}
               </div> : null}
             </article>
           )) : <p className="py-5 text-sm text-muted-foreground">No signed management agreement recorded.</p>}
