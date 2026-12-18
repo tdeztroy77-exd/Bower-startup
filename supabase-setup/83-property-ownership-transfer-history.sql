@@ -94,7 +94,6 @@ declare
   v_property public.properties%rowtype;
   v_previous_owners jsonb;
   v_new_owners jsonb;
-  v_relationships jsonb;
   v_owner record;
   v_managed_landlord_id uuid;
   v_primary_landlord_id uuid;
@@ -236,41 +235,6 @@ begin
   -- Preserve every non-owner relationship and replace the legal-owner set
   -- through the existing atomic management transaction. That transaction also
   -- rebuilds managed_landlord_properties links after owner-role IDs change.
-  select coalesce(
-    jsonb_agg(
-      jsonb_build_object(
-        'contact_id', r.contact_id,
-        'role', r.role,
-        'ownership_percentage', r.ownership_percentage,
-        'management_scope', r.management_scope,
-        'is_primary', r.is_primary
-      ) order by r.created_at, r.id
-    ),
-    '[]'::jsonb
-  )
-  into v_relationships
-  from public.property_party_roles r
-  where r.property_id = p_property_id
-    and r.role <> 'owner';
-
-  select v_relationships || coalesce(
-    jsonb_agg(
-      jsonb_build_object(
-        'contact_id', x.contact_id,
-        'role', 'owner',
-        'ownership_percentage', x.ownership_percentage,
-        'is_primary', coalesce(x.is_primary, false)
-      ) order by x.contact_id
-    ),
-    '[]'::jsonb
-  )
-  into v_relationships
-  from jsonb_to_recordset(p_new_owners) as x(
-    contact_id uuid,
-    ownership_percentage numeric,
-    is_primary boolean
-  );
-
   -- Replace legal-owner rows only. Keep manager, agent and agency role IDs
   -- stable so assignments, access rules and downstream records are unaffected.
   delete from public.property_party_roles
