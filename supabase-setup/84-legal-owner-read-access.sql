@@ -56,6 +56,64 @@ create policy property_management_arrangements_select_legal_owner
 on public.property_management_arrangements for select to authenticated
 using (private.can_view_legal_owner_property(property_id));
 
+-- Portfolio membership visibility is still workspace-scoped. Legal owners
+-- may see or maintain links only inside a portfolio they themselves own or
+-- whose company workspace they belong to.
+drop policy if exists property_portfolio_properties_select_scoped on public.property_portfolio_properties;
+create policy property_portfolio_properties_select_scoped
+on public.property_portfolio_properties for select to authenticated
+using (
+  (public.can_access_property(property_id) or private.can_view_legal_owner_property(property_id))
+  and exists (
+    select 1 from public.property_portfolios p
+    where p.id = portfolio_id
+      and (
+        p.created_by = private.current_bower_user_id()
+        or (
+          p.company_id is not null
+          and public.is_company_member(p.company_id, private.current_bower_user_id())
+        )
+      )
+  )
+);
+
+drop policy if exists property_portfolio_properties_insert_scoped on public.property_portfolio_properties;
+create policy property_portfolio_properties_insert_scoped
+on public.property_portfolio_properties for insert to authenticated
+with check (
+  added_by = private.current_bower_user_id()
+  and (public.can_access_property(property_id) or private.can_view_legal_owner_property(property_id))
+  and exists (
+    select 1 from public.property_portfolios p
+    where p.id = portfolio_id
+      and (
+        (p.company_id is null and p.created_by = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+        )
+      )
+  )
+);
+
+drop policy if exists property_portfolio_properties_delete_scoped on public.property_portfolio_properties;
+create policy property_portfolio_properties_delete_scoped
+on public.property_portfolio_properties for delete to authenticated
+using (
+  (public.can_access_property(property_id) or private.can_view_legal_owner_property(property_id))
+  and exists (
+    select 1 from public.property_portfolios p
+    where p.id = portfolio_id
+      and (
+        (p.company_id is null and p.created_by = private.current_bower_user_id())
+        or (
+          p.company_id is not null
+          and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
+        )
+      )
+  )
+);
+
 comment on function private.can_view_legal_owner_property(uuid) is
   'Read-only legal owner relationship predicate. Deliberately separate from property service permissions.';
 
