@@ -58,7 +58,8 @@
     "test:application-offer-lifecycle": "node --test tests/application-offer-lifecycle-contract.test.mjs",
     "test:application-applicant-identity": "node --test tests/application-applicant-identity-contract.test.mjs",
     "db:pii-backfill": "tsx scripts/backfill-pii-columns.ts",
-    "test:tenant-pii-route-contract": "node --test tests/tenant-pii-route-contract.test.mjs"
+    "test:tenant-pii-route-contract": "node --test tests/tenant-pii-route-contract.test.mjs",
+    "test:pii-consumer-coverage": "node --test tests/pii-consumer-coverage.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

@@ -46,7 +46,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   // Confirm the tenant belongs to the caller
   const { data: tenant, error: tErr } = await supabase
     .from("tenants")
-    .select("id, full_name, first_name, last_name, monthly_rent, properties(name)")
+    .select("id, monthly_rent, properties(name)")
     .eq("id", tenantId)
     .eq("user_id", userId)
     .maybeSingle()
