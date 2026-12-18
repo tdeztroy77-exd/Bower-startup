@@ -110,3 +110,26 @@ test("landlord directory reads through the authenticated server API", () => {
   assert.match(landlordPage, /apiFetch<\{ rows: LandlordRow\[\]; migrationPending: boolean \}>\("\/api\/landlords"\)/)
   assert.doesNotMatch(landlordPage, /createClient|from\("property_party_roles"\)|from\("managed_landlords"\)/)
 })
+
+
+test("landlord profiles preserve cross-module property and company relationships", () => {
+  const profileApi = read("../app/api/landlords/[id]/route.ts")
+  const profilePage = read("../app/dashboard/landlords/[id]/page.tsx")
+  const landlordDirectory = read("../app/dashboard/landlords/page.tsx")
+
+  assert.match(profileApi, /withAuth/)
+  assert.match(profileApi, /searchParams\.get\("source"\)/)
+  assert.match(profileApi, /property_party_roles/)
+  assert.match(profileApi, /managed_landlords/)
+  assert.match(profileApi, /managed_landlord_properties/)
+  assert.match(profileApi, /property_management_arrangements/)
+  assert.match(profileApi, /landlord_assignments/)
+  assert.match(profileApi, /company_tasks/)
+  assert.match(profileApi, /company_channels/)
+  assert.match(profileApi, /maintenance_requests/)
+  assert.match(profilePage, /apiFetch<LandlordProfile>/)
+  assert.match(profilePage, /Management arrangements/)
+  assert.match(profilePage, /Team assignments & channels/)
+  assert.match(profilePage, /Maintenance/)
+  assert.match(landlordDirectory, /\/dashboard\/landlords\/\$\{encodeURIComponent\(row\.id\)\}\?source=\$\{row\.source\}/)
+})
