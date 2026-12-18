@@ -146,6 +146,9 @@ test("landlord profiles preserve cross-module property and company relationships
   assert.match(profilePage, /Management arrangements/)
   assert.match(profilePage, /Team assignments & channels/)
   assert.match(profilePage, /Maintenance/)
+  assert.match(profilePage, /propertyById\.get\(item\.property_id\)/)
+  assert.match(profilePage, /propertyById\.get\(task\.property_id\)/)
+  assert.match(profilePage, /unit\.unit_code/)
   assert.match(landlordDirectory, /\/dashboard\/landlords\/\$\{encodeURIComponent\(row\.id\)\}\?source=\$\{row\.source\}/)
 })
 
