@@ -20,7 +20,7 @@ as $function$
         c.linked_user_id = private.current_bower_user_id()
         or (
           c.company_id is not null
-          and public.is_company_member(c.company_id, private.current_bower_user_id())
+          and public.company_role(c.company_id, private.current_bower_user_id()) in ('admin', 'manager')
         )
       )
   );
