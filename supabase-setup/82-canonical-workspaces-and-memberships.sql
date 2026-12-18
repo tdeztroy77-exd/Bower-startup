@@ -320,6 +320,29 @@ begin
     raise exception 'Only the invited user can accept their workspace membership';
   end if;
 
+  if not v_is_trusted_context
+     and tg_op = 'UPDATE'
+     and old.status = 'invited'
+     and new.status = 'active' then
+    if new.user_id is distinct from v_actor
+       or (old.user_id is not null and old.user_id is distinct from v_actor) then
+      raise exception 'Only the invited user can accept their workspace membership';
+    end if;
+
+    if new.workspace_id is distinct from old.workspace_id
+       or new.role is distinct from old.role
+       or new.permissions is distinct from old.permissions
+       or new.invitation_email is distinct from old.invitation_email
+       or new.invited_by is distinct from old.invited_by then
+      raise exception 'Invitation acceptance cannot change membership permissions or identity';
+    end if;
+
+    if old.invitation_email is not null
+       and lower(old.invitation_email) is distinct from v_actor_email then
+      raise exception 'Workspace invitation email does not match the authenticated user';
+    end if;
+  end if;
+
   if not v_is_trusted_context and new.status = 'active'
      and new.user_id = v_actor
      and new.user_id is distinct from v_owner_user_id
