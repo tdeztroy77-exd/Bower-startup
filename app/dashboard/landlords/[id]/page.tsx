@@ -50,6 +50,7 @@ type LandlordProfile = {
   tasks: Array<{ id: string; title: string; status: string; priority: string; due_at: string | null; property_id: string | null }>
   channels?: Array<{ id: string; name: string; kind: string; is_archived: boolean }>
   maintenance: Array<{ id: string; title: string; category: string; status: string | null; priority: string | null; property_id: string; unit_id: string | null; responsibility: string | null }>
+  relatedCounts?: { tenants: number; rentPayments: number; expenses: number; documents: number }
 }
 
 export default function LandlordProfilePage() {
@@ -94,6 +95,13 @@ export default function LandlordProfilePage() {
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Connected properties</p><p className="mt-1 text-2xl font-semibold tabular-nums">{properties.length}</p></div>
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Open tasks</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tasks.filter((task) => !["done", "completed", "cancelled"].includes(task.status.toLowerCase())).length}</p></div>
         <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Maintenance records</p><p className="mt-1 text-2xl font-semibold tabular-nums">{maintenance.length}</p></div>
+      </div>
+
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Tenant records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.tenants ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Rent payment records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.rentPayments ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Expense records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.expenses ?? 0}</p></div>
+        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Documents</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.documents ?? 0}</p></div>
       </div>
 
       <Panel title="Properties & ownership" description="Legal ownership links and property-level operations.">
