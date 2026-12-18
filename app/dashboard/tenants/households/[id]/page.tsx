@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 
 type Member = {
   id: string
@@ -68,7 +69,7 @@ export default function HouseholdDetailPage() {
       supabase.from("household_members")
         .select("id,tenant_id,full_name,email,phone,role,relationship,occupancy_status,occupancy_start,occupancy_end,approved_by,approved_at")
         .eq("household_id", params.id).order("created_at", { ascending: false }),
-      supabase.from("tenants").select("id,full_name,email,phone,company_id,property_id").order("full_name"),
+      apiFetch<TenantOption[]>("/api/tenants").then((data) => ({ data, error: null })).catch((error) => ({ data: null, error })),
       supabase.from("properties").select("id,name,company_id").order("name"),
     ])
 
