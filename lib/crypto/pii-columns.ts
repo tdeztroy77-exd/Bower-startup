@@ -111,7 +111,7 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     context: "tenants.full_name",
     lookup: "none",
     rationale:
-      "The tenant's legal name. Personal data under the Data Protection Act 2019. Displayed only. NOTE: the scheduled lease-expiry SQL scan reads this field directly. Do not activate encryption until notification generation no longer reads encrypted names in SQL.",
+      "The tenant's legal name. Personal data under the Data Protection Act 2019. Displayed only. The lease-expiry SQL scan must never select or interpolate this field; migration 80 preserves that invariant.",
   },
   {
     table: "tenants",
