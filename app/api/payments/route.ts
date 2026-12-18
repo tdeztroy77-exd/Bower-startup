@@ -34,11 +34,13 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const status = searchParams.get("status")
   const month = searchParams.get("month")
   const year = searchParams.get("year")
+  const limitParam = searchParams.get("limit")
+  const orderBy = searchParams.get("order_by") === "due_date" ? "due_date" : "payment_date"
 
   let query = supabase
     .from("rent_payments")
     .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
-    .order("payment_date", { ascending: false })
+    .order(orderBy, { ascending: false })
 
   if (tenantId) query = query.eq("tenant_id", tenantId)
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -55,6 +57,11 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
     const start = new Date(Date.UTC(Number(year), 0, 1)).toISOString()
     const end = new Date(Date.UTC(Number(year), 11, 31, 23, 59, 59)).toISOString()
     query = query.gte("due_date", start).lte("due_date", end)
+  }
+
+  if (limitParam) {
+    const requestedLimit = Number(limitParam)
+    if (Number.isFinite(requestedLimit) && requestedLimit > 0) query = query.limit(Math.min(100, Math.floor(requestedLimit)))
   }
 
   const { data, error } = await query

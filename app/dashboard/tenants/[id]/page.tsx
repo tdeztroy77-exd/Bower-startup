@@ -11,7 +11,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { MpesaPayButton } from "@/components/mpesa-pay-button"
-import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 // Secondary tools are split from the first paint. They have no skeleton or
@@ -98,31 +97,20 @@ export default function TenantPage() {
     let active = true
     const fetchData = async () => {
       try {
-        const supabase = createClient()
-        const [tenantRes, paymentsRes] = await Promise.all([
-          supabase
-            .from("tenants")
-            .select(`
-              id, tenant_type, first_name, last_name, full_name, email, phone,
-              status, lease_start_date, lease_end_date, monthly_rent,
-              deposit_amount, created_at, notes,
-              properties (id, name, address, rent_amount, monthly_rent),
-              property_units (unit_code, name)
-            `)
-            .eq("id", params.id)
-            .maybeSingle(),
-          supabase
-            .from("rent_payments")
-            .select("*")
-            .eq("tenant_id", params.id)
-            .order("due_date", { ascending: false })
-            .limit(5),
+        const [tenantResponse, paymentsResponse] = await Promise.all([
+          fetch(`/api/tenants/${params.id}`, { cache: "no-store" }),
+          fetch(`/api/payments?tenant_id=${encodeURIComponent(params.id)}&order_by=due_date&limit=5`, { cache: "no-store" }),
         ])
-        if (tenantRes.error) throw tenantRes.error
+        if (tenantResponse.status === 404) {
+          if (active) setNotFound(true)
+          return
+        }
+        const tenantData = await tenantResponse.json()
+        if (!tenantResponse.ok) throw new Error(tenantData.error || "Failed to load tenant")
+        const paymentData = paymentsResponse.ok ? await paymentsResponse.json() : []
         if (!active) return
-        if (!tenantRes.data) setNotFound(true)
-        else setTenant(tenantRes.data)
-        setRecentPayments(paymentsRes.data || [])
+        setTenant(tenantData)
+        setRecentPayments(Array.isArray(paymentData) ? paymentData : [])
       } catch (error) {
         console.error("[bower] fetch tenant error", error)
         if (active) setNotFound(true)

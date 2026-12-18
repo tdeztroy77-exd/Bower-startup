@@ -4,7 +4,8 @@ import { readdir, readFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const root = fileURLToPath(new URL("../app/api", import.meta.url))
+const repoRoot = fileURLToPath(new URL("../", import.meta.url))
+const roots = [join(repoRoot, "app"), join(repoRoot, "components")]
 const piiTables = [
   { table: "tenants", fields: "full_name|first_name|last_name|email|phone|national_id" },
   { table: "user_profiles", fields: "full_name|phone" },
@@ -46,14 +47,14 @@ function hasSensitiveProjection(source, table, fields) {
 }
 
 test("API routes decrypt every selected protected PII projection", async () => {
-  const routes = await filesUnder(root)
+  const routes = (await Promise.all(roots.map(filesUnder))).flat()
   const failures = []
   for (const path of routes) {
     const source = await readFile(path, "utf8")
     for (const rule of piiTables) {
       if (!hasSensitiveProjection(source, rule.table, rule.fields)) continue
       const guard = new RegExp("decryptRow\\(\"" + rule.table + "\"\\s*,|decryptField\\(")
-      if (!guard.test(source)) failures.push(relative(root, path) + " selects protected " + rule.table + " data without decrypting it")
+      if (!guard.test(source)) failures.push(relative(repoRoot, path) + " selects protected " + rule.table + " data without decrypting it")
     }
   }
   assert.deepEqual(failures, [], failures.join("\n"))

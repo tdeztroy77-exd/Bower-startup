@@ -187,6 +187,15 @@ begin
   end if;
 
 
+
+  if exists (
+    select 1 from public.tenants t
+    where nullif(btrim(coalesce(t.notes, '')), '') is not null
+      and t.notes !~ v_envelope_pattern
+  ) then
+    raise exception 'Tenant internal notes still contain plaintext personal data';
+  end if;
+
   if exists (
     select 1 from public.notes n
     where

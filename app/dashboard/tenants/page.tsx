@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { SearchInput } from "@/components/search-input"
 import { formatDate, formatKenyaCurrency, tenantName } from "@/lib/utils"
-import { createClient } from "@/lib/supabase/client"
 
 type TenantStatus = "all" | "active" | "pending" | "inactive" | "archived"
 const filters: { label: string; value: TenantStatus }[] = [
@@ -31,13 +30,10 @@ export default function TenantsPage() {
     let active = true
     const fetchTenants = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("tenants")
-          .select("*, properties(name,address), property_units(unit_code,name)")
-          .order("created_at", { ascending: false })
-        if (error) throw error
-        if (active) setTenants(data || [])
+        const response = await fetch("/api/tenants", { cache: "no-store" })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || "Failed to load tenants")
+        if (active) setTenants(Array.isArray(data) ? data : [])
       } catch (err: any) {
         if (active) setError(err.message || "Failed to load tenants")
       } finally {
@@ -51,20 +47,22 @@ export default function TenantsPage() {
   const setTenantArchived = async (tenantId: string, archived: boolean) => {
     setArchiveSavingId(tenantId)
     setError(null)
-    const supabase = createClient()
-    const now = new Date().toISOString()
-    const { error: archiveError } = await supabase.from("tenants").update({
-      archived_at: archived ? now : null,
-      updated_at: now,
-    }).eq("id", tenantId)
-    if (archiveError) {
-      setError(archiveError.message)
-    } else {
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}`, {
+        method: archived ? "DELETE" : "PUT",
+        headers: { "Content-Type": "application/json" },
+        ...(archived ? {} : { body: JSON.stringify({ archived_at: null }) }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Could not update tenant archive status")
       setTenants(current => current.map(tenant =>
-        tenant.id === tenantId ? { ...tenant, archived_at: archived ? now : null } : tenant
+        tenant.id === tenantId ? { ...tenant, archived_at: result.archived_at ?? null } : tenant
       ))
+    } catch (err: any) {
+      setError(err.message || "Could not update tenant archive status")
+    } finally {
+      setArchiveSavingId(null)
     }
-    setArchiveSavingId(null)
   }
 
   const filtered = useMemo(() => {

@@ -173,3 +173,13 @@ test("tenant portal helper decrypts tenant identity before portal workflows use 
   assert.match(backup, /encryptRow\("user_profiles"/)
   assert.match(avatar, /encryptRow\("user_profiles"/)
 })
+
+
+test("legacy tenant internal notes are included in the encrypted PII plan and migration gates", () => {
+  const plan = read("../lib/crypto/pii-columns.ts")
+  const validation = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
+  const retirement = read("../supabase-setup/81-tenant-retire-legacy-private-columns.sql")
+  assert.match(plan, /table: "tenants",[\s\S]*?column: "notes"/)
+  assert.match(validation, /Tenant internal notes still contain plaintext personal data/)
+  assert.match(retirement, /Tenant internal notes still contain plaintext personal data/)
+})

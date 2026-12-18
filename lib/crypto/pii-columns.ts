@@ -151,6 +151,14 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     rationale:
       "Looked up by phone in the M-Pesa C2B validation path (app/api/mpesa/c2b/validation/route.ts:75-80) and compared in memory by the reconciliation engine (lib/reconcile.ts). Encrypted plus a blind index, or the public validation endpoint silently stops matching tenants (CRYPTO-002).",
   },
+  {
+    table: "tenants",
+    column: "notes",
+    mode: "randomised",
+    context: "tenants.notes",
+    lookup: "none",
+    rationale: "Internal tenant notes can contain personal, dispute or access information.",
+  },
 
   /* ------------------------------------------------------- tenant addresses */
   {
