@@ -271,10 +271,22 @@ begin
     is_primary boolean
   );
 
-  -- Reuse the established relationship replacement transaction. Unlike the
-  -- broader management-save function, this permits the actual property owner
-  -- to update title records even when a third-party company manages the asset.
-  perform public.replace_property_party_roles(p_property_id, v_relationships);
+  -- Replace legal-owner rows only. Keep manager, agent and agency role IDs
+  -- stable so assignments, access rules and downstream records are unaffected.
+  delete from public.property_party_roles
+  where property_id = p_property_id and role = 'owner';
+
+  insert into public.property_party_roles (
+    user_id, property_id, contact_id, role, ownership_percentage, is_primary
+  )
+  select
+    v_actor, p_property_id, x.contact_id, 'owner',
+    x.ownership_percentage, coalesce(x.is_primary, false)
+  from jsonb_to_recordset(p_new_owners) as x(
+    contact_id uuid,
+    ownership_percentage numeric,
+    is_primary boolean
+  );
 
   -- Rebuild only the company-to-landlord/property association records. The
   -- landlord identities are upserted by their existing company/contact key;
