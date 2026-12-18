@@ -156,6 +156,21 @@ create policy workspace_memberships_update_admin
   using (private.can_manage_workspace(workspace_id))
   with check (private.can_manage_workspace(workspace_id));
 
+-- Invited users may accept only their own pending membership. The trigger
+-- validates the authenticated identity and invitation email before activation.
+drop policy if exists workspace_memberships_accept_invite on public.workspace_memberships;
+create policy workspace_memberships_accept_invite
+  on public.workspace_memberships for update to authenticated
+  using (
+    user_id = private.current_bower_user_id()
+    and status = 'invited'
+  )
+  with check (
+    user_id = private.current_bower_user_id()
+    and status = 'active'
+    and accepted_at is not null
+  );
+
 drop policy if exists workspace_memberships_delete_admin on public.workspace_memberships;
 create policy workspace_memberships_delete_admin
   on public.workspace_memberships for delete to authenticated
@@ -247,7 +262,12 @@ declare
   v_owner_user_id uuid;
   v_workspace_type text;
   v_actor uuid := private.current_bower_user_id();
-  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
+  v_actor_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_jwt_role text := coalesce(auth.jwt() ->> 'role', '');
+  v_is_service_role boolean := v_jwt_role = 'service_role';
+  -- SQL migrations and trusted database triggers have no end-user JWT role.
+  -- Authenticated/anon requests must accept invitations as the invited user.
+  v_is_trusted_context boolean := v_jwt_role not in ('authenticated', 'anon');
 begin
   if tg_op = 'DELETE' then
     select w.owner_user_id into v_owner_user_id
@@ -290,6 +310,22 @@ begin
           when v_workspace_type = 'personal' then 'owner' else 'admin' end then
       raise exception 'Workspace owner membership cannot be removed or downgraded';
     end if;
+  end if;
+
+  -- An administrator may create an invitation, but cannot activate another
+  -- user's membership. The invited identity must perform the acceptance.
+  if not v_is_trusted_context and new.status = 'active'
+     and new.user_id is distinct from v_actor
+     and new.user_id is distinct from v_owner_user_id then
+    raise exception 'Only the invited user can accept their workspace membership';
+  end if;
+
+  if not v_is_trusted_context and new.status = 'active'
+     and new.user_id = v_actor
+     and new.user_id is distinct from v_owner_user_id
+     and new.invitation_email is not null
+     and lower(new.invitation_email) is distinct from v_actor_email then
+    raise exception 'Workspace invitation email does not match the authenticated user';
   end if;
 
   if not v_is_service_role then
