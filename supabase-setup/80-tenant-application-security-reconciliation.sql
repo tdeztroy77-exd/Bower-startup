@@ -34,7 +34,7 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
-  if p_tenant_type not in ('individual', 'organisation')
+  if p_tenant_type is null or p_tenant_type not in ('individual', 'organisation')
      or nullif(btrim(coalesce(p_full_name, '')), '') is null
      or p_full_name !~ v_envelope_pattern
      or (nullif(p_first_name, '') is not null and p_first_name !~ v_envelope_pattern)
