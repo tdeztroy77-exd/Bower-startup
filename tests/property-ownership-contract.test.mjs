@@ -229,3 +229,18 @@ test("legal owners receive metadata access without inheriting tenant or finance 
   assert.doesNotMatch(migration, /create policy .* on public\.(tenants|rent_payments|expenses|documents)/)
   assert.match(migration, /does not grant generic property-service access/)
 })
+
+
+test("portfolio reporting filters every report dataset by accessible portfolio properties", () => {
+  const reportsPage = read("../app/dashboard/reports/page.tsx")
+  assert.match(reportsPage, /portfolio_id\?: string/)
+  assert.match(reportsPage, /from\("property_portfolios"\)/)
+  assert.match(reportsPage, /from\("property_portfolio_properties"\)/)
+  assert.match(reportsPage, /rentQuery\.in\("property_id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /expensesQuery\.in\("property_id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /propertiesQuery\.in\("id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /tenantsQuery\.in\("property_id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /maintenanceQuery\.in\("property_id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /documentsQuery\.in\("property_id", portfolioPropertyIds\)/)
+  assert.match(reportsPage, /Figures remain limited by property-service permissions/)
+})
