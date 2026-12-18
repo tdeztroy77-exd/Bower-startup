@@ -32,6 +32,7 @@ test("pending and unaccepted invitations never grant workspace access", () => {
   assert.match(migration, /Workspace owner role is reserved for the personal workspace owner/)
   assert.match(migration, /Workspace membership identity is immutable/)
   assert.match(migration, /Only workspace owner can modify an administrator membership/)
+  assert.match(migration, /Only workspace owner can remove an administrator membership/)
 })
 
 test("both company membership APIs share the canonical membership rule", () => {

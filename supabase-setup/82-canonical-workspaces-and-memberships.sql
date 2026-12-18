@@ -249,6 +249,24 @@ declare
   v_actor uuid := private.current_bower_user_id();
   v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
 begin
+  if tg_op = 'DELETE' then
+    select w.owner_user_id into v_owner_user_id
+      from public.workspaces w
+     where w.id = old.workspace_id;
+
+    if old.user_id = v_owner_user_id then
+      raise exception 'Workspace owner membership cannot be removed or downgraded';
+    end if;
+
+    if not v_is_service_role
+       and old.role = 'admin'
+       and v_actor is distinct from v_owner_user_id then
+      raise exception 'Only workspace owner can remove an administrator membership';
+    end if;
+
+    return old;
+  end if;
+
   if tg_op = 'UPDATE' and not v_is_service_role
      and (new.workspace_id is distinct from old.workspace_id
        or new.user_id is distinct from old.user_id) then
@@ -302,7 +320,7 @@ $function$;
 revoke all on function private.guard_workspace_membership_role() from public, anon, authenticated;
 drop trigger if exists guard_workspace_membership_role_before_write on public.workspace_memberships;
 create trigger guard_workspace_membership_role_before_write
-  before insert or update on public.workspace_memberships
+  before insert or update or delete on public.workspace_memberships
   for each row execute function private.guard_workspace_membership_role();
 
 -- Backfill every existing Auth user with one personal workspace.
