@@ -321,7 +321,7 @@ export async function listCompanyContexts(
     ((memberships ?? []) as WorkspaceMembershipRow[]).map((membership, index) => [
       membership.workspace_id,
       index,
-    ]),
+    ] as const),
   )
   workspaceRows.sort(
     (left: any, right: any) =>
