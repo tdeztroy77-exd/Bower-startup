@@ -1,21 +1,9 @@
 /**
  * Company authorisation.
  *
- * Every company route resolves the caller's access through one of the
- * two functions below, before it touches any data:
- *
- *   requireCompanyOwner  — the caller owns the company (owner_id).
- *   requireCompanyMember — the caller owns the company OR is an active
- *                          team member of it.
- *
- * Both throw `CompanyAuthError`, which carries an HTTP status. Routes
- * translate that into a response; they never leak a raw database error
- * to the client.
- *
- * The company owner is a member of their own company but normally has
- * no `team_members` row, so the owner is synthesised into the member
- * shape here. That keeps "who is in this company" a single concept for
- * the directory, the calendar and the permission checks.
+ * Canonical access is resolved from workspaces + workspace_memberships.
+ * team_members remains a compatibility/profile record for directory fields;
+ * it is never the authority that grants company access.
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Company, CompanyMember, CompanyRole } from "./types"
@@ -44,18 +32,20 @@ const COMPANY_COLUMNS =
 const MEMBER_COLUMNS =
   "id, company_id, user_id, name, email, role, avatar_url, department, job_title, phone, status, last_seen_at, invited_at, accepted_at"
 
-/* ---------------------------------------------------------------------------
- * Row → shape
- * ------------------------------------------------------------------------- */
+const WORKSPACE_MEMBERSHIP_COLUMNS =
+  "id, workspace_id, user_id, role, status, accepted_at, created_at"
 
-/**
- * Normalise a `team_members` row into a `CompanyMember`.
- *
- * The cast is deliberate: the repository has no generated Supabase types,
- * and the migration that adds the profile columns may not have been
- * applied yet on a partially-installed database. Unknown columns come
- * back as undefined and are normalised to null.
- */
+type WorkspaceMembershipRow = {
+  id: string
+  workspace_id: string
+  user_id: string
+  role: string
+  status: string
+  accepted_at: string | null
+  created_at?: string | null
+}
+
+/** Normalise a compatibility team_members row for profile/display fields. */
 export function toCompanyMember(row: any, company: Company): CompanyMember {
   return {
     id: String(row.id),
@@ -76,12 +66,45 @@ export function toCompanyMember(row: any, company: Company): CompanyMember {
   }
 }
 
-/**
- * Build the synthetic member row for the company owner.
- *
- * `displayName` and `email` are best-effort: the owner's own auth record
- * is not readable through PostgREST, so the caller passes what it knows.
- */
+/** Build the member view from authoritative workspace membership data. */
+function toWorkspaceCompanyMember(
+  membership: WorkspaceMembershipRow,
+  company: Company,
+  profile?: any | null,
+): CompanyMember {
+  const isOwner = membership.user_id === company.owner_id
+  const base: CompanyMember = profile
+    ? toCompanyMember(profile, company)
+    : {
+        id: `workspace:${membership.id}`,
+        company_id: company.id,
+        user_id: membership.user_id,
+        name: isOwner ? company.name || "Owner" : "Member",
+        email: null,
+        role: membership.role as CompanyRole,
+        avatar_url: null,
+        department: null,
+        job_title: isOwner ? "Owner" : null,
+        phone: null,
+        status: "active",
+        last_seen_at: null,
+        invited_at: membership.created_at ?? null,
+        accepted_at: membership.accepted_at,
+        is_owner: isOwner,
+      }
+
+  return {
+    ...base,
+    company_id: company.id,
+    user_id: membership.user_id,
+    role: (isOwner ? "admin" : membership.role) as CompanyRole,
+    status: "active",
+    accepted_at: membership.accepted_at ?? base.accepted_at,
+    is_owner: isOwner,
+  }
+}
+
+/** Build the synthetic company owner member when no profile row exists. */
 export function toOwnerMember(
   company: Company,
   owner: { user_id: string; name?: string | null; email?: string | null },
@@ -104,10 +127,6 @@ export function toOwnerMember(
     is_owner: true,
   }
 }
-
-/* ---------------------------------------------------------------------------
- * Loaders
- * ------------------------------------------------------------------------- */
 
 export async function loadCompanyById(
   supabase: SupabaseClient,
@@ -137,33 +156,59 @@ export async function loadCompanyByOwner(
   return (data as Company) ?? null
 }
 
+/**
+ * Resolve an active company member from the canonical workspace membership.
+ * team_members is queried only after authorization, for display metadata.
+ */
 export async function loadMembership(
   supabase: SupabaseClient,
   userId: string,
   companyId: string,
 ): Promise<CompanyMember | null> {
-  const { data, error } = await supabase
+  const { data: workspace, error: workspaceError } = await supabase
+    .from("workspaces")
+    .select("id")
+    .eq("workspace_type", "company")
+    .eq("company_id", companyId)
+    .maybeSingle()
+
+  if (workspaceError) {
+    throw new CompanyAuthError("Could not load the canonical company workspace", 500)
+  }
+  if (!workspace) return null
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("workspace_memberships")
+    .select(WORKSPACE_MEMBERSHIP_COLUMNS)
+    .eq("workspace_id", workspace.id)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .not("accepted_at", "is", null)
+    .maybeSingle()
+
+  if (membershipError) {
+    throw new CompanyAuthError("Could not load your workspace membership", 500)
+  }
+  if (!membership) return null
+
+  const { data: profile, error: profileError } = await supabase
     .from("team_members")
     .select(MEMBER_COLUMNS)
     .eq("company_id", companyId)
     .eq("user_id", userId)
-    .eq("status", "active")
     .maybeSingle()
 
-  if (error) throw new CompanyAuthError("Could not load your membership", 500)
-  return data ? toCompanyMember(data, { id: companyId } as Company) : null
+  if (profileError) {
+    throw new CompanyAuthError("Could not load your company profile", 500)
+  }
+
+  const company = await loadCompanyById(supabase, companyId)
+  if (!company) return null
+
+  return toWorkspaceCompanyMember(membership as WorkspaceMembershipRow, company, profile)
 }
 
-/* ---------------------------------------------------------------------------
- * Guards
- * ------------------------------------------------------------------------- */
-
-/**
- * The caller must own the company.
- *
- * Throws 404 when the caller simply has no company, and 403 when the
- * company exists but is owned by somebody else.
- */
+/** The caller must own the company. */
 export async function requireCompanyOwner(
   supabase: SupabaseClient,
   userId: string,
@@ -173,9 +218,6 @@ export async function requireCompanyOwner(
     throw new CompanyAuthError("You do not have a company workspace yet", 404)
   }
 
-  // The owner may also have a team_members row (they can be a member of
-  // another company, or have been invited to their own). Prefer it so
-  // profile fields like department are preserved.
   const membership = await loadMembership(supabase, userId, company.id)
   const member = membership
     ? { ...membership, role: "admin" as CompanyRole, is_owner: true }
@@ -185,12 +227,9 @@ export async function requireCompanyOwner(
 }
 
 /**
- * The caller must belong to the company, as owner or as an active member.
- *
- * With no `companyId`, the company is resolved as: the caller's own
- * company first, then their earliest active membership. A user may
- * belong to several companies — one row per company — so the company
- * selector is passed explicitly when the caller wants a specific one.
+ * The caller must belong to the company, as owner or as an active workspace
+ * member. With no companyId, resolve the caller's own company first, then
+ * their earliest active company-workspace membership.
  */
 export async function requireCompanyMember(
   supabase: SupabaseClient,
@@ -211,12 +250,11 @@ export async function requireCompanyMember(
 
     const membership = await loadMembership(supabase, userId, company.id)
     if (!membership) {
-      throw new CompanyAuthError("You are not a member of this company", 403)
+      throw new CompanyAuthError("You are not an active member of this company workspace", 403)
     }
     return { company, member: membership }
   }
 
-  // Owner first.
   const owned = await loadCompanyByOwner(supabase, userId)
   if (owned) {
     const membership = await loadMembership(supabase, userId, owned.id)
@@ -226,33 +264,51 @@ export async function requireCompanyMember(
     return { company: owned, member }
   }
 
-  // Then the caller's earliest active membership.
-  const { data: rows, error } = await supabase
-    .from("team_members")
-    .select(MEMBER_COLUMNS)
+  const { data: memberships, error: membershipError } = await supabase
+    .from("workspace_memberships")
+    .select(WORKSPACE_MEMBERSHIP_COLUMNS)
     .eq("user_id", userId)
     .eq("status", "active")
-    .order("invited_at", { ascending: true })
-    .limit(1)
+    .not("accepted_at", "is", null)
+    .order("created_at", { ascending: true })
 
-  if (error) throw new CompanyAuthError("Could not load your membership", 500)
-  const row = (rows as any[])?.[0]
-  if (!row) {
-    throw new CompanyAuthError("You are not a member of any company", 403)
+  if (membershipError) {
+    throw new CompanyAuthError("Could not load your workspace memberships", 500)
   }
 
-  const company = await loadCompanyById(supabase, row.company_id)
+  const workspaceIds = [...new Set((memberships ?? []).map((row: any) => row.workspace_id))]
+  if (workspaceIds.length === 0) {
+    throw new CompanyAuthError("You are not a member of any company workspace", 403)
+  }
+
+  const { data: workspaces, error: workspaceError } = await supabase
+    .from("workspaces")
+    .select("id, company_id, workspace_type, created_at")
+    .in("id", workspaceIds)
+    .eq("workspace_type", "company")
+    .order("created_at", { ascending: true })
+
+  if (workspaceError) {
+    throw new CompanyAuthError("Could not resolve your company workspaces", 500)
+  }
+
+  const workspace = (workspaces ?? []).find((row: any) => row.company_id)
+  if (!workspace?.company_id) {
+    throw new CompanyAuthError("You are not a member of any company workspace", 403)
+  }
+
+  const company = await loadCompanyById(supabase, workspace.company_id)
   if (!company) throw new CompanyAuthError("Company not found", 404)
 
-  return { company, member: toCompanyMember(row, company) }
+  const member = await loadMembership(supabase, userId, company.id)
+  if (!member) {
+    throw new CompanyAuthError("You are not an active member of this company workspace", 403)
+  }
+
+  return { company, member }
 }
 
-/**
- * Every company the caller can open, owner first.
- *
- * Used by the company switcher so a person who works with two agencies
- * can move between them without signing out.
- */
+/** Every company the caller can open, owner first. */
 export async function listCompanyContexts(
   supabase: SupabaseClient,
   userId: string,
@@ -265,33 +321,103 @@ export async function listCompanyContexts(
   if (ownedError) throw new CompanyAuthError("Could not load your companies", 500)
 
   const { data: memberships, error: memberError } = await supabase
-    .from("team_members")
-    .select(MEMBER_COLUMNS)
+    .from("workspace_memberships")
+    .select(WORKSPACE_MEMBERSHIP_COLUMNS)
     .eq("user_id", userId)
     .eq("status", "active")
-    .order("invited_at", { ascending: true })
+    .not("accepted_at", "is", null)
+    .order("created_at", { ascending: true })
 
-  if (memberError) throw new CompanyAuthError("Could not load your memberships", 500)
+  if (memberError) throw new CompanyAuthError("Could not load your workspace memberships", 500)
+
+  const workspaceIds = [...new Set((memberships ?? []).map((row: any) => row.workspace_id))]
+  const workspacesResult = workspaceIds.length
+    ? await supabase
+        .from("workspaces")
+        .select("id, company_id, workspace_type, created_at")
+        .in("id", workspaceIds)
+        .eq("workspace_type", "company")
+    : { data: [], error: null }
+
+  if (workspacesResult.error) {
+    throw new CompanyAuthError("Could not load your company workspaces", 500)
+  }
+
+  const workspaceRows = workspacesResult.data ?? []
+  const companyIds = [...new Set([
+    ...((owned ?? []) as Company[]).map((company) => company.id),
+    ...workspaceRows.map((workspace: any) => workspace.company_id).filter(Boolean),
+  ])]
+
+  const companiesResult = companyIds.length
+    ? await supabase.from("companies").select(COMPANY_COLUMNS).in("id", companyIds)
+    : { data: [], error: null }
+
+  if (companiesResult.error) {
+    throw new CompanyAuthError("Could not load your company workspaces", 500)
+  }
+
+  const profilesResult = companyIds.length
+    ? await supabase
+        .from("team_members")
+        .select(MEMBER_COLUMNS)
+        .eq("user_id", userId)
+        .in("company_id", companyIds)
+    : { data: [], error: null }
+
+  if (profilesResult.error) {
+    throw new CompanyAuthError("Could not load your company profiles", 500)
+  }
+
+  const companies = new Map<string, Company>(
+    ((companiesResult.data ?? []) as Company[]).map((company) => [company.id, company]),
+  )
+  const workspacesByCompany = new Map<string, any>(
+    workspaceRows
+      .filter((workspace: any) => workspace.company_id)
+      .map((workspace: any) => [workspace.company_id, workspace]),
+  )
+  const membershipsByWorkspace = new Map<string, WorkspaceMembershipRow>(
+    ((memberships ?? []) as WorkspaceMembershipRow[]).map((membership) => [
+      membership.workspace_id,
+      membership,
+    ]),
+  )
+  const profilesByCompany = new Map<string, any>(
+    ((profilesResult.data ?? []) as any[]).map((profile) => [profile.company_id, profile]),
+  )
 
   const contexts: CompanyContext[] = []
+  const seen = new Set<string>()
 
-  for (const company of (owned as Company[]) ?? []) {
-    const membership = (memberships as any[] ?? []).find(
-      (m) => m.company_id === company.id,
-    )
+  for (const company of (owned ?? []) as Company[]) {
+    const workspace = workspacesByCompany.get(company.id)
+    const membership = workspace ? membershipsByWorkspace.get(workspace.id) : undefined
+    const profile = profilesByCompany.get(company.id)
     contexts.push({
       company,
       member: membership
-        ? { ...toCompanyMember(membership, company), role: "admin", is_owner: true }
+        ? toWorkspaceCompanyMember(membership, company, profile)
         : toOwnerMember(company, { user_id: userId }),
     })
+    seen.add(company.id)
   }
 
-  for (const row of (memberships as any[]) ?? []) {
-    if (contexts.some((c) => c.company.id === row.company_id)) continue
-    const company = await loadCompanyById(supabase, row.company_id)
-    if (!company) continue
-    contexts.push({ company, member: toCompanyMember(row, company) })
+  for (const workspace of workspaceRows as any[]) {
+    if (!workspace.company_id || seen.has(workspace.company_id)) continue
+    const company = companies.get(workspace.company_id)
+    const membership = membershipsByWorkspace.get(workspace.id)
+    if (!company || !membership) continue
+
+    contexts.push({
+      company,
+      member: toWorkspaceCompanyMember(
+        membership,
+        company,
+        profilesByCompany.get(company.id),
+      ),
+    })
+    seen.add(company.id)
   }
 
   return contexts
