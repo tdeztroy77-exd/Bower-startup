@@ -58,7 +58,7 @@ create policy property_management_arrangements_update_workspace_approval
         from public.properties p
         where p.id = property_management_arrangements.property_id
           and (
-            p.user_id = private.current_bower_user_id()
+            (p.company_id is null and p.user_id = private.current_bower_user_id())
             or (
               p.company_id is not null
               and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
@@ -74,7 +74,7 @@ create policy property_management_arrangements_update_workspace_approval
       from public.properties p
       where p.id = property_management_arrangements.property_id
         and (
-          p.user_id = private.current_bower_user_id()
+          (p.company_id is null and p.user_id = private.current_bower_user_id())
           or (
             p.company_id is not null
             and public.company_role(p.company_id, private.current_bower_user_id()) in ('admin', 'manager')
@@ -125,7 +125,7 @@ begin
       public.company_role(new.company_id, v_actor) in ('admin', 'manager');
 
     v_is_property_manager :=
-      v_property.user_id = v_actor
+      (v_property.company_id is null and v_property.user_id = v_actor)
       or (
         v_property.company_id is not null
         and public.company_role(v_property.company_id, v_actor) in ('admin', 'manager')
