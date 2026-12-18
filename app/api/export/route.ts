@@ -1,5 +1,6 @@
 import { withAuth, errorResponse, dbError } from "@/lib/api"
 import { NextResponse, type NextRequest } from "next/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/export?format=json|csv
@@ -17,7 +18,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { searchParams } = new URL(req.url)
   const format = (searchParams.get("format") || "json").toLowerCase()
 
-  const [properties, tenants, payments, expenses, maintenance, notes, documents] = await Promise.all([
+  const [properties, tenants, payments, expenses, maintenance, notes, documents, smsMessages] = await Promise.all([
     supabase.from("properties").select("*").eq("user_id", userId).order("created_at"),
     supabase.from("tenants").select("*").eq("user_id", userId).order("created_at"),
     supabase.from("rent_payments").select("*").eq("user_id", userId).order("payment_date"),
@@ -26,15 +27,21 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
     supabase.from("notes").select("*").eq("user_id", userId).order("created_at"),
     supabase.from("documents").select("id, name, type, file_url, file_size, mime_type, created_at")
       .eq("user_id", userId).order("created_at"),
+    supabase.from("sms_messages").select("*").eq("user_id", userId).order("created_at"),
   ])
 
   const anyError =
     properties.error || tenants.error || payments.error || expenses.error ||
-    maintenance.error || notes.error || documents.error
+    maintenance.error || notes.error || documents.error || smsMessages.error
   if (anyError) {
     return dbError("export", anyError, 500)
   }
 
+  const safeTenants = (tenants.data || []).map((row: any) => decryptRow("tenants", row))
+  const safeDocuments = (documents.data || []).map((row: any) => decryptRow("documents", row))
+  const safeMaintenance = (maintenance.data || []).map((row: any) => decryptRow("maintenance_requests", row))
+  const safeNotes = (notes.data || []).map((row: any) => decryptRow("notes", row))
+  const safeSmsMessages = (smsMessages.data || []).map((row: any) => decryptRow("sms_messages", row))
   const stamp = new Date().toISOString().slice(0, 10)
   const filename = `bower-export-${stamp}.${format === "csv" ? "csv" : "json"}`
 
@@ -65,12 +72,13 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
     }
 
     addSection("properties", properties.data)
-    addSection("tenants", tenants.data)
+    addSection("tenants", safeTenants)
     addSection("rent_payments", payments.data)
     addSection("expenses", expenses.data)
-    addSection("maintenance_requests", maintenance.data)
-    addSection("notes", notes.data)
-    addSection("documents", documents.data)
+    addSection("maintenance_requests", safeMaintenance)
+    addSection("notes", safeNotes)
+    addSection("documents", safeDocuments)
+    addSection("sms_messages", safeSmsMessages)
 
     const csv = sections.join("\n\n")
     return new NextResponse(csv, {
@@ -95,15 +103,17 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
       maintenance: maintenance.data?.length || 0,
       notes: notes.data?.length || 0,
       documents: documents.data?.length || 0,
+      sms_messages: safeSmsMessages.length,
     },
     data: {
       properties: properties.data || [],
-      tenants: tenants.data || [],
+      tenants: safeTenants,
       rent_payments: payments.data || [],
       expenses: expenses.data || [],
-      maintenance_requests: maintenance.data || [],
-      notes: notes.data || [],
-      documents: documents.data || [],
+      maintenance_requests: safeMaintenance,
+      notes: safeNotes,
+      documents: safeDocuments,
+      sms_messages: safeSmsMessages,
     },
   }
   return new NextResponse(JSON.stringify(payload, null, 2), {

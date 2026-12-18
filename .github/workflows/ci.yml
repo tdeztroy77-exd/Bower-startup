@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/tenants-identity-households, feat/tenants-applications-onboarding]
   pull_request:
   workflow_dispatch:
 
@@ -37,6 +37,22 @@ jobs:
       - run: pnpm test:backup-contract
       - run: pnpm test:image-upload-security
       - run: pnpm test:property-units-agreements
+      - run: pnpm test:tenant-identity-households
+      - run: pnpm test:tenant-private-data-security
+      - run: pnpm test:tenant-pii-route-contract
+      - run: pnpm test:pii-consumer-coverage
+      - run: pnpm test:application-lifecycle
+      # Validates the additive Part 3 schema/RLS/household conversion contract.
+      - run: pnpm test:application-schema-contract
+      - run: pnpm test:application-command-route
+      - run: pnpm test:application-applicant-intake
+      - run: pnpm test:application-read-routes
+      - run: pnpm test:application-reference-screening
+      - run: pnpm test:application-document-routes
+      - run: pnpm test:application-reference-withdrawal
+      - run: pnpm test:application-consent-withdrawal
+      - run: pnpm test:application-offer-lifecycle
+      - run: pnpm test:application-applicant-identity
       - name: Assert Supabase Auth credential and migration paths are absent
         run: |
           ! grep -RInE 'signInWithPassword|signInWithEmailAndPassword|createUserWithEmailAndPassword|legacyAccessToken|legacy-link-required|LEGACY_ACCOUNT_LINK_REQUIRED|createLegacyClient|exchangeCodeForSession|resetPasswordForEmail|@supabase/auth-helpers-nextjs|@supabase/ssr' app components lib

@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -34,9 +33,6 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
     phone: tenant?.phone || "",
     property_id: tenant?.property_id || "",
     unit_id: tenant?.unit_id || "",
-    emergency_contact_name: tenant?.emergency_contact_name || "",
-    emergency_contact_phone: tenant?.emergency_contact_phone || "",
-    emergency_contact_email: tenant?.emergency_contact_email || "",
     lease_start_date: tenant?.lease_start_date || "",
     lease_end_date: tenant?.lease_end_date || "",
     monthly_rent: tenant?.monthly_rent || "",
@@ -103,9 +99,6 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
         phone: formData.phone,
         property_id: formData.property_id || null,
         unit_id: formData.unit_id || null,
-        emergency_contact_name: formData.emergency_contact_name || null,
-        emergency_contact_phone: formData.emergency_contact_phone || null,
-        emergency_contact_email: formData.emergency_contact_email || null,
         lease_start_date: formData.lease_start_date || null,
         lease_end_date: formData.lease_end_date || null,
         monthly_rent: formData.monthly_rent ? Number.parseFloat(formData.monthly_rent) : null,
@@ -134,15 +127,12 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
   }
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
-        <CardTitle>{isEditing ? "Edit Tenant" : "Tenant Information"}</CardTitle>
-        <CardDescription>
-          {isEditing ? "Update the tenant details" : "Fill in the details for your new tenant"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="max-w-3xl border-y border-border/70 py-4">
+      <div className="mb-5">
+        <h2 className="text-sm font-semibold">{isEditing ? "Edit tenant record" : "Personal and tenancy details"}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{isEditing ? "Update this person’s contact and current tenancy information." : "Start with the tenant’s identity and contact details. Property and tenancy information can be added where applicable."}</p>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
@@ -189,7 +179,8 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
                 id="phone"
                 value={formData.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
-                placeholder="(555) 123-4567"
+                placeholder="+254 7XX XXX XXX"
+                required
               />
             </div>
           </div>
@@ -217,32 +208,6 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
               </Select>
               {formData.property_id && !loadingUnits && availableUnits.length === 0 ? <p className="text-xs text-muted-foreground">No units recorded for this property.</p> : null}
             </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="emergency_contact_name">Emergency Contact Name</Label>
-              <Input
-                id="emergency_contact_name"
-                value={formData.emergency_contact_name}
-                onChange={(e) => handleChange("emergency_contact_name", e.target.value)}
-                placeholder="Jane Doe"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="emergency_contact_phone">Emergency Contact Phone</Label>
-              <Input
-                id="emergency_contact_phone"
-                value={formData.emergency_contact_phone}
-                onChange={(e) => handleChange("emergency_contact_phone", e.target.value)}
-                placeholder="(555) 987-6543"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="emergency_contact_email">Emergency Contact Email</Label>
-            <Input id="emergency_contact_email" type="email" value={formData.emergency_contact_email} onChange={(e) => handleChange("emergency_contact_email", e.target.value)} placeholder="jane@example.com" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -333,8 +298,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
               Cancel
             </Button>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+      </form>
+    </div>
   )
 }

@@ -18,11 +18,11 @@
  *   backfill script probes Supabase PostgREST for each planned column before
  *   processing it, so schema differences are reported rather than guessed.
  *
- *   Current planned fields include tenant identity/contact fields and M-Pesa
- *   payer identity fields. When a new PII field is added to Supabase, update
- *   this plan, the corresponding write/read paths, and the migration that
- *   creates any blind-index column. Absence from this plan does not mean a
- *   field is non-sensitive.
+ *   Current planned fields include tenant identity/contact, owner profiles,
+ *   M-Pesa payer identity, document filenames, operational notes, maintenance
+ *   free text and SMS recipient/message content. When a new PII field is added
+ *   to Supabase, update this plan, corresponding read/write paths and migrations.
+ *   Absence from this plan does not mean a field is non-sensitive.
  *
  * RUNTIME: Node.js only (imports node:crypto through ./field-encryption).
  */
@@ -151,6 +151,106 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     rationale:
       "Looked up by phone in the M-Pesa C2B validation path (app/api/mpesa/c2b/validation/route.ts:75-80) and compared in memory by the reconciliation engine (lib/reconcile.ts). Encrypted plus a blind index, or the public validation endpoint silently stops matching tenants (CRYPTO-002).",
   },
+  {
+    table: "tenants",
+    column: "notes",
+    mode: "randomised",
+    context: "tenants.notes",
+    lookup: "none",
+    rationale: "Internal tenant notes can contain personal, dispute or access information.",
+  },
+
+  /* ------------------------------------------------------- tenant addresses */
+  {
+    table: "tenant_addresses",
+    column: "address_line_1",
+    mode: "randomised",
+    context: "tenant_addresses.address_line_1",
+    lookup: "none",
+    rationale: "Tenant residential, postal or registered address line. Stored encrypted and accessed through trusted server workflows.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "address_line_2",
+    mode: "randomised",
+    context: "tenant_addresses.address_line_2",
+    lookup: "none",
+    rationale: "Secondary tenant address line. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "city",
+    mode: "randomised",
+    context: "tenant_addresses.city",
+    lookup: "none",
+    rationale: "Tenant address locality. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "county",
+    mode: "randomised",
+    context: "tenant_addresses.county",
+    lookup: "none",
+    rationale: "Tenant address county or region. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "postal_code",
+    mode: "randomised",
+    context: "tenant_addresses.postal_code",
+    lookup: "none",
+    rationale: "Tenant address postal code. Stored encrypted.",
+  },
+  {
+    table: "tenant_addresses",
+    column: "country",
+    mode: "randomised",
+    context: "tenant_addresses.country",
+    lookup: "none",
+    rationale: "Tenant address country. Stored encrypted.",
+  },
+  {
+    table: "tenant_identifiers",
+    column: "encrypted_value",
+    mode: "randomised",
+    context: "tenant_identifiers.encrypted_value",
+    lookup: "none",
+    rationale: "Government or business identifier. Stored as application-encrypted ciphertext; last-four metadata is the only display aid.",
+  },
+
+  /* ---------------------------------------------------------- tenant contacts */
+  {
+    table: "tenant_contacts",
+    column: "contact_value",
+    mode: "randomised",
+    context: "tenant_contacts.contact_value",
+    lookup: "none",
+    rationale: "Alternate tenant contact channel. Served only through the permission-checked Node.js API after decryption.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "full_name",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.full_name",
+    lookup: "none",
+    rationale: "Emergency contact name. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "phone",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.phone",
+    lookup: "none",
+    rationale: "Emergency contact phone number. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
+  {
+    table: "tenant_emergency_contacts",
+    column: "email",
+    mode: "randomised",
+    context: "tenant_emergency_contacts.email",
+    lookup: "none",
+    rationale: "Emergency contact email. Stored encrypted and returned only through the permission-checked Node.js API.",
+  },
 
   /* -------------------------------------------------------- c2b_transactions */
   {
@@ -260,6 +360,96 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     lookup: "none",
     rationale:
       "The document filename (supabase-setup/01-create-tables.sql) — for identity documents this is itself identifying ('Wanjiku_National_ID.pdf'). Encrypted; never searched, so no blind index.",
+  },
+
+  /* ------------------------------------------------------ operational PII */
+  {
+    table: "notes",
+    column: "title",
+    mode: "randomised",
+    context: "notes.title",
+    lookup: "none",
+    rationale: "User-authored note titles can contain tenant or owner personal data.",
+  },
+  {
+    table: "notes",
+    column: "content",
+    mode: "randomised",
+    context: "notes.content",
+    lookup: "none",
+    rationale: "User-authored notes can contain personal information and access instructions.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "title",
+    mode: "randomised",
+    context: "maintenance_requests.title",
+    lookup: "none",
+    rationale: "Maintenance titles may identify occupants or contain private access details.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "description",
+    mode: "randomised",
+    context: "maintenance_requests.description",
+    lookup: "none",
+    rationale: "Maintenance descriptions may contain occupant personal information.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "contractor_name",
+    mode: "randomised",
+    context: "maintenance_requests.contractor_name",
+    lookup: "none",
+    rationale: "Contractor contact identity is personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "contractor_phone",
+    mode: "randomised",
+    context: "maintenance_requests.contractor_phone",
+    lookup: "none",
+    rationale: "Contractor phone is personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "notes",
+    mode: "randomised",
+    context: "maintenance_requests.notes",
+    lookup: "none",
+    rationale: "Maintenance notes may contain tenant or contractor personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "responsibility_note",
+    mode: "randomised",
+    context: "maintenance_requests.responsibility_note",
+    lookup: "none",
+    rationale: "Responsibility notes may contain personal or dispute details.",
+  },
+  {
+    table: "sms_messages",
+    column: "phone",
+    mode: "randomised",
+    context: "sms_messages.phone",
+    lookup: "none",
+    rationale: "Recipient phone number is personal data; no phone search is required in message history.",
+  },
+  {
+    table: "sms_messages",
+    column: "body",
+    mode: "randomised",
+    context: "sms_messages.body",
+    lookup: "none",
+    rationale: "Message text can include tenant names, balances and private tenancy details.",
+  },
+  {
+    table: "sms_messages",
+    column: "error",
+    mode: "randomised",
+    context: "sms_messages.error",
+    lookup: "none",
+    rationale: "Provider errors may echo recipient details and must be protected at rest.",
   },
 ]
 

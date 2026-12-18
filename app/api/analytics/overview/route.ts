@@ -24,7 +24,7 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
       .eq("user_id", userId)
       .gte("expense_date", windowStart.toISOString().slice(0, 10)),
     supabase.from("properties").select("id, name, status").eq("user_id", userId),
-    supabase.from("tenants").select("id, full_name, first_name, last_name, property_id, status, lease_end_date").eq("user_id", userId),
+    supabase.from("tenants").select("id, property_id, status, lease_end_date").eq("user_id", userId),
     supabase.from("maintenance_requests").select("id, priority, status, created_at, completed_date").eq("user_id", userId),
     supabase.from("documents").select("id, expiry_date").eq("user_id", userId).not("expiry_date", "is", null),
     supabase.from("expenses").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("is_recurring", true),

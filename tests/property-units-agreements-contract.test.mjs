@@ -79,7 +79,11 @@ assert.match(maintenanceApi, /unit_id/)
 assert.match(damageApi, /management_arrangement_id/)
 assert.match(expenseApi, /unit_id/)
 assert.match(documentApi, /unit_id/)
-assert.match(schema, /Total public tables: \*\*53\*\*/)
+assert.match(schema, /Total public tables: \*\*58\*\*/)
+assert.match(schema, /Pending tenant and application schema — not live/)
+for (const table of ["tenant_households", "household_members", "rental_applications", "application_applicants", "application_documents", "tenancies"]) {
+  assert.match(schema, new RegExp("`" + table + "`"))
+}
 assert.match(schema, /property_management_arrangements/)
 assert.match(schema, /does \*\*not\*\* yet automatically accrue management fees/)
 

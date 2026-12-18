@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Download, FileText, Loader2, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -49,6 +49,21 @@ export function TenantDocuments({ tenant, payments, tenantId }: { tenant: any; p
   const [signing, setSigning] = useState(false)
   const [signLink, setSignLink] = useState<string | null>(null)
   const [signedCopied, setSignedCopied] = useState(false)
+  const [nationalId, setNationalId] = useState("")
+
+  useEffect(() => {
+    if (!tenantId) return
+    let active = true
+    fetch(`/api/tenants/${tenantId}/personal-data`, { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        const data = payload?.data ?? payload
+        const identifier = data?.identifiers?.find((item: any) => item.identifier_type === "national_id" && item.value)
+        if (active) setNationalId(typeof identifier?.value === "string" ? identifier.value : "")
+      })
+      .catch(() => { if (active) setNationalId("") })
+    return () => { active = false }
+  }, [tenantId])
 
   const rent = Number(tenant?.monthly_rent ?? tenant?.properties?.rent_amount ?? 0)
   const latestPaid = payments.find((payment) => settled(payment.status))
@@ -65,7 +80,7 @@ export function TenantDocuments({ tenant, payments, tenantId }: { tenant: any; p
     const common = {
       landlordName,
       tenantName: tenant?.full_name || [tenant?.first_name, tenant?.last_name].filter(Boolean).join(" "),
-      tenantId: tenant?.national_id || tenant?.id_number || "",
+      tenantId: nationalId,
       tenantPhone: tenant?.phone || "",
       propertyName: tenant?.properties?.name || "",
       propertyAddress: tenant?.properties?.address || tenant?.properties?.name || "",

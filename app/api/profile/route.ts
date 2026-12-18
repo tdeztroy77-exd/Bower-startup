@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 import { withAuth, dbError } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -63,14 +64,15 @@ export const GET = withAuth(async (_request, { supabase, userId }) => {
       return dbError("app/api/profile/route.ts", memberError, 500)
     }
 
+    const safeProfile = profile ? decryptRow("user_profiles", profile as Record<string, any>) : profile
     const row = membership as any
 
     return NextResponse.json({
       profile: {
         user_id: userId,
         email: user?.email ?? null,
-        full_name: (profile as any)?.full_name ?? null,
-        phone: (profile as any)?.phone ?? null,
+        full_name: (safeProfile as any)?.full_name ?? null,
+        phone: (safeProfile as any)?.phone ?? null,
         city: (profile as any)?.city ?? null,
         county: (profile as any)?.county ?? null,
         timezone: (profile as any)?.timezone ?? "Africa/Nairobi",
@@ -109,7 +111,7 @@ export const PATCH = withAuth(async (request, { supabase, userId }) => {
     if (Object.keys(profileUpdate).length > 0) {
       const { error } = await supabase
         .from("user_profiles")
-        .update(profileUpdate)
+        .update(encryptRow("user_profiles", profileUpdate))
         .eq("user_id", userId)
 
       if (error) {

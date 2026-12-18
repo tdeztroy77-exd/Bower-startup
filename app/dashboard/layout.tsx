@@ -84,7 +84,7 @@ export default async function DashboardLayout({
       />
 
       <div className="flex min-h-screen flex-col transition-[padding-left] duration-200 ease-effect md:pl-[var(--bower-sidebar-w,264px)]">
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-border/70 bg-background">
           <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
             <SidebarMobileTrigger
               userEmail={user.email || "user@example.com"}

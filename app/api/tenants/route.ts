@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const TENANT_FIELDS = [
   "full_name",
@@ -7,13 +8,8 @@ const TENANT_FIELDS = [
   "last_name",
   "email",
   "phone",
-  "national_id",
-  "id_number",
   "property_id",
   "unit_id",
-  "emergency_contact_name",
-  "emergency_contact_phone",
-  "emergency_contact_email",
   "lease_start_date",
   "lease_end_date",
   "monthly_rent",
@@ -23,6 +19,8 @@ const TENANT_FIELDS = [
   "notes",
 ] as const
 
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
+
 export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const propertyId = searchParams.get("property_id")
@@ -30,7 +28,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   let query = supabase
     .from("tenants")
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .order("created_at", { ascending: false })
 
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -38,7 +36,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   const { data, error } = await query
   if (error) return dbError("tenants", error, 500)
-  return successResponse(data)
+  return successResponse((data ?? []).map((row: Record<string, unknown>) => decryptRow("tenants", row)))
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -71,13 +69,9 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     last_name: lastName,
     email: blankToNull(fields.email),
     phone: fields.phone,
-    national_id: blankToNull(fields.national_id) || blankToNull(fields.id_number),
     property_id: propertyId,
     unit_id: blankToNull(fields.unit_id),
     company_id: propertyCompanyId,
-    emergency_contact_name: blankToNull(fields.emergency_contact_name),
-    emergency_contact_phone: blankToNull(fields.emergency_contact_phone),
-    emergency_contact_email: blankToNull(fields.emergency_contact_email),
     lease_start_date: blankToNull(fields.lease_start_date),
     lease_end_date: blankToNull(fields.lease_end_date),
     monthly_rent: toNumberOrNull(fields.monthly_rent),
@@ -88,10 +82,10 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await supabase
     .from("tenants")
-    .insert([insert])
-    .select("*, properties(name, address), property_units(unit_code, name)")
+.insert([encryptRow("tenants", insert)])
+    .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants", error, 500)
-  return successResponse(data, 201)
+  return successResponse(decryptRow("tenants", data), 201)
 })

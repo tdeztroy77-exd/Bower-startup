@@ -8,7 +8,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { SearchInput } from "@/components/search-input"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
 type Contact = { id: string; name: string; role: string; email: string | null; phone: string | null; company: string | null; source: "contact" | "tenant" | "emergency" }
@@ -33,54 +33,46 @@ export default function ContactsPage() {
 
   useEffect(() => {
     let active = true
-    const supabase = createClient()
-    Promise.all([
-      supabase.from("contacts").select("id, name, role, email, phone, company"),
-      supabase.from("tenants").select("id, full_name, first_name, last_name, email, phone, emergency_contact_name, emergency_contact_phone, emergency_contact_email"),
-    ]).then(([contactsResult, tenantsResult]) => {
-      if (!active) return
-      if (contactsResult.error) {
-        setError(contactsResult.error.message)
-        setLoading(false)
-        return
-      }
-      if (tenantsResult.error) {
-        setError(tenantsResult.error.message)
-        setLoading(false)
-        return
-      }
+    const load = async () => {
+      try {
+        const data = await apiFetch<{
+          savedContacts: Array<Omit<Contact, "source">>
+          tenants: Array<{ id: string; full_name: string | null; first_name: string | null; last_name: string | null; email: string | null; phone: string | null }>
+          emergencyContacts: Array<{ id: string; tenant_id: string; full_name: string; phone: string | null; email: string | null }>
+        }>("/api/contacts")
+        if (!active) return
 
-      const savedContacts: Contact[] = (contactsResult.data ?? []).map((contact: Omit<Contact, "source">) => ({
-        ...contact,
-        source: "contact" as const,
-      }))
-      const tenantContacts: Contact[] = []
-      for (const tenant of tenantsResult.data ?? []) {
-        const name = tenant.full_name || [tenant.first_name, tenant.last_name].filter(Boolean).join(" ") || "Unnamed tenant"
-        tenantContacts.push({
+        const savedContacts: Contact[] = data.savedContacts.map((contact) => ({
+          ...contact,
+          source: "contact",
+        }))
+        const tenantContacts: Contact[] = data.tenants.map((tenant) => ({
           id: `tenant-${tenant.id}`,
-          name,
+          name: tenant.full_name || [tenant.first_name, tenant.last_name].filter(Boolean).join(" ") || "Unnamed tenant",
           role: "tenant",
           email: tenant.email,
           phone: tenant.phone,
           company: null,
           source: "tenant",
-        })
-        if (tenant.emergency_contact_name || tenant.emergency_contact_phone || tenant.emergency_contact_email) {
-          tenantContacts.push({
-            id: `emergency-${tenant.id}`,
-            name: tenant.emergency_contact_name || "Emergency contact",
-            role: "emergency contact",
-            email: tenant.emergency_contact_email,
-            phone: tenant.emergency_contact_phone,
-            company: null,
-            source: "emergency",
-          })
-        }
+        }))
+        const emergencyContacts: Contact[] = data.emergencyContacts.map((contact) => ({
+          id: `emergency-${contact.id}`,
+          name: contact.full_name || "Emergency contact",
+          role: "emergency contact",
+          email: contact.email,
+          phone: contact.phone,
+          company: null,
+          source: "emergency",
+        }))
+
+        setContacts([...savedContacts, ...tenantContacts, ...emergencyContacts].sort((a, b) => a.name.localeCompare(b.name)))
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load contacts.")
+      } finally {
+        if (active) setLoading(false)
       }
-      setContacts([...savedContacts, ...tenantContacts].sort((a, b) => a.name.localeCompare(b.name)))
-      setLoading(false)
-    })
+    }
+    void load()
     return () => { active = false }
   }, [])
 

@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 const PAYMENT_FIELDS = [
   "tenant_id",
@@ -24,7 +25,8 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     .single()
 
   if (error) return errorResponse("Payment not found", 404)
-  return successResponse(data)
+  const row = { ...(data as Record<string, any>), tenants: data.tenants ? decryptRow("tenants", data.tenants) : data.tenants }
+  return successResponse(row)
 })
 
 export const PUT = withAuth(async (req, { supabase }, params) => {
@@ -52,7 +54,8 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
 
   if (error) return dbError("payments/[id]", error, 500)
   if (!data) return errorResponse("Payment not found", 404)
-  return successResponse(data)
+  const row = { ...(data as Record<string, any>), tenants: data.tenants ? decryptRow("tenants", data.tenants) : data.tenants }
+  return successResponse(row)
 })
 
 export const DELETE = withAuth(async (_req, { supabase }, params) => {

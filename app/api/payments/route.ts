@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 const PAYMENT_FIELDS = [
   "tenant_id",
@@ -17,6 +18,15 @@ const PAYMENT_FIELDS = [
   "notes",
 ] as const
 
+function decryptPaymentTenant<T>(row: T): T {
+  if (!row || typeof row !== "object") return row
+  const value = row as Record<string, any>
+  const relation = value["tenants"]
+  if (Array.isArray(relation)) value["tenants"] = relation.map((tenant) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") value["tenants"] = decryptRow("tenants", relation)
+  return row
+}
+
 export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
   const tenantId = searchParams.get("tenant_id")
@@ -24,11 +34,13 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const status = searchParams.get("status")
   const month = searchParams.get("month")
   const year = searchParams.get("year")
+  const limitParam = searchParams.get("limit")
+  const orderBy = searchParams.get("order_by") === "due_date" ? "due_date" : "payment_date"
 
   let query = supabase
     .from("rent_payments")
     .select("*, tenants(full_name, email), properties(name, address), property_units(unit_code, name)")
-    .order("payment_date", { ascending: false })
+    .order(orderBy, { ascending: false })
 
   if (tenantId) query = query.eq("tenant_id", tenantId)
   if (propertyId) query = query.eq("property_id", propertyId)
@@ -47,9 +59,14 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
     query = query.gte("due_date", start).lte("due_date", end)
   }
 
+  if (limitParam) {
+    const requestedLimit = Number(limitParam)
+    if (Number.isFinite(requestedLimit) && requestedLimit > 0) query = query.limit(Math.min(100, Math.floor(requestedLimit)))
+  }
+
   const { data, error } = await query
   if (error) return dbError("payments", error, 500)
-  return successResponse(data)
+  return successResponse((data ?? []).map((row: Record<string, any>) => decryptPaymentTenant(row)))
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -105,5 +122,5 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .single()
 
   if (error) return dbError("payments", error, 500)
-  return successResponse(data, 201)
+  return successResponse(decryptPaymentTenant(data), 201)
 })

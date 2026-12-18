@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const MAINTENANCE_FIELDS = [
   "property_id",
@@ -38,7 +39,12 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   const { data, error } = await query
   if (error) return dbError("maintenance", error, 500)
-  return successResponse(data)
+  const rows = (data || []).map((source: any) => {
+    const row = decryptRow("maintenance_requests", source)
+    if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+    return row
+  })
+  return successResponse(rows)
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -76,10 +82,12 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await supabase
     .from("maintenance_requests")
-    .insert([insert])
+    .insert([encryptRow("maintenance_requests", insert)])
     .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("maintenance", error, 500)
-  return successResponse(data, 201)
+  const row = decryptRow("maintenance_requests", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row, 201)
 })

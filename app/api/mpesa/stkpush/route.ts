@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 import {
   stkPush,
   darajaPaymentsAvailable,
@@ -45,7 +46,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   // Confirm the tenant belongs to the caller
   const { data: tenant, error: tErr } = await supabase
     .from("tenants")
-    .select("id, full_name, first_name, last_name, monthly_rent, properties(name)")
+    .select("id, monthly_rent, properties(name)")
     .eq("id", tenantId)
     .eq("user_id", userId)
     .maybeSingle()
@@ -114,7 +115,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   // the callback and polling endpoints would be unable to reconcile.
   const { data: pendingRow, error: insertErr } = await supabase
     .from("mpesa_transactions")
-    .insert({
+    .insert(encryptRow("mpesa_transactions", {
       user_id: userId,
       tenant_id: tenantId,
       payment_id: paymentId,
@@ -122,7 +123,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
       amount: Math.round(amount),
       status: "initiating",
       result_desc: "Preparing M-Pesa request",
-    })
+    }))
     .select()
     .single()
   if (insertErr || !pendingRow) return dbError("mpesa/stkpush tracking row", insertErr, 500)
@@ -153,7 +154,13 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
       status: ok ? "initiated" : "failed",
       result_code: ok ? null : String((result as any).ResponseCode ?? ""),
       result_desc: (result as any).ResponseDescription || (result as any).CustomerMessage || null,
-      raw_response: result,
+      raw_response: {
+        ResponseCode: (result as any).ResponseCode ?? null,
+        ResponseDescription: (result as any).ResponseDescription ?? null,
+        CustomerMessage: (result as any).CustomerMessage ?? null,
+        MerchantRequestID: (result as any).MerchantRequestID ?? null,
+        CheckoutRequestID: (result as any).CheckoutRequestID ?? null,
+      },
     })
     .eq("id", pendingRow.id)
     .eq("user_id", userId)

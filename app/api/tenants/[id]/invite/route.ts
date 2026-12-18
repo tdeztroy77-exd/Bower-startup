@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * POST /api/tenants/[id]/invite
@@ -25,12 +26,16 @@ export const POST = withAuth(async (req, { supabase, userId }, params) => {
   // Confirm the tenant exists and the caller owns it
   const { data: tenant, error: tErr } = await supabase
     .from("tenants")
-    .select("id, email, full_name, first_name, last_name, user_id")
+    .select("id, email, user_id")
     .eq("id", params.id)
     .eq("user_id", userId)
     .maybeSingle()
   if (tErr) return dbError("tenants/[id]/invite", tErr, 500)
   if (!tenant) throw new HttpError("Tenant not found", 404)
+  const safeTenant = decryptRow("tenants", tenant as Record<string, any>)
+  if (!safeTenant.email || String(safeTenant.email).trim().toLowerCase() !== email) {
+    throw new HttpError("Invite email must match the tenant contact email on file", 409)
+  }
 
   // Resolve the auth user id from email via the admin API
   // (we need the service-role key for this)

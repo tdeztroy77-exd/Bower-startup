@@ -16,7 +16,7 @@ export const POST = withAuth<{ id: string }>(async (request, { supabase, userId 
 
   const { data: tenant, error } = await supabase
     .from("tenants")
-    .select("id, full_name, first_name, last_name")
+    .select("id")
     .eq("id", tenantId)
     .eq("user_id", userId)
     .maybeSingle()

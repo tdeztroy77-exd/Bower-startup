@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
 import { buildJournalRows, renderAccountingCsv, type AccountingFormat } from "@/lib/accounting/export"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/export/accounting?from=YYYY-MM-DD&to=YYYY-MM-DD&format=xero|quickbooks|generic
@@ -46,7 +47,9 @@ export const GET = withAuth(async (request, { supabase, userId }) => {
   }
 
   const rows = buildJournalRows({
-    payments: (payments || []).map((payment: any) => ({
+    payments: (payments || []).map((source: any) => {
+      const payment = { ...source, tenants: source.tenants ? decryptRow("tenants", source.tenants) : source.tenants }
+      return ({
       id: payment.id,
       amount: Number(payment.amount || 0),
       due_date: payment.due_date,
@@ -59,7 +62,8 @@ export const GET = withAuth(async (request, { supabase, userId }) => {
         payment.tenants?.full_name ||
         [payment.tenants?.first_name, payment.tenants?.last_name].filter(Boolean).join(" ") ||
         null,
-    })),
+      })
+    }),
     expenses: (expenses || []).map((expense: any) => ({
       id: expense.id,
       amount: Number(expense.amount || 0),

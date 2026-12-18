@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, isMissingTableError, dbError } from "@/lib/api"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/dashboard/leases
@@ -34,7 +35,8 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     return dbError("dashboard/leases", error, 500)
   }
 
-  const rows = (data || []).map((t: any) => {
+  const rows = (data || []).map((source: any) => {
+    const t = decryptRow("tenants", source)
     const end = new Date(t.lease_end_date)
     const days = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     return {

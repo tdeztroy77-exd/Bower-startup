@@ -1,21 +1,23 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const TENANT_FIELDS = [
-  "full_name", "first_name", "last_name", "email", "phone", "national_id", "id_number",
-  "property_id", "unit_id", "emergency_contact_name", "emergency_contact_phone",
-  "emergency_contact_email", "lease_start_date", "lease_end_date", "monthly_rent",
-  "deposit_amount", "deposit_paid", "status", "notes",
+  "full_name", "first_name", "last_name", "email", "phone",
+  "property_id", "unit_id", "lease_start_date", "lease_end_date", "monthly_rent",
+  "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
 ] as const
+
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
 
 export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
     .from("tenants")
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .eq("id", params.id)
     .single()
 
   if (error) return errorResponse("Tenant not found", 404)
-  return successResponse(data)
+  return successResponse(decryptRow("tenants", data))
 })
 
 export const PUT = withAuth(async (req, { supabase }, params) => {
@@ -31,18 +33,16 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     const { data: currentName, error: currentNameError } = await supabase
       .from("tenants").select("first_name,last_name,full_name").eq("id", params.id).maybeSingle()
     if (currentNameError || !currentName) throw new HttpError("Tenant not found", 404)
+    const current = decryptRow("tenants", currentName)
     const provided = blankToNull(fields.full_name) as string | null
-    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : currentName.first_name
-    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : currentName.last_name
-    const merged = provided || [first, last].filter(Boolean).join(" ") || currentName.full_name
+    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : current.first_name
+    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : current.last_name
+    const merged = provided || [first, last].filter(Boolean).join(" ") || current.full_name
     if (!merged) throw new HttpError("Tenant name cannot be empty", 400)
     update.full_name = merged
   }
   if (fields.email !== undefined) update.email = blankToNull(fields.email)
   if (fields.phone !== undefined) update.phone = String(fields.phone || "").trim()
-  if (fields.national_id !== undefined || fields.id_number !== undefined) {
-    update.national_id = blankToNull(fields.national_id) || blankToNull(fields.id_number)
-  }
   if (fields.property_id !== undefined) {
     const propertyId = blankToNull(fields.property_id) as string | null
     update.property_id = propertyId
@@ -65,9 +65,6 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     update.assigned_member_id = null
     update.management_arrangement_id = null
   }
-  if (fields.emergency_contact_name !== undefined) update.emergency_contact_name = blankToNull(fields.emergency_contact_name)
-  if (fields.emergency_contact_phone !== undefined) update.emergency_contact_phone = blankToNull(fields.emergency_contact_phone)
-  if (fields.emergency_contact_email !== undefined) update.emergency_contact_email = blankToNull(fields.emergency_contact_email)
   if (fields.lease_start_date !== undefined) update.lease_start_date = blankToNull(fields.lease_start_date)
   if (fields.lease_end_date !== undefined) update.lease_end_date = blankToNull(fields.lease_end_date)
   if (fields.monthly_rent !== undefined) update.monthly_rent = toNumberOrNull(fields.monthly_rent)
@@ -76,26 +73,33 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   }
   if (fields.status !== undefined) update.status = fields.status
   if (fields.notes !== undefined) update.notes = blankToNull(fields.notes)
+  if (fields.archived_at !== undefined) update.archived_at = blankToNull(fields.archived_at)
 
   const { data, error } = await supabase
     .from("tenants")
-    .update(update)
+    .update(encryptRow("tenants", update))
     .eq("id", params.id)
-    .select("*, properties(name, address), property_units(unit_code, name)")
+    .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants/[id]", error, 400)
   if (!data) return errorResponse("Tenant not found", 404)
-  return successResponse(data)
+  return successResponse(decryptRow("tenants", data))
 })
 
+// Tenant records are historical financial and legal references. DELETE now
+// archives the identity instead of cascading into payments, documents or notes.
 export const DELETE = withAuth(async (_req, { supabase }, params) => {
-  const { error, count } = await supabase
+  const now = new Date().toISOString()
+  const { data, error } = await supabase
     .from("tenants")
-    .delete({ count: "exact" })
+    .update({ archived_at: now, updated_at: now })
     .eq("id", params.id)
+    .eq("status", "inactive")
+    .select("id, archived_at")
+    .maybeSingle()
 
   if (error) return dbError("tenants/[id]", error, 400)
-  if (!count) return errorResponse("Tenant not found", 404)
-  return successResponse({ success: true })
+  if (!data) return errorResponse("Only former tenants can be archived. Mark the tenancy inactive first.", 409)
+  return successResponse({ success: true, archived: true, tenant_id: data.id, archived_at: data.archived_at })
 })

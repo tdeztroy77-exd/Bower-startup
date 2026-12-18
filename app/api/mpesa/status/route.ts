@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
 import { stkQuery, amountSatisfiesInvoice } from "@/lib/mpesa/daraja"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/mpesa/status?checkout=<CheckoutRequestID>
@@ -15,7 +16,7 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
 
   const { data: row, error: rowErr } = await supabase
     .from("mpesa_transactions")
-    .select("id, status, result_desc, raw_response, checkout_request_id, payment_id, tenant_id, amount")
+    .select("id, status, result_desc, checkout_request_id, payment_id, tenant_id, amount")
     .eq("checkout_request_id", checkout)
     .eq("user_id", userId)
     .maybeSingle()
@@ -44,12 +45,15 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
       status: newStatus,
       result_code: resultCode == null ? null : String(resultCode),
       result_desc: (result as any).ResultDesc ?? null,
-      raw_response: result,
+      raw_response: {
+        ResultCode: (result as any).ResultCode ?? null,
+        ResultDesc: (result as any).ResultDesc ?? null,
+      },
       completed_at: newStatus === "completed" ? new Date().toISOString() : null,
     })
     .eq("id", row.id)
     .eq("user_id", userId)
-    .select("id, status, result_desc, raw_response, checkout_request_id, payment_id, tenant_id, amount")
+    .select("id, status, result_desc, checkout_request_id, payment_id, tenant_id, amount")
     .single()
   if (updateErr) return dbError("mpesa/status", updateErr, 500)
 
@@ -70,7 +74,7 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
     const invoiceTotal = Number(invoice.amount || 0) + Number(invoice.late_fee || 0)
     if (!amountSatisfiesInvoice(invoiceTotal, Number(row.amount))) {
       const message = "M-Pesa confirmed, but the settled amount no longer matches the invoice. Review required."
-      await supabase.from("mpesa_transactions").update({ result_desc: message }).eq("id", row.id)
+      await supabase.from("mpesa_transactions").update(encryptRow("mpesa_transactions", { result_desc: message })).eq("id", row.id)
       return successResponse({ ...updated, settlement_warning: message })
     }
 
@@ -137,14 +141,14 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
 
       const { error: linkErr } = await supabase
         .from("mpesa_transactions")
-        .update({ payment_id: payment.id })
+        .update(encryptRow("mpesa_transactions", { payment_id: payment.id }))
         .eq("id", row.id)
         .eq("user_id", userId)
       if (linkErr) return dbError("mpesa/status link payment", linkErr, 500)
     } else {
       await supabase
         .from("mpesa_transactions")
-        .update({ payment_id: existing.id })
+        .update(encryptRow("mpesa_transactions", { payment_id: existing.id }))
         .eq("id", row.id)
         .eq("user_id", userId)
     }

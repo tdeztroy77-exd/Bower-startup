@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service"
 import { applyLateFeesForUser } from "@/lib/late-fees/apply"
 import { DEFAULT_POLICY } from "@/lib/late-fees/compute"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/late-fees — current policy and recent charges.
@@ -24,7 +25,8 @@ export const GET = withAuth(async (_request, { userId }) => {
     .order("applied_at", { ascending: false })
     .limit(10)
 
-  return successResponse({ policy: policy || DEFAULT_POLICY, charges: charges || [] })
+  const safeCharges = (charges || []).map((source: any) => ({ ...source, tenants: source.tenants ? decryptRow("tenants", source.tenants) : source.tenants }))
+  return successResponse({ policy: policy || DEFAULT_POLICY, charges: safeCharges })
 })
 
 export const PATCH = withAuth(async (request, { userId }) => {

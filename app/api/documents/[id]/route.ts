@@ -1,6 +1,7 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const DOCUMENT_FIELDS = [
   "name",
@@ -93,10 +94,14 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
 
   if (error) return errorResponse("Document not found", 404)
 
-  const path = toStoragePath((data as any)?.file_url)
+  const safe = decryptRow("documents", data as Record<string, any>)
+  const relation = safe.tenants
+  if (Array.isArray(relation)) safe.tenants = relation.map((tenant: any) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") safe.tenants = decryptRow("tenants", relation)
+  const path = toStoragePath(safe?.file_url)
   const signedUrl = path ? await createOwnerSignedUrl(supabase, userId, path) : null
   return successResponse({
-    ...(data as any),
+    ...(safe as any),
     storage_path: path,
     file_url: signedUrl,
   })
@@ -141,7 +146,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
 
   const { data, error } = await supabase
     .from("documents")
-    .update(update)
+    .update(encryptRow("documents", update))
     .eq("id", params.id)
     .eq("user_id", userId)
     .select("*, properties(name, address), tenants(full_name)")
@@ -150,10 +155,14 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   if (error) return dbError("app/api/documents/[id]/route.ts", error, 500)
   if (!data) return errorResponse("Document not found", 404)
 
-  const path = toStoragePath((data as any)?.file_url)
+  const safe = decryptRow("documents", data as Record<string, any>)
+  const relation = safe.tenants
+  if (Array.isArray(relation)) safe.tenants = relation.map((tenant: any) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") safe.tenants = decryptRow("tenants", relation)
+  const path = toStoragePath(safe?.file_url)
   const signedUrl = path ? await createOwnerSignedUrl(supabase, userId, path) : null
   return successResponse({
-    ...(data as any),
+    ...(safe as any),
     storage_path: path,
     file_url: signedUrl,
   })
