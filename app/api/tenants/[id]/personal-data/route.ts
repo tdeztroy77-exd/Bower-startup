@@ -8,6 +8,7 @@ import {
 import { createServiceClient } from "@/lib/supabase/service"
 import type { createClient } from "@/lib/supabase/server"
 import { decryptField, encryptField } from "@/lib/crypto/field-encryption"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -62,25 +63,32 @@ function decryptNullable(value: string | null, context: string): string | null {
   return value ? decryptField(value, { context }) : null
 }
 
-function requireObject(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new HttpError("Invalid request body", 400)
-  }
-  return value as Record<string, unknown>
+async function readJsonObject(request: Request, allowed: ReadonlySet<string>, maxBytes = 16_384): Promise<Record<string, unknown>> {
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) throw new HttpError("Content-Type must be application/json", 415)
+  const raw = await request.text()
+  if (Buffer.byteLength(raw, "utf8") > maxBytes) throw new HttpError("Request body is too large", 413)
+  let parsed: unknown
+  try { parsed = JSON.parse(raw) } catch { throw new HttpError("Invalid JSON request body", 400) }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new HttpError("Invalid request body", 400)
+  const body = parsed as Record<string, unknown>
+  if (Object.keys(body).some((key) => !allowed.has(key))) throw new HttpError("Request contains unsupported fields", 400)
+  for (const value of Object.values(body)) if (value !== null && typeof value !== "string") throw new HttpError("Request fields must be text or null", 400)
+  return body
 }
 
 async function loadTenantAccess(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
 ) {
-  const { data: tenant, error } = await supabase
+  const { data: rawTenant, error } = await supabase
     .from("tenants")
     .select("id,user_id,company_id,tenant_type,first_name,last_name,email,phone,preferred_contact_method,preferred_language")
     .eq("id", tenantId)
     .maybeSingle()
 
   if (error) throw new HttpError("Could not load tenant identity", 500)
-  if (!tenant) throw new HttpError("Tenant not found", 404)
+  if (!rawTenant) throw new HttpError("Tenant not found", 404)
+  const tenant = decryptRow("tenants", rawTenant as unknown as Record<string, any>) as unknown as TenantRow
 
   const { data: canManage, error: permissionError } = await supabase.rpc(
     "can_manage_tenant_identity",
@@ -218,7 +226,7 @@ export const GET = withAuth(async (_request, { supabase }, params) => {
 })
 
 export const PUT = withAuth(async (request, { supabase }, params) => {
-  const body = requireObject(await request.json().catch(() => null))
+  const body = await readJsonObject(request, new Set([...BASE_FIELDS, ...PRIVATE_FIELDS]))
   const { tenant, canManage } = await loadTenantAccess(supabase, params.id)
   if (!canManage) return errorResponse("You do not have permission to update this tenant identity", 403)
 
@@ -241,6 +249,9 @@ export const PUT = withAuth(async (request, { supabase }, params) => {
   }
 
   const nextType = tenantUpdate.tenant_type || tenant.tenant_type || "individual"
+  if (nextType !== "individual" && nextType !== "organisation") throw new HttpError("Invalid tenant type", 400)
+  if (tenantUpdate.email && (tenantUpdate.email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(tenantUpdate.email))) throw new HttpError("Tenant email is invalid", 400)
+  if (tenantUpdate.phone && tenantUpdate.phone.length > 40) throw new HttpError("Tenant phone is invalid", 400)
   const displayName = nextType === "organisation"
     ? nextPrivate.legal_name
     : [tenantUpdate.first_name ?? tenant.first_name, nextPrivate.middle_name, tenantUpdate.last_name ?? tenant.last_name]
@@ -254,33 +265,38 @@ export const PUT = withAuth(async (request, { supabase }, params) => {
   tenantUpdate.last_name = nextType === "organisation" ? null : (tenantUpdate.last_name ?? tenant.last_name)
   tenantUpdate["full_name"] = displayName
 
-  const { error: tenantUpdateError } = await supabase
-    .from("tenants")
-    .update({ ...tenantUpdate, updated_at: new Date().toISOString() })
-    .eq("id", params.id)
-  if (tenantUpdateError) return dbError("tenants/personal-data identity update", tenantUpdateError, 400)
-
   const payloadCiphertext = encryptField(JSON.stringify(nextPrivate), {
     context: "tenant_private_details.payload_ciphertext",
   })
   if (!payloadCiphertext) throw new HttpError("Could not protect tenant details", 500)
 
-  const { error: privateError } = await service
-    .from("tenant_private_details")
-    .upsert({
-      tenant_id: params.id,
-      user_id: tenant.user_id,
-      company_id: tenant.company_id,
-      payload_ciphertext: payloadCiphertext,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "tenant_id" })
-
-  if (privateError) return dbError("tenants/personal-data private details update", privateError, 400)
+  const encryptedBase = encryptRow("tenants", {
+    tenant_type: nextType,
+    first_name: tenantUpdate.first_name,
+    last_name: tenantUpdate.last_name,
+    full_name: displayName,
+    email: tenantUpdate.email ?? tenant.email,
+    phone: tenantUpdate.phone ?? tenant.phone,
+  })
+  const { error: profileError } = await supabase.rpc("update_tenant_identity_profile", {
+    p_tenant_id: params.id,
+    p_tenant_type: encryptedBase.tenant_type,
+    p_first_name: encryptedBase.first_name,
+    p_last_name: encryptedBase.last_name,
+    p_full_name: encryptedBase.full_name,
+    p_email: encryptedBase.email,
+    p_phone: encryptedBase.phone,
+    p_private_payload_ciphertext: payloadCiphertext,
+  })
+  if (profileError) {
+    if (profileError.code === "42501") return errorResponse("You do not have permission to update this tenant identity", 403)
+    return dbError("tenants/personal-data atomic identity update", profileError, 400)
+  }
   return successResponse({ success: true })
 })
 
 export const POST = withAuth(async (request, { supabase, userId }, params) => {
-  const body = requireObject(await request.json().catch(() => null))
+  const body = await readJsonObject(request, new Set(["kind", "contact_type", "contact_value", "label", "full_name", "relationship", "phone", "email"]))
   const { tenant, canManage } = await loadTenantAccess(supabase, params.id)
   if (!canManage) return errorResponse("You do not have permission to update tenant contacts", 403)
 
@@ -340,7 +356,7 @@ export const POST = withAuth(async (request, { supabase, userId }, params) => {
 })
 
 export const PATCH = withAuth(async (request, { supabase }, params) => {
-  const body = requireObject(await request.json().catch(() => null))
+  const body = await readJsonObject(request, new Set(["kind", "id", "full_name", "relationship", "phone", "email"]))
   const { canManage } = await loadTenantAccess(supabase, params.id)
   if (!canManage) return errorResponse("You do not have permission to update tenant contacts", 403)
 
@@ -350,6 +366,15 @@ export const PATCH = withAuth(async (request, { supabase }, params) => {
   if (body.kind === "contact-primary" || body.kind === "emergency-primary" || body.kind === "emergency-end") {
     const contactId = clean(body.id)
     if (!contactId) throw new HttpError("Contact reference is required", 400)
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contactId)) {
+      throw new HttpError("Invalid contact reference", 400)
+    }
+    const table = body.kind === "contact-primary" ? "tenant_contacts" : "tenant_emergency_contacts"
+    const { data: ownedContact, error: ownershipError } = await service.from(table)
+      .select("id").eq("id", contactId).eq("tenant_id", params.id).maybeSingle()
+    if (ownershipError) return dbError("tenants/personal-data contact ownership", ownershipError, 503)
+    if (!ownedContact) return errorResponse("Contact not found for this tenant", 404)
+
     const rpcName = body.kind === "contact-primary"
       ? "set_tenant_contact_primary"
       : body.kind === "emergency-primary"
@@ -365,15 +390,16 @@ export const PATCH = withAuth(async (request, { supabase }, params) => {
     const fullName = clean(body.full_name)
     if (!contactId || !fullName) throw new HttpError("Emergency contact and name are required", 400)
 
-    const { error } = await service.from("tenant_emergency_contacts").update({
+    const { data: updated, error } = await service.from("tenant_emergency_contacts").update({
       full_name: encryptField(fullName, { context: "tenant_emergency_contacts.full_name" }),
       relationship: clean(body.relationship),
       phone: encryptField(clean(body.phone), { context: "tenant_emergency_contacts.phone" }),
       email: encryptField(clean(body.email), { context: "tenant_emergency_contacts.email" }),
       updated_at: new Date().toISOString(),
-    }).eq("id", contactId).eq("tenant_id", params.id).is("ended_at", null)
+    }).eq("id", contactId).eq("tenant_id", params.id).is("ended_at", null).select("id").maybeSingle()
 
     if (error) return dbError("tenants/personal-data emergency contact update", error, 400)
+    if (!updated) return errorResponse("Active emergency contact not found", 404)
     return successResponse({ success: true })
   }
 
@@ -381,7 +407,7 @@ export const PATCH = withAuth(async (request, { supabase }, params) => {
 })
 
 export const DELETE = withAuth(async (request, { supabase }, params) => {
-  const body = requireObject(await request.json().catch(() => null))
+  const body = await readJsonObject(request, new Set(["kind", "id"]), 2048)
   const { canManage } = await loadTenantAccess(supabase, params.id)
   if (!canManage) return errorResponse("You do not have permission to remove tenant contacts", 403)
   if (body.kind !== "contact") throw new HttpError("Only alternate contact channels can be removed", 400)

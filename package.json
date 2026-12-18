@@ -56,7 +56,9 @@
     "test:application-reference-withdrawal": "node --test tests/application-reference-withdrawal-contract.test.mjs",
     "test:application-consent-withdrawal": "node --test tests/application-consent-withdrawal-contract.test.mjs",
     "test:application-offer-lifecycle": "node --test tests/application-offer-lifecycle-contract.test.mjs",
-    "test:application-applicant-identity": "node --test tests/application-applicant-identity-contract.test.mjs"
+    "test:application-applicant-identity": "node --test tests/application-applicant-identity-contract.test.mjs",
+    "db:pii-backfill": "tsx scripts/backfill-pii-columns.ts",
+    "test:tenant-pii-route-contract": "node --test tests/tenant-pii-route-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

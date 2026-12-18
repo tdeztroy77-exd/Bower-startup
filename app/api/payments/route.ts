@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 const PAYMENT_FIELDS = [
   "tenant_id",
@@ -16,6 +17,13 @@ const PAYMENT_FIELDS = [
   "reference_number",
   "notes",
 ] as const
+
+function decryptPaymentTenant<T extends Record<string, any>>(row: T): T {
+  const relation = row.tenants
+  if (Array.isArray(relation)) row.tenants = relation.map((tenant) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") row.tenants = decryptRow("tenants", relation)
+  return row
+}
 
 export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
@@ -49,7 +57,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   const { data, error } = await query
   if (error) return dbError("payments", error, 500)
-  return successResponse(data)
+  return successResponse((data ?? []).map((row: Record<string, any>) => decryptPaymentTenant(row)))
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -105,5 +113,5 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .single()
 
   if (error) return dbError("payments", error, 500)
-  return successResponse(data, 201)
+  return successResponse(decryptPaymentTenant(data), 201)
 })

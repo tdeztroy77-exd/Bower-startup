@@ -12,7 +12,7 @@ Read [the database operations guide](../db/README.md) before changing schema.
    name as the project identity.
 2. Inspect the live tables, columns, constraints, indexes, triggers, grants,
    RLS policies and existing records affected by the change.
-3. Add a new numbered SQL file. The current tenant/application review sequence extends through migration 79. Never edit or rename a migration already
+3. Add a new numbered SQL file. The current tenant/application review sequence extends through migration 80. Never edit or rename a migration already
    applied to a live environment.
 4. Test the SQL against the current schema in a transaction and verify the
    expected result before applying it.
@@ -22,6 +22,28 @@ Read [the database operations guide](../db/README.md) before changing schema.
 6. Verify the resulting schema and permissions with read-only SQL queries.
 7. Deploy code that depends on the migration only after the migration is
    confirmed in the target environment.
+
+## Tenant PII and application reconciliation
+
+The tenant/application sequence is 63–80. Migration 80 adds the atomic tenant
+profile update command and removes tenant names from the lease-expiry SQL scan.
+It does not retire legacy columns.
+
+After the tenant schema and encryption prerequisites are installed, run both
+backfills in dry-run mode and review their count-only reports:
+
+- `pnpm db:tenant-private-backfill` migrates legacy tenant profile payloads,
+  national identifiers and child contact/address records.
+- `pnpm db:pii-backfill` encrypts every protected column declared by
+  `lib/crypto/pii-columns.ts`, populates required blind indexes, verifies
+  existing ciphertext and redacts legacy M-Pesa provider payloads.
+
+Only run either script with `--apply` after verifying the dry-run counts,
+backing up the target database and confirming both encryption and blind-index
+keys are backed up securely. Migration 71 remains blocked until every legacy
+source value has a verified encrypted destination and all application readers,
+tenant APIs, payment matching, documents, profiles and scheduled SQL consumers
+have been migrated.
 
 ## Security requirements
 

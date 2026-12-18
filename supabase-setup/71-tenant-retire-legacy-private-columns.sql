@@ -125,6 +125,69 @@ begin
 end;
 $migration71$;
 
+
+  -- All PII columns in the application encryption plan must be encrypted,
+  -- and every searchable field must have its matching blind index.
+  if exists (
+    select 1 from public.tenants t
+    where
+      (nullif(btrim(coalesce(t.full_name,'')), '') is not null and t.full_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(t.first_name,'')), '') is not null and t.first_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(t.last_name,'')), '') is not null and t.last_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(t.email,'')), '') is not null and (t.email !~ v_envelope_pattern or nullif(t.email_blind_index,'') is null))
+      or (nullif(btrim(coalesce(t.phone,'')), '') is not null and (t.phone !~ v_envelope_pattern or nullif(t.phone_blind_index,'') is null))
+      or (nullif(btrim(coalesce(t.national_id,'')), '') is not null and t.national_id !~ v_envelope_pattern)
+  ) then
+    raise exception 'Tenant name/contact PII is not fully encrypted or its blind index is missing';
+  end if;
+
+  if exists (
+    select 1 from public.user_profiles p
+    where
+      (nullif(btrim(coalesce(p.full_name,'')), '') is not null and p.full_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(p.phone,'')), '') is not null and
+          (p.phone !~ v_envelope_pattern or nullif(p.phone_blind_index,'') is null))
+  ) then
+    raise exception 'User profile PII is not fully encrypted or its phone blind index is missing';
+  end if;
+
+  if exists (
+    select 1 from public.c2b_transactions c
+    where
+      (nullif(btrim(coalesce(c.msisdn,'')), '') is not null and
+        (c.msisdn !~ v_envelope_pattern or nullif(c.msisdn_blind_index,'') is null))
+      or (nullif(btrim(coalesce(c.first_name,'')), '') is not null and c.first_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(c.middle_name,'')), '') is not null and c.middle_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(c.last_name,'')), '') is not null and c.last_name !~ v_envelope_pattern)
+      or (coalesce(c.raw, '{}'::jsonb) ?| array['MSISDN','FirstName','MiddleName','LastName'])
+  ) then
+    raise exception 'C2B payer PII remains plaintext, unindexed or present in the raw provider payload';
+  end if;
+
+  if exists (
+    select 1 from public.mpesa_transactions m
+    where
+      (nullif(btrim(coalesce(m.phone,'')), '') is not null and
+        (m.phone !~ v_envelope_pattern or nullif(m.phone_blind_index,'') is null))
+      or exists (
+        select 1 from jsonb_object_keys(coalesce(m.raw_response, '{}'::jsonb)) as k
+        where k not in ('ResponseCode','ResponseDescription','CustomerMessage','MerchantRequestID','CheckoutRequestID','ResultCode','ResultDesc')
+      )
+      or exists (
+        select 1 from jsonb_object_keys(coalesce(m.raw_callback, '{}'::jsonb)) as k
+        where k not in ('ResultCode','ResultDesc','Amount','MpesaReceiptNumber','TransactionDate')
+      )
+  ) then
+    raise exception 'STK payer PII remains plaintext or in a raw provider payload';
+  end if;
+
+  if exists (
+    select 1 from public.documents d
+    where nullif(btrim(coalesce(d.name,'')), '') is not null and d.name !~ v_envelope_pattern
+  ) then
+    raise exception 'Document names remain plaintext or have an invalid encrypted envelope';
+  end if;
+
 -- No CASCADE: any unreviewed dependent view, function or constraint must stop
 -- this migration instead of being silently removed.
 alter table public.tenants

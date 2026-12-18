@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { authenticateMpesaCallback, type C2BConfirmationRequest } from "@/lib/mpesa/daraja"
 import { reconcile, defaultRules, type C2BTransaction, type RuleDef, type TenantCandidate, type MatchContext } from "@/lib/reconcile"
 import { createServiceClient } from "@/lib/supabase/service"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * POST /api/mpesa/c2b/confirmation
@@ -60,6 +61,20 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json(ack, { status: 200 })
+}
+
+function safeC2bPayload(body: C2BConfirmationRequest) {
+  return {
+    TransID: body.TransID,
+    TransTime: body.TransTime,
+    TransAmount: body.TransAmount,
+    BusinessShortCode: body.BusinessShortCode,
+    BillRefNumber: body.BillRefNumber || null,
+    InvoiceNumber: body.InvoiceNumber || null,
+    OrgAccountBalance: body.OrgAccountBalance || null,
+    ThirdPartyTransID: body.ThirdPartyTransID || null,
+    TransactionType: body.TransactionType || null,
+  }
 }
 
 async function processConfirmation(body: C2BConfirmationRequest) {
@@ -145,7 +160,8 @@ async function buildContext(userId: string, paybillId: string): Promise<MatchCon
   if (tenantsError) throw new Error(`Could not load active tenants for reconciliation: ${tenantsError.message}`)
   if (rulesError) throw new Error(`Could not load reconciliation rules: ${rulesError.message}`)
 
-  const tenants: TenantCandidate[] = (tenantRows ?? []).map((row: any) => {
+  const tenants: TenantCandidate[] = (tenantRows ?? []).map((source: any) => {
+    const row = decryptRow("tenants", source)
     const property = Array.isArray(row.properties) ? row.properties[0] : row.properties
     return {
       id: row.id,
@@ -188,9 +204,7 @@ async function persistSupabase(args: {
   if (priorErr) throw priorErr
   const isNewTransaction = !priorC2B
 
-  const { data: c2bRow, error: txnErr } = await supa
-    .from("c2b_transactions")
-    .upsert({
+  const transactionPayload = encryptRow("c2b_transactions", {
       user_id: args.owner.user_id,
       paybill_id: args.owner.paybill_id,
       transaction_type: args.body.TransactionType || null,
@@ -208,8 +222,11 @@ async function persistSupabase(args: {
       match_method: args.result.match_method,
       match_confidence: args.result.match_confidence,
       matched_tenant_id: args.result.matched_tenant_id,
-      raw: args.body,
-    }, { onConflict: "trans_id" })
+      raw: safeC2bPayload(args.body),
+    })
+  const { data: c2bRow, error: txnErr } = await supa
+    .from("c2b_transactions")
+    .upsert(transactionPayload, { onConflict: "trans_id" })
     .select("id")
     .single()
   if (txnErr || !c2bRow) throw new Error("Could not persist C2B transaction: " + (txnErr?.message || "missing row id"))

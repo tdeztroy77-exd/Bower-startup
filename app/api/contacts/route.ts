@@ -1,6 +1,7 @@
 import { errorResponse, HttpError, successResponse, withAuth } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
 import { decryptField } from "@/lib/crypto/field-encryption"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -13,7 +14,7 @@ export const GET = withAuth(async (_request, { supabase }) => {
   if (contactsResult.error) return errorResponse("Could not load saved contacts", 500)
   if (tenantsResult.error) return errorResponse("Could not load tenant contacts", 500)
 
-  const tenants = (tenantsResult.data || []) as unknown as Array<{
+  const tenants = ((tenantsResult.data || []) as unknown as Array<Record<string, any>>).map((row) => decryptRow("tenants", row)) as Array<{
     id: string
     full_name: string | null
     first_name: string | null
@@ -56,7 +57,7 @@ export const GET = withAuth(async (_request, { supabase }) => {
 
   return successResponse({
     savedContacts: contactsResult.data || [],
-    tenants,
+    tenants: tenants.filter((tenant) => manageableTenantIds.includes(tenant.id)),
     emergencyContacts,
   })
 })

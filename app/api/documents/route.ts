@@ -2,6 +2,7 @@ import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNu
 import { createServiceClient } from "@/lib/supabase/service"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const DOCUMENT_FIELDS = [
   "name",
@@ -94,10 +95,14 @@ async function createOwnerSignedUrl(
 
 /** Replaces the stored path with a signed URL for the caller's response. */
 async function withSignedUrl(supabase: SupabaseClient, userId: string, row: any) {
-  const path = toStoragePath(row?.file_url)
-  if (!path) return { ...row, storage_path: null, file_url: null }
+  const safe = decryptRow("documents", row)
+  const relation = safe.tenants
+  if (Array.isArray(relation)) safe.tenants = relation.map((tenant: any) => tenant ? decryptRow("tenants", tenant) : tenant)
+  else if (relation && typeof relation === "object") safe.tenants = decryptRow("tenants", relation)
+  const path = toStoragePath(safe?.file_url)
+  if (!path) return { ...safe, storage_path: null, file_url: null }
   const signedUrl = await createOwnerSignedUrl(supabase, userId, path)
-  return { ...row, storage_path: path, file_url: signedUrl }
+  return { ...safe, storage_path: path, file_url: signedUrl }
 }
 
 export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -166,7 +171,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await supabase
     .from("documents")
-    .insert([insert])
+.insert([encryptRow("documents", insert)])
     .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .single()
 

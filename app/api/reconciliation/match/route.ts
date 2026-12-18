@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { withAuth } from "@/lib/api"
 import { reconcile, defaultRules, type C2BTransaction, type MatchContext } from "@/lib/reconcile"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -47,7 +48,8 @@ export const POST = withAuth(async (request: NextRequest, { supabase, userId }) 
   }
 
   const ctx: MatchContext = {
-    tenants: (tenantRows ?? []).map((tenant: any) => {
+    tenants: (tenantRows ?? []).map((source: any) => {
+      const tenant = decryptRow("tenants", source)
       const property = Array.isArray(tenant.properties) ? tenant.properties[0] : tenant.properties
       return {
         id: tenant.id,
@@ -69,14 +71,15 @@ export const POST = withAuth(async (request: NextRequest, { supabase, userId }) 
       : defaultRules,
   }
 
+  const safeTxnRow = decryptRow("c2b_transactions", row)
   const txn: C2BTransaction = {
-    trans_id: row.trans_id,
-    trans_time: row.trans_time,
-    trans_amount: Number(row.trans_amount),
-    business_short_code: row.business_short_code || "",
-    bill_ref_number: row.bill_ref_number || "",
-    msisdn: row.msisdn || "",
-    paybill_id: row.paybill_id,
+    trans_id: safeTxnRow.trans_id,
+    trans_time: safeTxnRow.trans_time,
+    trans_amount: Number(safeTxnRow.trans_amount),
+    business_short_code: safeTxnRow.business_short_code || "",
+    bill_ref_number: safeTxnRow.bill_ref_number || "",
+    msisdn: safeTxnRow.msisdn || "",
+    paybill_id: safeTxnRow.paybill_id,
   }
 
   const result = reconcile(txn, ctx)

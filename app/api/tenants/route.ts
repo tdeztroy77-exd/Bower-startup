@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const TENANT_FIELDS = [
   "full_name",
@@ -35,7 +36,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   const { data, error } = await query
   if (error) return dbError("tenants", error, 500)
-  return successResponse(data)
+  return successResponse((data ?? []).map((row: Record<string, unknown>) => decryptRow("tenants", row)))
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -81,10 +82,10 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await supabase
     .from("tenants")
-    .insert([insert])
+.insert([encryptRow("tenants", insert)])
     .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants", error, 500)
-  return successResponse(data, 201)
+  return successResponse(decryptRow("tenants", data), 201)
 })

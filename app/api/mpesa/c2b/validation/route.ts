@@ -6,6 +6,7 @@ import {
   type C2BValidationRequest,
 } from "@/lib/mpesa/daraja"
 import { createServiceClient } from "@/lib/supabase/service"
+import { blindIndexCandidates } from "@/lib/crypto/field-encryption"
 
 /**
  * POST /api/mpesa/c2b/validation
@@ -95,11 +96,12 @@ async function isReasonableTransaction(
 
   const phone = (body.MSISDN || "").replace(/\\D/g, "")
   if (phone.length >= 9) {
+    const candidates = blindIndexCandidates(phone)
     const { data, error } = await supabase
       .from("tenants")
       .select("id")
       .eq("status", "active")
-      .ilike("phone", `%${phone.slice(-9)}`)
+      .in("phone_blind_index", candidates)
       .limit(1)
     if (!error && data?.length) return true
   }

@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const TENANT_FIELDS = [
   "full_name", "first_name", "last_name", "email", "phone",
@@ -16,7 +17,7 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     .single()
 
   if (error) return errorResponse("Tenant not found", 404)
-  return successResponse(data)
+  return successResponse(decryptRow("tenants", data))
 })
 
 export const PUT = withAuth(async (req, { supabase }, params) => {
@@ -32,10 +33,11 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
     const { data: currentName, error: currentNameError } = await supabase
       .from("tenants").select("first_name,last_name,full_name").eq("id", params.id).maybeSingle()
     if (currentNameError || !currentName) throw new HttpError("Tenant not found", 404)
+    const current = decryptRow("tenants", currentName)
     const provided = blankToNull(fields.full_name) as string | null
-    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : currentName.first_name
-    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : currentName.last_name
-    const merged = provided || [first, last].filter(Boolean).join(" ") || currentName.full_name
+    const first = fields.first_name !== undefined ? blankToNull(fields.first_name) : current.first_name
+    const last = fields.last_name !== undefined ? blankToNull(fields.last_name) : current.last_name
+    const merged = provided || [first, last].filter(Boolean).join(" ") || current.full_name
     if (!merged) throw new HttpError("Tenant name cannot be empty", 400)
     update.full_name = merged
   }
@@ -75,14 +77,14 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
 
   const { data, error } = await supabase
     .from("tenants")
-    .update(update)
+    .update(encryptRow("tenants", update))
     .eq("id", params.id)
     .select(TENANT_SELECT)
     .single()
 
   if (error) return dbError("tenants/[id]", error, 400)
   if (!data) return errorResponse("Tenant not found", 404)
-  return successResponse(data)
+  return successResponse(decryptRow("tenants", data))
 })
 
 // Tenant records are historical financial and legal references. DELETE now
