@@ -287,116 +287,117 @@ const footerColumns = [
   {
     heading: "Platform",
     links: [
-      { label: "Overview", href: "/" },
-      { label: "Features", href: "/features" },
+      { label: "Bower overview", href: "/" },
+      { label: "All capabilities", href: "/features" },
+      { label: "For landlords", href: "/solutions/solo-landlord" },
+      { label: "For property teams", href: "/solutions/property-agencies" },
       { label: "Pricing", href: "/pricing" },
-      { label: "Integrations", href: "/integrations" },
-      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
-    heading: "Solutions",
+    heading: "Tools",
     links: [
-      { label: "Solo landlords", href: "/solutions/solo-landlord" },
-      { label: "Agencies", href: "/solutions/property-agencies" },
-      { label: "Commercial", href: "/solutions/commercial" },
-      { label: "Enterprise", href: "/solutions/enterprise" },
-      { label: "Compare", href: "/compare" },
+      { label: "Rent collection", href: "/features/rent-collection" },
+      { label: "Payment reconciliation", href: "/features/paybill-integration" },
+      { label: "Maintenance tracking", href: "/features/maintenance" },
+      { label: "Portfolio reports", href: "/features/reports" },
+      { label: "Rental yield calculator", comingSoon: true },
+      { label: "Property deal analyser", comingSoon: true },
     ],
   },
   {
     heading: "Resources",
     links: [
-      { label: "Docs", href: "/docs" },
-      { label: "Guides", href: "/resources" },
-      { label: "Templates", href: "/templates" },
+      { label: "Guides & articles", href: "/resources" },
       { label: "Help centre", href: "/help" },
-      { label: "Status", href: "/status" },
+      { label: "Frequently asked questions", href: "/#faq" },
+      { label: "Templates", href: "/templates" },
+      { label: "Product updates", href: "/changelog" },
     ],
   },
   {
     heading: "Company",
     links: [
-      { label: "About", href: "/about" },
-      { label: "Careers", href: "/careers" },
-      { label: "Press", href: "/press" },
+      { label: "About Bower", href: "/about" },
       { label: "Contact", href: "/contact" },
-      { label: "Brand", href: "/brand" },
+      { label: "Careers", href: "/careers" },
+      { label: "For developers", href: "/developers" },
     ],
   },
   {
-    heading: "Trust",
+    heading: "Trust & legal",
     links: [
       { label: "Security", href: "/security" },
       { label: "Privacy", href: "/legal/privacy" },
       { label: "Terms", href: "/legal/terms" },
-      { label: "DPA", href: "/legal/dpa" },
-      { label: "Sub-processors", href: "/sub-processors" },
+      { label: "Cookies", href: "/legal/cookies" },
+      { label: "Data processing", href: "/legal/dpa" },
     ],
   },
 ]
 
 export function MarketingFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-border/70 bg-white/60 text-ink">
-      <div className="container-x relative py-16 lg:py-20">
-        <div className="grid gap-10 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
-          <div className="max-w-sm">
-            <BrandWordmark href="/" size="md" />
-            <p className="mt-5 max-w-[30ch] text-[19px] leading-[1.4] tracking-[-0.02em] text-ink">
-              A quieter way to run rentals.
-            </p>
-            <p className="mt-4 text-[13px] leading-6 text-muted-foreground">
-              Rent, tenants, leases and reporting in one calm workspace, built for landlords and agencies across Africa.
-            </p>
-            <div className="mt-5 space-y-1.5 text-[12.5px] text-muted-foreground">
-              <p>
-                <a
-                  href={`mailto:${BRAND.supportEmail}`}
-                  className="transition-colors hover:text-[var(--m-green)]"
-                >
-                  {BRAND.supportEmail}
-                </a>
+    <footer className="bg-[#f2f3ef] px-4 py-10 text-ink sm:px-6 lg:py-14">
+      <div className="mx-auto max-w-[1040px] overflow-hidden rounded-[26px] bg-[#101512] text-white shadow-[0_24px_70px_-38px_rgba(12,20,17,.42)]">
+        <div className="px-6 py-8 sm:px-9 sm:py-10 lg:px-11">
+          <div className="grid gap-7 border-b border-white/15 pb-8 md:grid-cols-[1fr_.9fr] md:items-end">
+            <div>
+              <BrandWordmark href="/" size="md" inverse />
+              <p className="mt-5 max-w-[28ch] text-[22px] leading-[1.25] tracking-[-0.035em] text-white sm:text-[25px]">
+                Property operations, <span className="text-white/55">brought together.</span>
               </p>
-              <p>
-                <a
-                  href={BRAND.supportPhoneHref}
-                  className="transition-colors hover:text-[var(--m-green)]"
-                >
-                  {BRAND.supportPhone}
-                </a>
+              <p className="mt-3 max-w-[42ch] text-[13px] leading-6 text-white/55">
+                Properties, people, payments and the work between them — connected in one workspace.
               </p>
-              <p>Nairobi, Kenya</p>
+            </div>
+            <div className="rounded-[17px] border border-white/10 bg-white/[.045] p-5 sm:p-6">
+              <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/45">Explore Bower</p>
+              <p className="mt-2 text-[16px] leading-6 text-white">A clearer way to run your portfolio.</p>
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                <Link href="/features" className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[12px] font-semibold text-[#101512] transition-colors hover:bg-[#dce7d4]">
+                  Explore the platform <ArrowUpRight className="size-3.5" />
+                </Link>
+                <Link href="/contact" className="inline-flex h-10 items-center rounded-full border border-white/20 px-4 text-[12px] font-semibold text-white transition-colors hover:bg-white/10">
+                  Talk to our team
+                </Link>
+              </div>
             </div>
           </div>
 
-          {footerColumns.map((column) => (
-            <div key={column.heading}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">
-                {column.heading}
-              </p>
-              <ul className="mt-3.5 space-y-2.5">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-[12.5px] text-muted-foreground transition-colors hover:text-[var(--m-green)]"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-9 py-8 sm:grid-cols-3 sm:gap-x-8 lg:gap-x-10">
+            {footerColumns.map((column) => (
+              <div key={column.heading}>
+                <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/45">
+                  {column.heading}
+                </p>
+                <ul className="mt-4 space-y-3">
+                  {column.links.map((link) => (
+                    <li key={link.label}>
+                      {"href" in link && link.href ? (
+                        <Link href={link.href} className="text-[12.5px] leading-5 text-white/75 transition-colors hover:text-white">
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <span className="inline-flex flex-wrap items-center gap-2 text-[12.5px] leading-5 text-white/45">
+                          {link.label}
+                          <span className="rounded-full border border-white/15 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-white/40">Coming soon</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-border pt-6 text-[11.5px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Bower. All rights reserved.</p>
-          <div className="flex items-center gap-4">
-            <Link href="/legal/cookies" className="transition-colors hover:text-[var(--m-green)]">Cookies</Link>
-            <Link href="/legal/acceptable-use" className="transition-colors hover:text-[var(--m-green)]">Acceptable use</Link>
-            <Link href="/rss.xml" className="transition-colors hover:text-[var(--m-green)]">RSS</Link>
+          <div className="flex flex-col gap-4 border-t border-white/15 pt-5 text-[10.5px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} Bower. All rights reserved.</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link href="/legal/privacy" className="transition-colors hover:text-white">Privacy</Link>
+              <Link href="/legal/terms" className="transition-colors hover:text-white">Terms</Link>
+              <Link href="/legal/cookies" className="transition-colors hover:text-white">Cookie policy</Link>
+            </div>
           </div>
         </div>
       </div>
