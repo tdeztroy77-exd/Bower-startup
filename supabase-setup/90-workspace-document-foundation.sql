@@ -1412,6 +1412,15 @@ create policy esign_requests_insert_workspace
     created_by = private.current_bower_user_id()
     and private.is_workspace_member(workspace_id)
     and document_version_id is not null
+    and exists (
+      select 1 from public.documents d
+      where d.id = document_id
+        and d.workspace_id = workspace_id
+        and (
+          d.tenant_id is null
+          or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+        )
+    )
   );
 
 create policy esign_requests_update_workspace
@@ -1451,7 +1460,26 @@ create policy esign_requests_update_workspace
 
 create policy esign_events_select_workspace
   on public.esign_events for select to authenticated
-  using (private.is_workspace_member(workspace_id));
+  using (
+    private.is_workspace_member(workspace_id)
+    and exists (
+      select 1 from public.esign_requests r
+      where r.id = request_id
+        and r.workspace_id = workspace_id
+        and (
+          r.document_id is null
+          or exists (
+            select 1 from public.documents d
+            where d.id = r.document_id
+              and d.workspace_id = workspace_id
+              and (
+                d.tenant_id is null
+                or private.can_access_property_service(d.property_id, d.unit_id, array['tenant_relations']::text[])
+              )
+          )
+        )
+    )
+  );
 
 comment on table public.document_versions is
   'Immutable, workspace-scoped document versions. Editable content is encrypted in content_ciphertext; uploaded files are private Storage objects.';
