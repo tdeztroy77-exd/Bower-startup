@@ -13,7 +13,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, Upload, File, AlertCircle, CheckCircle2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { apiFetch } from "@/lib/api/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 import { tenantName } from "@/lib/utils"
 

@@ -14,7 +14,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { apiFetch } from "@/lib/api/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface NoteFormProps {
