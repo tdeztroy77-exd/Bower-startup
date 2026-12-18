@@ -33,7 +33,16 @@ type LandlordProfile = {
     property_units?: Array<{ id: string; unit_code: string; status: string }>
     property_management_arrangements?: Array<{
       id: string
+      unit_id: string | null
+      agreement_reference: string | null
       service_scope: string[]
+      fee_model: string
+      fee_percentage: number | null
+      fixed_fee_amount: number | null
+      per_unit_fee_amount: number | null
+      currency: string
+      billing_frequency: string
+      agreement_document_id: string | null
       status: string
       effective_from: string
       effective_to: string | null
@@ -127,10 +136,22 @@ export default function LandlordProfilePage() {
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Management arrangements" description="Companies and service scopes attached to these properties.">
-          {properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => ({ ...agreement, propertyName: property.name }))).length === 0
+        <Panel title="Management arrangements" description="Companies, service scopes, fee terms and agreements attached to these properties or units.">
+          {properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => ({ ...agreement, propertyName: property.name, unitCode: property.property_units?.find((unit) => unit.id === agreement.unit_id)?.unit_code }))).length === 0
             ? <p className="p-4 text-sm text-muted-foreground">No management arrangements linked to these properties.</p>
-            : <div className="divide-y divide-border">{properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => <div key={agreement.id} className="p-3"><p className="font-medium">{agreement.company?.name || "Management company"}</p><p className="text-sm text-muted-foreground">{property.name} · {agreement.status} · {(agreement.service_scope ?? []).join(", ")}</p><p className="text-xs text-muted-foreground">{agreement.effective_from}{agreement.effective_to ? ` – ${agreement.effective_to}` : " – ongoing"}</p></div>))}</div>}
+            : <div className="divide-y divide-border">{properties.flatMap((property) => (property.property_management_arrangements ?? []).map((agreement) => {
+              const feeTerms = [
+                agreement.fee_percentage != null ? `${agreement.fee_percentage}%` : null,
+                agreement.fixed_fee_amount != null ? `${agreement.currency} ${agreement.fixed_fee_amount.toLocaleString()}` : null,
+                agreement.per_unit_fee_amount != null ? `${agreement.currency} ${agreement.per_unit_fee_amount.toLocaleString()} per unit` : null,
+              ].filter(Boolean).join(" + ")
+              return <div key={agreement.id} className="p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{agreement.company?.name || "Management company"}</p><span className="text-xs text-muted-foreground">{agreement.status}</span></div>
+                <p className="text-sm text-muted-foreground">{property.name}{agreement.unit_id ? ` · Unit ${agreement.unitCode || "linked"}` : " · Whole property"} · {(agreement.service_scope ?? []).join(", ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Fee: {agreement.fee_model.replaceAll("_", " ")}{feeTerms ? ` · ${feeTerms}` : ""} · {agreement.billing_frequency}</p>
+                <p className="text-xs text-muted-foreground">{agreement.effective_from}{agreement.effective_to ? ` – ${agreement.effective_to}` : " – ongoing"}{agreement.agreement_reference ? ` · Ref ${agreement.agreement_reference}` : ""}{agreement.agreement_document_id ? " · Agreement document attached" : ""}</p>
+              </div>
+            }))}</div>}
         </Panel>
         <Panel title="Team assignments & channels" description="Company-side responsibility for this landlord.">
           {profile.assignments?.length || profile.channels?.length ? <div className="divide-y divide-border">
