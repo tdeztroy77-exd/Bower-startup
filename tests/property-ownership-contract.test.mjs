@@ -194,6 +194,7 @@ test("ownership transfers preserve immutable history without moving operational 
   assert.match(migration, /previous_owners jsonb not null/)
   assert.match(migration, /new_owners jsonb not null/)
   assert.match(migration, /v_share_total <> 100/)
+  assert.match(migration, /ownership_percentage <> round\(x\.ownership_percentage, 2\)/)
   assert.match(migration, /p_effective_date > current_date/)
   assert.match(transferPanel, /max=\{new Date\(\)\.toISOString\(\)\.slice\(0, 10\)\}/)
   assert.match(migration, /private\.can_manage_property_ownership\(p_property_id\)/)
