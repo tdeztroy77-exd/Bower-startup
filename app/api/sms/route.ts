@@ -115,7 +115,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   }
 
   const result = await sendSms({ to: phone, message })
-  const { error: logError } = await service.from("sms_messages").insert({
+  const { error: logError } = await service.from("sms_messages").insert(encryptRow("sms_messages", {
     user_id: userId,
     tenant_id: tenant.id,
     phone,
