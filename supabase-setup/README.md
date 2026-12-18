@@ -37,7 +37,7 @@ backfills in dry-run mode and review their count-only reports:
   national identifiers and child contact/address records.
 - `pnpm db:pii-backfill` encrypts every protected column declared by
   `lib/crypto/pii-columns.ts` (including tenant/profile, documents, notes,
-  maintenance and SMS fields), populates required blind indexes, verifies
+  maintenance, household and SMS fields), populates required blind indexes, verifies
   existing ciphertext and redacts legacy M-Pesa provider payloads.
 
 Only run either script with `--apply` after verifying the dry-run counts,

@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight, Building2, CircleDollarSign, Download, FileText, Percent, Receipt, Wrench } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
@@ -54,14 +55,15 @@ export default async function ReportsPage({
     supabase.from("expenses").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_recurring", true),
   ])
 
+  const safeTenants = (tenants.data || []).map((tenant: Record<string, any>) => decryptRow("tenants", tenant))
   const analytics = buildPortfolioAnalytics({
     rent: (rent.data || []) as any[],
     expenses: (expenses.data || []) as any[],
     properties: (properties.data || []) as any[],
-    tenants: (tenants.data || []) as any[],
+    tenants: safeTenants as any[],
     maintenance: (maintenance.data || []) as any[],
     documents: (documents.data || []) as any[],
-    leases: ((tenants.data || []) as any[]).map((tenant) => ({
+    leases: safeTenants.map((tenant: any) => ({
       id: tenant.id,
       lease_end_date: tenant.lease_end_date,
       status: tenant.status,

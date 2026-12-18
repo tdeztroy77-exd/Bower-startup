@@ -6,7 +6,6 @@ import { useParams } from "next/navigation"
 import { ArrowUpRight, House, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { createClient } from "@/lib/supabase/client"
 
 type HouseholdLink = {
   id: string
@@ -27,17 +26,18 @@ export default function TenantHouseholdPage() {
   useEffect(() => {
     let active = true
     const load = async () => {
-      const supabase = createClient()
-      const [primaryResult, memberResult] = await Promise.all([
-        supabase.from("tenant_households").select("id,household_name,status,properties(name)").eq("primary_tenant_id", params.id),
-        supabase.from("household_members").select("id,household_id,role,occupancy_status,tenant_households(id,household_name,status,properties(name))").eq("tenant_id", params.id).order("created_at", { ascending: false }),
-      ])
-      if (!active) return
-      if (primaryResult.error) setError(primaryResult.error.message)
-      else setHouseholds((primaryResult.data || []) as Household[])
-      if (memberResult.error) setError(memberResult.error.message)
-      else setMemberships((memberResult.data || []) as HouseholdLink[])
-      setLoading(false)
+      try {
+        const response = await fetch(`/api/tenants/${params.id}/household`, { cache: "no-store" })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || "Failed to load household relationships")
+        if (!active) return
+        setHouseholds(Array.isArray(data.households) ? data.households : [])
+        setMemberships(Array.isArray(data.memberships) ? data.memberships : [])
+      } catch (err: any) {
+        if (active) setError(err.message || "Failed to load household relationships")
+      } finally {
+        if (active) setLoading(false)
+      }
     }
     if (params.id) void load()
     return () => { active = false }

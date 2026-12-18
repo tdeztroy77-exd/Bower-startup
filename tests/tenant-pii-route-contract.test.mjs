@@ -183,3 +183,41 @@ test("legacy tenant internal notes are included in the encrypted PII plan and mi
   assert.match(validation, /Tenant internal notes still contain plaintext personal data/)
   assert.match(retirement, /Tenant internal notes still contain plaintext personal data/)
 })
+
+
+test("household identity is encrypted without copying ciphertext across tenant AAD contexts", () => {
+  const plan = read("../lib/crypto/pii-columns.ts")
+  const migration63 = read("../supabase-setup/63-tenant-identity-and-households.sql")
+  const migration68 = read("../supabase-setup/68-tenant-household-workspace-integrity.sql")
+  const validation = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
+  const retirement = read("../supabase-setup/81-tenant-retire-legacy-private-columns.sql")
+  assert.match(plan, /table: "tenant_households"/)
+  assert.match(plan, /table: "household_members"/)
+  assert.match(migration63, /tenant_id uuid references public\.tenants\(id\) on delete restrict/)
+  assert.match(migration63, /household_member_identity_check/)
+  assert.ok(migration68.includes("copy ciphertext across column contexts"))
+  assert.match(validation, /Household member personal data remains plaintext/)
+  assert.match(retirement, /Household member personal data remains plaintext/)
+})
+
+test("household screens use server APIs for protected household and member records", () => {
+  const list = read("../app/dashboard/tenants/households/page.tsx")
+  const detail = read("../app/dashboard/tenants/households/[id]/page.tsx")
+  const tenantHousehold = read("../app/dashboard/tenants/[id]/household/page.tsx")
+  const householdApi = read("../app/api/tenants/households/[id]/route.ts")
+  const membersApi = read("../app/api/tenants/households/[id]/members/route.ts")
+  assert.ok(list.includes('fetch("/api/tenants/households"'))
+  assert.ok(detail.includes("/api/tenants/households/"))
+  assert.ok(tenantHousehold.includes("/api/tenants/"))
+  assert.ok(householdApi.includes("mapHousehold("))
+  assert.ok(membersApi.includes('encryptRow("household_members"'))
+})
+
+test("household primary leaseholder concurrency is enforced by both API and database", () => {
+  const migration69 = read("../supabase-setup/69-tenant-household-permission-and-concurrency-hardening.sql")
+  const memberApi = read("../app/api/tenants/households/[id]/members/route.ts")
+  assert.match(migration69, /household_members_one_primary_per_household_idx/)
+  assert.match(migration69, /occupancy_status in \('pending','approved'\)/)
+  assert.match(memberApi, /This household already has a pending or approved primary leaseholder/)
+  assert.match(memberApi, /Leaseholders and co-tenants must be linked to a tenant identity/)
+})

@@ -17,7 +17,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 type PriorityTone = "danger" | "warning" | "info" | "neutral"
@@ -182,18 +182,8 @@ export default function MaintenancePage() {
   useEffect(() => {
     const fetchMaintenanceRequests = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("maintenance_requests")
-          .select(`
-            *,
-            properties (name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        setMaintenanceRequests((data || []) as MaintenanceRequestRow[])
+        const data = await apiFetch<MaintenanceRequestRow[]>("/api/maintenance")
+        setMaintenanceRequests(data || [])
       } catch (err: any) {
         console.error("[bower] fetch maintenance error", err)
         setError(err.message || "Failed to load maintenance requests")

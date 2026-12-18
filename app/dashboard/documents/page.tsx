@@ -20,7 +20,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { cn, formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 interface DocumentRow {
@@ -118,18 +118,8 @@ export default function DocumentsPage() {
   useEffect(() => {
     const fetchDocuments = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("documents")
-          .select(`
-            *,
-            properties (name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        setDocuments((data || []) as DocumentRow[])
+        const data = await apiFetch<DocumentRow[]>("/api/documents")
+        setDocuments(data || [])
       } catch (err: any) {
         console.error("[bower] documents fetch error", err)
         setError(err.message || "Failed to load documents")

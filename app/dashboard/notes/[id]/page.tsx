@@ -5,7 +5,7 @@ import { ArrowLeft, Edit, Loader2, MapPin, Pin } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 import { DeleteButton } from "@/components/delete-button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -32,17 +32,7 @@ export default function NoteDetailPage() {
     if (!params?.id) return
     const fetchNote = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("notes")
-          .select(`
-            *,
-            properties (id, name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
+        const data = await apiFetch<any>(`/api/notes/${params.id}`)
         if (!data) setNotFound(true)
         else setNote(data)
       } catch (err) {

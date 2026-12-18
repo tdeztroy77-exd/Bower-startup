@@ -50,18 +50,13 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   useEffect(() => {
     const fetchData = async () => {
       const supabase = createClient()
-      const [propertiesResult, tenantsResult] = await Promise.all([
+      const [propertiesResult, tenantRows] = await Promise.all([
         supabase.from("properties").select("id, name, address").order("name"),
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
-          .eq("status", "active")
-          .order("full_name"),
+        apiFetch<any[]>("/api/tenants?status=active"),
       ])
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
       else setProperties(propertiesResult.data || [])
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
+      setTenants(tenantRows || [])
     }
     fetchData()
   }, [])
