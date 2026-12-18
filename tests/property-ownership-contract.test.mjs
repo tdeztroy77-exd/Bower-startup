@@ -94,3 +94,17 @@ test("tenant emergency contact email remains available through the encrypted con
   assert.doesNotMatch(tenantUpdate, /emergency_contact_email/)
   assert.doesNotMatch(contacts, /emergency_contact_email/)
 })
+
+
+test("landlord directory reads through the authenticated server API", () => {
+  const landlordApi = read("../app/api/landlords/route.ts")
+  const landlordPage = read("../app/dashboard/landlords/page.tsx")
+  assert.match(landlordApi, /withAuth/)
+  assert.match(landlordApi, /property_party_roles/)
+  assert.match(landlordApi, /managed_landlords/)
+  assert.match(landlordApi, /managed_landlord_properties/)
+  assert.match(landlordApi, /isMissingTableError/)
+  assert.match(landlordApi, /successResponse\(\{[\s\S]*rows,[\s\S]*migrationPending/)
+  assert.match(landlordPage, /apiFetch<\{ rows: LandlordRow\[\]; migrationPending: boolean \}>\("\/api\/landlords"\)/)
+  assert.doesNotMatch(landlordPage, /createClient|from\("property_party_roles"\)|from\("managed_landlords"\)/)
+})
