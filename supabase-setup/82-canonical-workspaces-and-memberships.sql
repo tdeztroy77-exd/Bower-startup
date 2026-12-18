@@ -263,11 +263,7 @@ declare
   v_workspace_type text;
   v_actor uuid := private.current_bower_user_id();
   v_actor_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
-  v_jwt_role text := coalesce(auth.jwt() ->> 'role', '');
-  v_is_service_role boolean := v_jwt_role = 'service_role';
-  -- SQL migrations and trusted database triggers have no end-user JWT role.
-  -- Authenticated/anon requests must accept invitations as the invited user.
-  v_is_trusted_context boolean := v_jwt_role not in ('authenticated', 'anon');
+  v_is_service_role boolean := coalesce(auth.jwt() ->> 'role', '') = 'service_role';
 begin
   if tg_op = 'DELETE' then
     select w.owner_user_id into v_owner_user_id
@@ -314,13 +310,13 @@ begin
 
   -- An administrator may create an invitation, but cannot activate another
   -- user's membership. The invited identity must perform the acceptance.
-  if not v_is_trusted_context and new.status = 'active'
+  if not v_is_service_role and new.status = 'active'
      and new.user_id is distinct from v_actor
      and new.user_id is distinct from v_owner_user_id then
     raise exception 'Only the invited user can accept their workspace membership';
   end if;
 
-  if not v_is_trusted_context
+  if not v_is_service_role
      and tg_op = 'UPDATE'
      and old.status = 'invited'
      and new.status = 'active' then
@@ -343,7 +339,7 @@ begin
     end if;
   end if;
 
-  if not v_is_trusted_context and new.status = 'active'
+  if not v_is_service_role and new.status = 'active'
      and new.user_id = v_actor
      and new.user_id is distinct from v_owner_user_id
      and new.invitation_email is not null
@@ -377,10 +373,8 @@ end;
 $function$;
 
 revoke all on function private.guard_workspace_membership_role() from public, anon, authenticated;
-drop trigger if exists guard_workspace_membership_role_before_write on public.workspace_memberships;
-create trigger guard_workspace_membership_role_before_write
-  before insert or update or delete on public.workspace_memberships
-  for each row execute function private.guard_workspace_membership_role();
+-- Installed after the legacy membership backfill so existing active team members
+-- are migrated as trusted historical records, not as new user-initiated grants.
 
 -- Backfill every existing Auth user with one personal workspace.
 insert into public.workspaces (workspace_type, name, owner_user_id)
@@ -476,6 +470,14 @@ from public.team_members tm
 join public.workspaces w on w.company_id = tm.company_id and w.workspace_type = 'company'
 where tm.user_id is null and nullif(btrim(tm.email), '') is not null
 on conflict do nothing;
+
+-- Install membership authorization after the trusted legacy backfill. From
+-- this point forward, active memberships can only be provisioned for the
+-- workspace owner, accepted by the invited user, or created by service_role.
+drop trigger if exists guard_workspace_membership_role_before_write on public.workspace_memberships;
+create trigger guard_workspace_membership_role_before_write
+  before insert or update or delete on public.workspace_memberships
+  for each row execute function private.guard_workspace_membership_role();
 
 -- New Auth users receive their personal workspace automatically. This is a
 -- separate trigger from profile creation and does not depend on trigger order.
