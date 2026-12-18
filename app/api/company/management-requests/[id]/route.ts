@@ -2,7 +2,7 @@ import { withAuth, dbError, successResponse, errorResponse } from "@/lib/api"
 import { CompanyAuthError, requireCompanyMember } from "@/lib/company/auth"
 
 export const DELETE = withAuth(async (_request, { supabase, userId }, params) => {
-  let context
+  let context: Awaited<ReturnType<typeof requireCompanyMember>>
   try {
     context = await requireCompanyMember(supabase, userId)
   } catch (error) {

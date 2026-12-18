@@ -15,7 +15,7 @@ function contextError(error: unknown) {
 
 /** Requests and decisions visible to the currently selected company workspace. */
 export const GET = withAuth(async (_request, { supabase, userId }) => {
-  let context
+  let context: Awaited<ReturnType<typeof requireCompanyMember>>
   try {
     context = await requireCompanyMember(supabase, userId)
   } catch (error) {
@@ -37,7 +37,7 @@ export const GET = withAuth(async (_request, { supabase, userId }) => {
 
 /** A company admin/manager submits a pending request; access is not granted until approval. */
 export const POST = withAuth(async (request, { supabase, userId }) => {
-  let context
+  let context: Awaited<ReturnType<typeof requireCompanyMember>>
   try {
     context = await requireCompanyMember(supabase, userId)
   } catch (error) {

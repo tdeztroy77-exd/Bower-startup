@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const migration = await readFile(join(here, "../supabase-setup/88-two-sided-property-management-requests.sql"), "utf8")
 const requestApi = await readFile(join(here, "../app/api/company/management-requests/route.ts"), "utf8")
 const approvalApi = await readFile(join(here, "../app/api/properties/[id]/management-arrangements/[arrangementId]/route.ts"), "utf8")
+const cancelApi = await readFile(join(here, "../app/api/company/management-requests/[id]/route.ts"), "utf8")
 const panel = await readFile(join(here, "../components/property-management-panel.tsx"), "utf8")
 
 test("external management companies can request access without receiving property access", () => {
@@ -32,5 +33,7 @@ test("property workspace members approve or decline requests before access is ac
 
 test("requesting companies can withdraw only their own pending requests", () => {
   assert.match(migration, /requester_can_only_withdraw_pending_request/)
-  assert.match(requestApi, /export const DELETE/)
+  assert.match(cancelApi, /export const DELETE/)
+  assert.match(cancelApi, /created_by", userId/)
+  assert.match(cancelApi, /status", "pending/)
 })

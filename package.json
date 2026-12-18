@@ -60,7 +60,7 @@
     "db:pii-backfill": "tsx scripts/backfill-pii-columns.ts",
     "test:tenant-pii-route-contract": "node --test tests/tenant-pii-route-contract.test.mjs",
     "test:pii-consumer-coverage": "node --test tests/pii-consumer-coverage.test.mjs",
-    "test:workspace-foundation": "node --test tests/workspace-foundation-contract.test.mjs tests/workspace-property-portfolios-contract.test.mjs tests/workspace-ownership-lifecycle-contract.test.mjs tests/property-management-arrangements-contract.test.mjs tests/property-ownership-mutation-guard-contract.test.mjs tests/company-workspace-authorization-contract.test.mjs tests/company-workspace-selection-contract.test.mjs tests/payments-month-scope-contract.test.mjs"
+    "test:workspace-foundation": "node --test tests/workspace-foundation-contract.test.mjs tests/workspace-property-portfolios-contract.test.mjs tests/workspace-ownership-lifecycle-contract.test.mjs tests/property-management-arrangements-contract.test.mjs tests/property-ownership-mutation-guard-contract.test.mjs tests/company-workspace-authorization-contract.test.mjs tests/company-workspace-selection-contract.test.mjs tests/payments-month-scope-contract.test.mjs tests/property-management-request-approval-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
