@@ -16,9 +16,11 @@ export const dynamic = "force-dynamic"
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ months?: string }>
+  searchParams: Promise<{ months?: string; portfolio_id?: string }>
 }) {
-  const months = Math.max(3, Math.min(Number((await searchParams).months) || 6, 12))
+  const params = await searchParams
+  const months = Math.max(3, Math.min(Number(params.months) || 6, 12))
+  const requestedPortfolioId = params.portfolio_id || null
   const supabase = await createClient()
   const {
     data: { user },
@@ -27,31 +29,66 @@ export default async function ReportsPage({
     return <div className="py-16 text-center text-sm text-muted-foreground">Sign in to view reports.</div>
   }
 
+  const portfolioOptionsResult = await supabase
+    .from("property_portfolios")
+    .select("id, name, company_id, status")
+    .eq("status", "active")
+    .order("name", { ascending: true })
+  const portfolioOptions = portfolioOptionsResult.error ? [] : portfolioOptionsResult.data ?? []
+  const selectedPortfolio = portfolioOptions.find((portfolio) => portfolio.id === requestedPortfolioId) ?? null
+
+  if (requestedPortfolioId && !selectedPortfolio) {
+    return <div className="py-16 text-center text-sm text-muted-foreground">That portfolio is not available in your current workspace.</div>
+  }
+
+  const portfolioLinksResult = selectedPortfolio
+    ? await supabase.from("property_portfolio_properties").select("property_id").eq("portfolio_id", selectedPortfolio.id)
+    : null
+  if (portfolioLinksResult?.error) {
+    return <div className="py-16 text-center text-sm text-muted-foreground">Could not load the selected portfolio's property links.</div>
+  }
+  const portfolioPropertyIds = (portfolioLinksResult?.data ?? []).map((link) => link.property_id)
+
   const now = new Date()
   const windowStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1))
+  const rentQuery = supabase
+    .from("rent_payments")
+    .select("id, amount, status, due_date, payment_date, paid_date, property_id, tenant_id, payment_method")
+    .gte("due_date", windowStart.toISOString().slice(0, 10))
+  const expensesQuery = supabase
+    .from("expenses")
+    .select("amount, category, expense_date")
+    .gte("expense_date", windowStart.toISOString().slice(0, 10))
+  const propertiesQuery = supabase.from("properties").select("id, name, status")
+  const tenantsQuery = supabase
+    .from("tenants")
+    .select("id, full_name, first_name, last_name, property_id, status, lease_end_date")
+  const maintenanceQuery = supabase
+    .from("maintenance_requests")
+    .select("id, priority, status, created_at, completed_date")
+  const documentsQuery = supabase.from("documents").select("id, expiry_date").not("expiry_date", "is", null)
+  const recurringQuery = supabase.from("expenses").select("id", { count: "exact", head: true }).eq("is_recurring", true)
+
+  if (selectedPortfolio) {
+    rentQuery.in("property_id", portfolioPropertyIds)
+    expensesQuery.in("property_id", portfolioPropertyIds)
+    propertiesQuery.in("id", portfolioPropertyIds)
+    tenantsQuery.in("property_id", portfolioPropertyIds)
+    maintenanceQuery.in("property_id", portfolioPropertyIds)
+    documentsQuery.in("property_id", portfolioPropertyIds)
+    recurringQuery.in("property_id", portfolioPropertyIds)
+  } else {
+    rentQuery.eq("user_id", user.id)
+    expensesQuery.eq("user_id", user.id)
+    propertiesQuery.eq("user_id", user.id)
+    tenantsQuery.eq("user_id", user.id)
+    maintenanceQuery.eq("user_id", user.id)
+    documentsQuery.eq("user_id", user.id)
+    recurringQuery.eq("user_id", user.id)
+  }
 
   const [rent, expenses, properties, tenants, maintenance, documents, recurring] = await Promise.all([
-    supabase
-      .from("rent_payments")
-      .select("id, amount, status, due_date, payment_date, paid_date, property_id, tenant_id, payment_method")
-      .eq("user_id", user.id)
-      .gte("due_date", windowStart.toISOString().slice(0, 10)),
-    supabase
-      .from("expenses")
-      .select("amount, category, expense_date")
-      .eq("user_id", user.id)
-      .gte("expense_date", windowStart.toISOString().slice(0, 10)),
-    supabase.from("properties").select("id, name, status").eq("user_id", user.id),
-    supabase
-      .from("tenants")
-      .select("id, full_name, first_name, last_name, property_id, status, lease_end_date")
-      .eq("user_id", user.id),
-    supabase
-      .from("maintenance_requests")
-      .select("id, priority, status, created_at, completed_date")
-      .eq("user_id", user.id),
-    supabase.from("documents").select("id, expiry_date").eq("user_id", user.id).not("expiry_date", "is", null),
-    supabase.from("expenses").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_recurring", true),
+    rentQuery, expensesQuery, propertiesQuery, tenantsQuery, maintenanceQuery, documentsQuery, recurringQuery,
   ])
 
   const analytics = buildPortfolioAnalytics({
@@ -77,21 +114,21 @@ export default async function ReportsPage({
   const collectedChange = previous && previous.collected > 0
     ? Math.round(((latest.collected - previous.collected) / previous.collected) * 100)
     : null
-  const periodLabel = `${months}-month view`
+  const periodLabel = `${months}-month view${selectedPortfolio ? ` · ${selectedPortfolio.name}` : ""}`
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow={`Reports · ${periodLabel}`}
         title="Analytics"
-        description="Portfolio performance and arrears."
+        description={selectedPortfolio ? `Performance and arrears for ${selectedPortfolio.name}. Figures remain limited by property-service permissions.` : "Portfolio performance and arrears."}
         actions={
           <>
             <div className="hidden items-center gap-1 rounded-lg border border-border bg-card p-0.5 sm:flex">
               {[3, 6, 12].map((option) => (
                 <Link
                   key={option}
-                  href={`/dashboard/reports?months=${option}`}
+                  href={`/dashboard/reports?months=${option}${selectedPortfolio ? `&portfolio_id=${selectedPortfolio.id}` : ""}`}
                   className={
                     option === months
                       ? "rounded-md bg-secondary px-2.5 py-1 text-[11.5px] font-semibold text-secondary-foreground"
