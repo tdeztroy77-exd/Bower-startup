@@ -313,9 +313,12 @@ begin
   if not v_is_service_role
      and new.status = 'active'
      and new.user_id is distinct from v_actor
-     and new.user_id is distinct from v_owner_user_id
-     and (tg_op = 'INSERT' or old.status is distinct from 'active') then
-    raise exception 'Only the invited user can accept their workspace membership';
+     and new.user_id is distinct from v_owner_user_id then
+    if tg_op = 'INSERT' then
+      raise exception 'Only the invited user can accept their workspace membership';
+    elsif old.status is distinct from 'active' then
+      raise exception 'Only the invited user can accept their workspace membership';
+    end if;
   end if;
 
   if not v_is_service_role
