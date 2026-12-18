@@ -2,7 +2,8 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,7 +14,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface NoteFormProps {
@@ -25,8 +25,8 @@ export function NoteForm({ note, isEditing = false }: NoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: properties = [] } = useApiData<any[]>("/api/properties")
+  const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
   const [formData, setFormData] = useState({
     title: note?.title || "",
     content: note?.content || "",
@@ -35,26 +35,6 @@ export function NoteForm({ note, isEditing = false }: NoteFormProps) {
     tenant_id: note?.tenant_id || "none",
     is_pinned: note?.is_pinned || false,
   })
-
-  // Fetch properties and tenants for dropdowns (read-only)
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = createClient()
-      const [propertiesResult, tenantsResult] = await Promise.all([
-        supabase.from("properties").select("id, name, address").order("name"),
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
-          .eq("status", "active")
-          .order("full_name"),
-      ])
-      if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-      else setProperties(propertiesResult.data || [])
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
-    }
-    fetchData()
-  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

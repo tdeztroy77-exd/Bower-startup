@@ -46,13 +46,13 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   if (propertyId) query = query.eq("property_id", propertyId)
   if (status) query = query.eq("status", status)
 
-  if (month) {
+  if (month && /^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     const [y, m] = month.split("-").map(Number)
-    if (y && m) {
-      const start = new Date(Date.UTC(y, m - 1, 1)).toISOString()
-      const end = new Date(Date.UTC(y, m, 0, 23, 59, 59)).toISOString()
-      query = query.gte("due_date", start).lte("due_date", end)
-    }
+    const start = new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 10)
+    const end = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
+    query = query.or(
+      `and(due_date.gte.${start},due_date.lte.${end}),and(paid_date.gte.${start},paid_date.lte.${end})`,
+    )
   } else if (year) {
     const start = new Date(Date.UTC(Number(year), 0, 1)).toISOString()
     const end = new Date(Date.UTC(Number(year), 11, 31, 23, 59, 59)).toISOString()

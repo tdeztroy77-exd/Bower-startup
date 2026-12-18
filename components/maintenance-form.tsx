@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface MaintenanceFormProps {
@@ -24,8 +24,8 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: properties = [] } = useApiData<any[]>("/api/properties")
+  const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
   const [availableUnits, setAvailableUnits] = useState<any[]>([])
   const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({
@@ -45,26 +45,6 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
     completed_date: maintenanceRequest?.completed_date || "",
     notes: maintenanceRequest?.notes || "",
   })
-
-  // Fetch properties and tenants for dropdowns (read-only)
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = createClient()
-      const [propertiesResult, tenantsResult] = await Promise.all([
-        supabase.from("properties").select("id, name, address").order("name"),
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id")
-          .eq("status", "active")
-          .order("full_name"),
-      ])
-      if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-      else setProperties(propertiesResult.data || [])
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
-    }
-    fetchData()
-  }, [])
 
   useEffect(() => {
     let active = true

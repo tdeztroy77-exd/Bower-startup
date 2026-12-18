@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import {
@@ -18,7 +18,6 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
-import { createClient } from "@/lib/supabase/client"
 import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 function fileIcon(mimeType?: string | null, className = "size-4") {
@@ -29,36 +28,10 @@ function fileIcon(mimeType?: string | null, className = "size-4") {
 
 export default function DocumentDetailPage() {
   const params = useParams<{ id: string }>()
-  const [document, setDocument] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    if (!params?.id) return
-    const fetchDocument = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("documents")
-          .select(`
-            *,
-            properties(id, name, address),
-            tenants(full_name, first_name, last_name)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
-        if (!data) setNotFound(true)
-        else setDocument(data)
-      } catch (error) {
-        console.error("[bower] fetch document error", error)
-        setNotFound(true)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchDocument()
-  }, [params?.id])
+  const { data: document, error, isLoading: loading } = useApiData<any>(
+    params?.id ? `/api/documents/${params.id}` : null,
+  )
+  const notFound = Boolean(error)
 
   if (loading) {
     return (

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import {
   Edit,
@@ -16,7 +16,6 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
-import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 type PriorityTone = "danger" | "warning" | "info" | "neutral"
@@ -75,36 +74,10 @@ function DetailRow({
 
 export default function MaintenanceDetailPage() {
   const params = useParams<{ id: string }>()
-  const [maintenanceRequest, setMaintenanceRequest] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    if (!params?.id) return
-    const fetchRequest = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("maintenance_requests")
-          .select(`
-            *,
-            properties (id, name, address),
-            tenants (id, full_name, first_name, last_name, email, phone)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
-        if (!data) setNotFound(true)
-        else setMaintenanceRequest(data)
-      } catch (error) {
-        console.error("[bower] fetch maintenance error", error)
-        setNotFound(true)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchRequest()
-  }, [params?.id])
+  const { data: maintenanceRequest, error, isLoading: loading } = useApiData<any>(
+    params?.id ? `/api/maintenance/${params.id}` : null,
+  )
+  const notFound = Boolean(error)
 
   if (loading) {
     return (

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { Plus, Receipt, Repeat } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 import { RecurringExpensesPanel } from "@/components/recurring-expenses-panel"
 import { LateFeePolicyCard } from "@/components/late-fee-policy-card"
@@ -51,51 +50,15 @@ function TabCount({ value, loading }: { value: number; loading: boolean }) {
 }
 
 export default function FinancesPage() {
-  const [rentPayments, setRentPayments] = useState<any[]>([])
-  const [expenses, setExpenses] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const fetchFinancialData = async () => {
-      try {
-        const supabase = createClient()
-        const currentMonth = new Date()
-        const firstDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth(), 1)).toISOString().slice(0, 10)
-        const lastDayOfMonth = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0)).toISOString().slice(0, 10)
-
-        const [paymentsRes, expensesRes] = await Promise.all([
-          supabase
-            .from("rent_payments")
-            .select(`
-              *,
-              tenants (full_name, first_name, last_name),
-              properties (name)
-            `)
-            .or(`and(due_date.gte.${firstDayOfMonth},due_date.lte.${lastDayOfMonth}),and(paid_date.gte.${firstDayOfMonth},paid_date.lte.${lastDayOfMonth})`)
-            .order("due_date", { ascending: false }),
-          supabase
-            .from("expenses")
-            .select("*, properties(name)")
-            .gte("expense_date", firstDayOfMonth)
-            .lte("expense_date", lastDayOfMonth)
-            .order("expense_date", { ascending: false }),
-        ])
-
-        if (paymentsRes.error) throw paymentsRes.error
-        if (expensesRes.error) throw expensesRes.error
-
-        setRentPayments(paymentsRes.data || [])
-        setExpenses(expensesRes.data || [])
-      } catch (err: any) {
-        console.error("[bower] fetch finances error", err)
-        setError(err.message || "Failed to load financial data")
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchFinancialData()
-  }, [])
+  const month = new Date().toISOString().slice(0, 7)
+  const { data: rentPayments = [], error: paymentsError, isLoading: paymentsLoading } = useApiData<any[]>(
+    `/api/payments?month=${month}`,
+  )
+  const { data: expenses = [], error: expensesError, isLoading: expensesLoading } = useApiData<any[]>(
+    `/api/expenses?month=${month}`,
+  )
+  const loading = paymentsLoading || expensesLoading
+  const error = paymentsError?.message || expensesError?.message || null
 
   const inCurrentMonth = (value?: string | null) => Boolean(
     value && value >= new Date().toISOString().slice(0, 7) + "-01" &&

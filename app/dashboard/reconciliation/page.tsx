@@ -10,6 +10,7 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { ReconciliationRules } from "@/components/reconciliation-rules"
 import { ReconciliationReviewQueue } from "@/components/reconciliation-review-queue"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const metadata: Metadata = {
   title: { absolute: "Bower" },
@@ -51,7 +52,12 @@ export default async function ReconciliationPage() {
     supabase.from("reconciliation_audit").select("id, decision, notes, created_at, matched_tenant_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
   ])
 
-  const recentMatches: RecentMatch[] = (transactions || []).map((transaction: any) => ({
+  const safeTransactions = (transactions || []).map((row: Record<string, any>) => {
+    if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+    return row
+  })
+  const safeTenantOptions = (tenantOptions || []).map((row: Record<string, any>) => decryptRow("tenants", row))
+  const recentMatches: RecentMatch[] = safeTransactions.map((transaction: any) => ({
     id: transaction.trans_id || transaction.id,
     billRef: transaction.bill_ref_number || "—",
     amount: Number(transaction.trans_amount || 0),
@@ -122,7 +128,7 @@ export default async function ReconciliationPage() {
           )
         }
       >
-        <ReconciliationReviewQueue matches={recentMatches} tenants={(tenantOptions || []) as TenantOption[]} methodLabel={methodLabel} />
+        <ReconciliationReviewQueue matches={recentMatches} tenants={safeTenantOptions as TenantOption[]} methodLabel={methodLabel} />
       </Panel>
 
       <Panel

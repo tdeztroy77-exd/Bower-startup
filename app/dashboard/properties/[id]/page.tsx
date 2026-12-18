@@ -14,6 +14,7 @@ import { DeleteButton } from "@/components/delete-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { createClient } from "@/lib/supabase/client"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 function propertyTone(status?: string | null) {
@@ -38,7 +39,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export default function PropertyPage() {
   const params = useParams<{ id: string }>()
   const [property, setProperty] = useState<any>(null)
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: tenants = [] } = useApiData<any[]>(
+    params?.id ? `/api/tenants?property_id=${params.id}&status=active` : null,
+  )
   const [relationships, setRelationships] = useState<any[]>([])
   const [relationshipsError, setRelationshipsError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -49,9 +52,8 @@ export default function PropertyPage() {
     const fetchData = async () => {
       try {
         const supabase = createClient()
-        const [propRes, tenantsRes, relationshipsRes] = await Promise.all([
+        const [propRes, relationshipsRes] = await Promise.all([
           supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
-          supabase.from("tenants").select("*, property_units(unit_code, name)").eq("property_id", params.id).eq("status", "active"),
           supabase.from("property_party_roles").select("id, role, ownership_percentage, management_scope, is_primary, contact:contacts(name, email, phone)").eq("property_id", params.id).order("created_at", { ascending: true }),
         ])
         if (!propRes.data) {
@@ -59,7 +61,6 @@ export default function PropertyPage() {
         } else {
           setProperty(propRes.data)
         }
-        setTenants(tenantsRes.data || [])
         setRelationships(relationshipsRes.data || [])
         setRelationshipsError(relationshipsRes.error?.message ?? null)
       } catch (error) {

@@ -3,9 +3,8 @@
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Edit, Loader2, MapPin, Pin } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
 import { DeleteButton } from "@/components/delete-button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -24,36 +23,10 @@ const categoryTone: Record<string, "danger" | "warning" | "success" | "info" | "
 
 export default function NoteDetailPage() {
   const params = useParams<{ id: string }>()
-  const [note, setNote] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  useEffect(() => {
-    if (!params?.id) return
-    const fetchNote = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("notes")
-          .select(`
-            *,
-            properties (id, name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
-        if (!data) setNotFound(true)
-        else setNote(data)
-      } catch (err) {
-        console.error("[bower] fetch note error", err)
-        setNotFound(true)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchNote()
-  }, [params?.id])
+  const { data: note, error, isLoading: loading } = useApiData<any>(
+    params?.id ? `/api/notes/${params.id}` : null,
+  )
+  const notFound = Boolean(error)
 
   if (loading) {
     return (

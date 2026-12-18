@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface PaymentFormProps {
@@ -24,8 +24,8 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [tenants, setTenants] = useState<any[]>([])
-  const [properties, setProperties] = useState<any[]>([])
+  const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
+  const { data: properties = [] } = useApiData<any[]>("/api/properties")
   const [formData, setFormData] = useState({
     tenant_id: payment?.tenant_id || "",
     property_id: payment?.property_id || "",
@@ -38,28 +38,6 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
     late_fee: payment?.late_fee || "",
     notes: payment?.notes || "",
   })
-
-  // Fetch tenants and properties for dropdowns
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = createClient()
-      const [tenantsResult, propertiesResult] = await Promise.all([
-        supabase
-          .from("tenants")
-          .select("id, full_name, first_name, last_name, property_id, unit_id, property_units(unit_code, name)")
-          .eq("status", "active")
-          .order("full_name"),
-        supabase.from("properties").select("id, name, address").order("name"),
-      ])
-
-      if (tenantsResult.error) console.error("[bower] fetch tenants error", tenantsResult.error)
-      else setTenants(tenantsResult.data || [])
-
-      if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-      else setProperties(propertiesResult.data || [])
-    }
-    fetchData()
-  }, [])
 
   // Auto-select property when tenant is selected
   useEffect(() => {

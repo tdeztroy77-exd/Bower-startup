@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import {
   ArrowUpRight,
   CalendarClock,
@@ -20,7 +21,6 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
 import { cn, formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 interface DocumentRow {
@@ -110,35 +110,9 @@ function FileIcon({ mimeType }: { mimeType?: string | null }) {
 }
 
 export default function DocumentsPage() {
-  const [documents, setDocuments] = useState<DocumentRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isLoading: loading } = useApiData<DocumentRow[]>("/api/documents")
+  const documents = data ?? []
   const [filter, setFilter] = useState<FilterValue>("all")
-
-  useEffect(() => {
-    const fetchDocuments = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("documents")
-          .select(`
-            *,
-            properties (name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        setDocuments((data || []) as DocumentRow[])
-      } catch (err: any) {
-        console.error("[bower] documents fetch error", err)
-        setError(err.message || "Failed to load documents")
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchDocuments()
-  }, [])
 
   const leaseDocuments = documents.filter((doc) => doc.type === "lease")
   const insuranceDocuments = documents.filter((doc) => doc.type === "insurance")

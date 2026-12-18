@@ -12,6 +12,7 @@ import { ThemeToggle } from "@/components/dashboard/theme-toggle"
 import { UserMenu } from "@/components/dashboard/user-menu"
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
 import { LifeBuoy } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -70,6 +71,8 @@ export default async function DashboardLayout({
   }
 
   const profile = profileResult.data
+    ? decryptRow("user_profiles", profileResult.data as Record<string, any>)
+    : null
   const company = companyResult.data
 
   const userName = profile?.full_name || undefined

@@ -5,7 +5,8 @@
 -- The API passes already-encrypted values; this function never receives PII plaintext.
 create or replace function public.update_tenant_identity_profile(
   p_tenant_id uuid, p_tenant_type text, p_first_name text, p_last_name text,
-  p_full_name text, p_email text, p_phone text, p_private_payload_ciphertext text
+  p_full_name text, p_email text, p_email_blind_index text, p_phone text,
+  p_phone_blind_index text, p_private_payload_ciphertext text
 )
 returns void
 language plpgsql
@@ -16,18 +17,23 @@ declare
   v_user_id uuid;
   v_company_id uuid;
   v_envelope_pattern constant text :=
-    '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}
-  if auth.uid() is null then
+    '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}:[A-Za-z0-9+/]{16}:[A-Za-z0-9+/]{22}==:[A-Za-z0-9+/]+={0,2}$';
+  v_blind_index_pattern constant text := '^[A-Za-z0-9_-]{1,32}:[0-9a-f]{64}$';
+begin
+  if private.current_bower_user_id() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_tenant_type is null or p_tenant_type not in ('individual', 'organisation')
+  if p_tenant_id is null
+     or p_tenant_type is null or p_tenant_type not in ('individual', 'organisation')
      or p_full_name is null or p_full_name !~ v_envelope_pattern
-     or (nullif(p_first_name, '') is not null and p_first_name !~ v_envelope_pattern)
-     or (nullif(p_last_name, '') is not null and p_last_name !~ v_envelope_pattern)
-     or (nullif(p_email, '') is not null and
+     or (p_first_name is not null and p_first_name !~ v_envelope_pattern)
+     or (p_last_name is not null and p_last_name !~ v_envelope_pattern)
+     or (p_email is not null and
          (p_email !~ v_envelope_pattern or p_email_blind_index is null or p_email_blind_index !~ v_blind_index_pattern))
-     or (nullif(p_phone, '') is not null and
+     or (p_email is null and p_email_blind_index is not null)
+     or (p_phone is not null and
          (p_phone !~ v_envelope_pattern or p_phone_blind_index is null or p_phone_blind_index !~ v_blind_index_pattern))
+     or (p_phone is null and p_phone_blind_index is not null)
      or p_private_payload_ciphertext is null
      or p_private_payload_ciphertext !~ v_envelope_pattern then
     raise exception 'Invalid or unencrypted tenant identity payload' using errcode = '22023';

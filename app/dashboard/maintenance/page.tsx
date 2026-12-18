@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import {
   AlertTriangle,
   CheckCircle2,
@@ -17,7 +17,6 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
-import { createClient } from "@/lib/supabase/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 type PriorityTone = "danger" | "warning" | "info" | "neutral"
@@ -175,34 +174,8 @@ function RequestGrid({ requests }: { requests: MaintenanceRequestRow[] }) {
 }
 
 export default function MaintenancePage() {
-  const [maintenanceRequests, setMaintenanceRequests] = useState<MaintenanceRequestRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const fetchMaintenanceRequests = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("maintenance_requests")
-          .select(`
-            *,
-            properties (name, address),
-            tenants (full_name, first_name, last_name)
-          `)
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        setMaintenanceRequests((data || []) as MaintenanceRequestRow[])
-      } catch (err: any) {
-        console.error("[bower] fetch maintenance error", err)
-        setError(err.message || "Failed to load maintenance requests")
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchMaintenanceRequests()
-  }, [])
+  const { data, error, isLoading: loading } = useApiData<MaintenanceRequestRow[]>("/api/maintenance")
+  const maintenanceRequests = data ?? []
 
   const openRequests = maintenanceRequests.filter((req) => req.status === "open")
   const inProgressRequests = maintenanceRequests.filter((req) => req.status === "in_progress")

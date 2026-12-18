@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -37,11 +38,12 @@ export default async function SettingsPage() {
     redirect("/auth/login")
   }
 
-  const { data: profile } = await supabase
+  const { data: profileRow } = await supabase
     .from("user_profiles")
     .select("*")
     .eq("user_id", user.id)
     .maybeSingle()
+  const profile = profileRow ? decryptRow("user_profiles", profileRow as Record<string, any>) : null
 
   // Some queries hit tables that may not exist yet on a partial install.
   // Wrap each in try/catch so a missing table doesn't take down the page.
