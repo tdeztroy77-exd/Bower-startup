@@ -691,7 +691,9 @@ $function$;
 revoke all on function private.sync_team_member_workspace_membership() from public, anon, authenticated;
 drop trigger if exists sync_team_member_workspace_membership_after_write on public.team_members;
 create trigger sync_team_member_workspace_membership_after_write
-  after insert or update or delete on public.team_members
+  after insert
+  or update of company_id, user_id, email, role, status, accepted_at, invited_by
+  or delete on public.team_members
   for each row execute function private.sync_team_member_workspace_membership();
 
 create or replace function public.list_active_workspace_members(target_workspace_id uuid)

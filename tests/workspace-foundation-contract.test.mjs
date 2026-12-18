@@ -26,6 +26,7 @@ test("pending invitations require the invited identity to accept", () => {
   assert.match(migration, /workspace_memberships_acceptance_check/)
   assert.match(migration, /workspace_memberships_accept_invite/)
   assert.match(migration, /sync_team_member_workspace_membership_after_write/)
+  assert.match(migration, /after insert[\\s\\S]*?or update of company_id, user_id, email, role, status, accepted_at, invited_by[\\s\\S]*?or delete on public\\.team_members/)
   assert.match(migration, /create or replace function public\\.list_active_workspace_members/)
   assert.match(migration, /private\\.is_workspace_member\\(target_workspace_id\\)/)
   assert.match(migration, /invitation_email = v_email/)
