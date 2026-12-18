@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feat/tenants-identity-households, feat/tenants-applications-onboarding]
+    branches: [main, feat/tenants-identity-households, feat/tenants-applications-onboarding, feat/properties-workspace-completion]
   pull_request:
   workflow_dispatch:
 
