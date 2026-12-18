@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const MAINTENANCE_FIELDS = [
   "property_id",
@@ -28,7 +29,9 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     .single()
 
   if (error) return errorResponse("Maintenance request not found", 404)
-  return successResponse(data)
+  const row = decryptRow("maintenance_requests", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row)
 })
 
 export const PUT = withAuth(async (req, { supabase }, params) => {
@@ -54,14 +57,16 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
 
   const { data, error } = await supabase
     .from("maintenance_requests")
-    .update(update)
+    .update(encryptRow("maintenance_requests", update))
     .eq("id", params.id)
     .select("*, properties(name, address), tenants(full_name), property_units(unit_code, name)")
     .single()
 
   if (error) return dbError("maintenance/[id]", error, 500)
   if (!data) return errorResponse("Maintenance request not found", 404)
-  return successResponse(data)
+  const row = decryptRow("maintenance_requests", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row)
 })
 
 export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {

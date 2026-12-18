@@ -186,6 +186,39 @@ begin
     raise exception 'Document names remain plaintext or have an invalid encrypted envelope';
   end if;
 
+
+  if exists (
+    select 1 from public.notes n
+    where
+      (nullif(btrim(coalesce(n.title,'')), '') is not null and n.title !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(n.content,'')), '') is not null and n.content !~ v_envelope_pattern)
+  ) then
+    raise exception 'Note title/content still contains plaintext personal data';
+  end if;
+
+  if exists (
+    select 1 from public.maintenance_requests m
+    where
+      (nullif(btrim(coalesce(m.title,'')), '') is not null and m.title !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.description,'')), '') is not null and m.description !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.contractor_name,'')), '') is not null and m.contractor_name !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.contractor_phone,'')), '') is not null and m.contractor_phone !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.notes,'')), '') is not null and m.notes !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.responsibility_note,'')), '') is not null and m.responsibility_note !~ v_envelope_pattern)
+  ) then
+    raise exception 'Maintenance personal data remains plaintext';
+  end if;
+
+  if exists (
+    select 1 from public.sms_messages m
+    where
+      (nullif(btrim(coalesce(m.phone,'')), '') is not null and m.phone !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.body,'')), '') is not null and m.body !~ v_envelope_pattern)
+      or (nullif(btrim(coalesce(m.error,'')), '') is not null and m.error !~ v_envelope_pattern)
+  ) then
+    raise exception 'SMS recipient or message content remains plaintext';
+  end if;
+
 end;
 $migration81$;
 

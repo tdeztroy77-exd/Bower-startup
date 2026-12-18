@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -24,8 +25,9 @@ export async function GET(_request: NextRequest) {
 
   const encoder = new TextEncoder()
   let lastSeen: string | null = null
-  let lastPollAt = Date.now()
   let closed = false
+  let interval: ReturnType<typeof setInterval> | null = null
+  let timeout: ReturnType<typeof setTimeout> | null = null
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -40,7 +42,7 @@ export async function GET(_request: NextRequest) {
       // Initial hello
       send("hello", { user: user.id, ts: new Date().toISOString() })
 
-      const interval = setInterval(async () => {
+      interval = setInterval(async () => {
         if (closed) return
         try {
           const rows = await pollNewTransactions(user.id, lastSeen)
@@ -57,32 +59,25 @@ export async function GET(_request: NextRequest) {
       }, 2000)
 
       // Auto-close after 5 min
-      const timeout = setTimeout(() => {
+      timeout = setTimeout(() => {
         send("bye", { reason: "idle-timeout" })
         clearInterval(interval)
         try { controller.close() } catch {/* already closed */}
         closed = true
       }, 5 * 60 * 1000)
 
-      // Cleanup on cancel
-      const originalCancel = (reason?: unknown) => {
-        clearInterval(interval)
-        clearTimeout(timeout)
-        closed = true
-        try { controller.close() } catch {/* */}
-      }
-      // The runtime will call our cancel
-      ;(stream as any)._cancel = originalCancel
     },
     cancel() {
       closed = true
+      if (interval) clearInterval(interval)
+      if (timeout) clearTimeout(timeout)
     },
   })
 
   return new Response(stream, {
     headers: {
       "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
+      "Cache-Control": "no-store, no-transform",
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
     },
@@ -117,7 +112,9 @@ async function pollNewTransactions(userId: string, after: string | null): Promis
 
   const { data, error } = await query
   if (error) throw new Error(`Could not poll C2B transactions: ${error.message}`)
-  return (data ?? []).map((row: any) => ({
+  return (data ?? []).map((source: any) => {
+    const row = decryptRow("c2b_transactions", source)
+    return ({
     trans_id: row.trans_id,
     trans_time: row.trans_time,
     trans_amount: Number(row.trans_amount),
@@ -131,5 +128,5 @@ async function pollNewTransactions(userId: string, after: string | null): Promis
     match_confidence: row.match_confidence == null ? null : Number(row.match_confidence),
     matched_tenant_id: row.matched_tenant_id,
     created_at: row.created_at,
-  }))
+  })})
 }

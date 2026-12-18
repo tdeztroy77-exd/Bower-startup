@@ -18,11 +18,11 @@
  *   backfill script probes Supabase PostgREST for each planned column before
  *   processing it, so schema differences are reported rather than guessed.
  *
- *   Current planned fields include tenant identity/contact fields and M-Pesa
- *   payer identity fields. When a new PII field is added to Supabase, update
- *   this plan, the corresponding write/read paths, and the migration that
- *   creates any blind-index column. Absence from this plan does not mean a
- *   field is non-sensitive.
+ *   Current planned fields include tenant identity/contact, owner profiles,
+ *   M-Pesa payer identity, document filenames, operational notes, maintenance
+ *   free text and SMS recipient/message content. When a new PII field is added
+ *   to Supabase, update this plan, corresponding read/write paths and migrations.
+ *   Absence from this plan does not mean a field is non-sensitive.
  *
  * RUNTIME: Node.js only (imports node:crypto through ./field-encryption).
  */
@@ -352,6 +352,96 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     lookup: "none",
     rationale:
       "The document filename (supabase-setup/01-create-tables.sql) — for identity documents this is itself identifying ('Wanjiku_National_ID.pdf'). Encrypted; never searched, so no blind index.",
+  },
+
+  /* ------------------------------------------------------ operational PII */
+  {
+    table: "notes",
+    column: "title",
+    mode: "randomised",
+    context: "notes.title",
+    lookup: "none",
+    rationale: "User-authored note titles can contain tenant or owner personal data.",
+  },
+  {
+    table: "notes",
+    column: "content",
+    mode: "randomised",
+    context: "notes.content",
+    lookup: "none",
+    rationale: "User-authored notes can contain personal information and access instructions.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "title",
+    mode: "randomised",
+    context: "maintenance_requests.title",
+    lookup: "none",
+    rationale: "Maintenance titles may identify occupants or contain private access details.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "description",
+    mode: "randomised",
+    context: "maintenance_requests.description",
+    lookup: "none",
+    rationale: "Maintenance descriptions may contain occupant personal information.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "contractor_name",
+    mode: "randomised",
+    context: "maintenance_requests.contractor_name",
+    lookup: "none",
+    rationale: "Contractor contact identity is personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "contractor_phone",
+    mode: "randomised",
+    context: "maintenance_requests.contractor_phone",
+    lookup: "none",
+    rationale: "Contractor phone is personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "notes",
+    mode: "randomised",
+    context: "maintenance_requests.notes",
+    lookup: "none",
+    rationale: "Maintenance notes may contain tenant or contractor personal data.",
+  },
+  {
+    table: "maintenance_requests",
+    column: "responsibility_note",
+    mode: "randomised",
+    context: "maintenance_requests.responsibility_note",
+    lookup: "none",
+    rationale: "Responsibility notes may contain personal or dispute details.",
+  },
+  {
+    table: "sms_messages",
+    column: "phone",
+    mode: "randomised",
+    context: "sms_messages.phone",
+    lookup: "none",
+    rationale: "Recipient phone number is personal data; no phone search is required in message history.",
+  },
+  {
+    table: "sms_messages",
+    column: "body",
+    mode: "randomised",
+    context: "sms_messages.body",
+    lookup: "none",
+    rationale: "Message text can include tenant names, balances and private tenancy details.",
+  },
+  {
+    table: "sms_messages",
+    column: "error",
+    mode: "randomised",
+    context: "sms_messages.error",
+    lookup: "none",
+    rationale: "Provider errors may echo recipient details and must be protected at rest.",
   },
 ]
 

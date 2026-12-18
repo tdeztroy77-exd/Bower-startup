@@ -1,4 +1,5 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toBool, HttpError, dbError } from "@/lib/api"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const NOTE_FIELDS = [
   "title",
@@ -19,7 +20,9 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
     .single()
 
   if (error) return errorResponse("Note not found", 404)
-  return successResponse(data)
+  const row = decryptRow("notes", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row)
 })
 
 export const PUT = withAuth(async (req, { supabase, userId }, params) => {
@@ -37,7 +40,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
 
   const { data, error } = await supabase
     .from("notes")
-    .update(update)
+    .update(encryptRow("notes", update))
     .eq("id", params.id)
     .eq("user_id", userId)
     .select("*, properties(name, address), tenants(full_name)")
@@ -45,7 +48,9 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
 
   if (error) return dbError("notes/[id]", error, 500)
   if (!data) return errorResponse("Note not found", 404)
-  return successResponse(data)
+  const row = decryptRow("notes", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row)
 })
 
 export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {

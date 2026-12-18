@@ -1,4 +1,5 @@
 import { withAuth, successResponse, throwUnlessMissingTable } from "@/lib/api"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 /**
  * GET /api/dashboard/activity
@@ -29,6 +30,9 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
       .limit(5),
   ])
 
+  const paymentRows = (payments.data || []).map((source: any) => ({ ...source, tenants: source.tenants ? decryptRow("tenants", source.tenants) : source.tenants }))
+  const maintenanceRows = (maintenance.data || []).map((source: any) => decryptRow("maintenance_requests", source))
+  const noteRows = (notes.data || []).map((source: any) => decryptRow("notes", source))
   const queryResults = [payments, expenses, maintenance, notes]
   queryResults.forEach((result, index) => {
     throwUnlessMissingTable(result.error, `Activity query ${index + 1}`)
@@ -52,7 +56,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
 
   const items: ActivityItem[] = []
 
-  ;(payments.data || []).forEach((p: any) =>
+  ;paymentRows.forEach((p: any) =>
     items.push({
       type: "payment",
       id: `payment-${p.id}`,
@@ -80,7 +84,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     }),
   )
 
-  ;(maintenance.data || []).forEach((m: any) =>
+  ;maintenanceRows.forEach((m: any) =>
     items.push({
       type: "maintenance",
       id: `maintenance-${m.id}`,
@@ -93,7 +97,7 @@ export const GET = withAuth(async (_req, { supabase, userId }) => {
     }),
   )
 
-  ;(notes.data || []).forEach((n: any) =>
+  ;noteRows.forEach((n: any) =>
     items.push({
       type: "note",
       id: `note-${n.id}`,

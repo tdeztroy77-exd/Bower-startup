@@ -57,6 +57,7 @@ Security rules: never expose service-role credentials or encryption keys to the 
 - Email and phone use deterministic HMAC blind indexes only where equality lookup is required. Source values remain randomized ciphertext.
 - Do not use ILIKE, substring, ordering or grouping against encrypted phone/email values. Normalize, compute all supported blind-index candidates, then query the sibling index.
 - Raw M-Pesa callback/request bodies are not retained. Persist an allowlisted set of settlement facts and redact MSISDN/name fields.
+- Free-text notes, maintenance descriptions, contractor contact details and SMS recipient/message/error content are also encrypted; treat these operational fields as PII, not harmless metadata.
 - Every writer encrypts before insert/update; every trusted reader decrypts after authorization. Corrupt ciphertext must never be returned as plaintext.
 - Key rotation keeps old key IDs registered until all ciphertext is re-encrypted and verified. Losing a key means losing the ability to decrypt its data.
 

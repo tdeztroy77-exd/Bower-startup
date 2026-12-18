@@ -3,6 +3,8 @@ import { createServiceClient } from "@/lib/supabase/service"
 import { sendSms, smsConfigured } from "@/lib/sms/provider"
 import { buildReminderMessage } from "@/lib/sms/templates"
 import { normaliseKenyanPhone } from "@/lib/portal/resolve"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
+import { timingSafeEqualString } from "@/lib/crypto/field-encryption"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -18,7 +20,7 @@ function authorised(request: NextRequest): boolean {
   const expected = process.env.CRON_SECRET
   if (!expected) return process.env.NODE_ENV !== "production"
   const header = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim()
-  return header === expected || request.headers.get("x-cron-secret") === expected
+  return timingSafeEqualString(header, expected) || timingSafeEqualString(request.headers.get("x-cron-secret"), expected)
 }
 
 async function run(request: NextRequest) {
@@ -44,19 +46,21 @@ async function run(request: NextRequest) {
     const lead = Number(settings.days_before ?? 3)
     const windowEnd = new Date(Date.now() + lead * 86_400_000).toISOString().slice(0, 10)
 
-    const { data: tenants } = await service
+    const { data: tenantRows } = await service
       .from("tenants")
       .select("id, full_name, first_name, last_name, phone, email")
       .eq("user_id", settings.user_id)
       .eq("status", "active")
       .not("phone", "is", null)
       .or("email.is.null,email.eq.")
+    const tenants = (tenantRows || []).map((row: Record<string, any>) => decryptRow("tenants", row))
 
     const [{ data: profile }, { data: company }] = await Promise.all([
       service.from("user_profiles").select("company_name, full_name").eq("user_id", settings.user_id).maybeSingle(),
       service.from("companies").select("name").eq("owner_id", settings.user_id).maybeSingle(),
     ])
-    const sender = company?.name || profile?.company_name || profile?.full_name || "your landlord"
+    const safeProfile = profile ? decryptRow("user_profiles", profile as Record<string, any>) : profile
+    const sender = company?.name || safeProfile?.company_name || safeProfile?.full_name || "your landlord"
 
     for (const tenant of tenants || []) {
       const phone = normaliseKenyanPhone(tenant.phone)
@@ -103,7 +107,7 @@ async function run(request: NextRequest) {
       })
       const result = await sendSms({ to: phone, message })
 
-      await service.from("sms_messages").insert({
+      await service.from("sms_messages").insert(encryptRow("sms_messages", {
         user_id: settings.user_id,
         tenant_id: tenant.id,
         phone,
@@ -113,7 +117,7 @@ async function run(request: NextRequest) {
         provider_ref: result.ref || null,
         error: result.error || null,
         sent_at: result.ok ? new Date().toISOString() : null,
-      })
+      }))
       if (result.ok) sent += 1
       else if (result.error) errors.push(result.error)
     }

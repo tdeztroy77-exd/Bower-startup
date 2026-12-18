@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { authenticateMpesaCallback, checkSettledAmount } from "@/lib/mpesa/daraja"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 import {
   billingConfigured,
   billingDb,
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
 
   const { data: tx, error: txErr } = await supabase
     .from("mpesa_transactions")
-    .update(update)
+    .update(encryptRow("mpesa_transactions", update))
     .eq("checkout_request_id", checkoutId)
     .select("id, user_id, tenant_id, payment_id, amount")
     .maybeSingle()
@@ -142,7 +143,7 @@ export async function POST(req: NextRequest) {
     if (!verdict.ok) {
       await supabase
         .from("mpesa_transactions")
-        .update({ result_desc: verdict.reason })
+        .update(encryptRow("mpesa_transactions", { result_desc: verdict.reason }))
         .eq("id", tx.id)
       console.error("[mpesa/callback] settled amount does not match the invoice", {
         transactionId: tx.id,
@@ -238,7 +239,7 @@ export async function POST(req: NextRequest) {
 
       const { error: linkErr } = await supabase
         .from("mpesa_transactions")
-        .update({ payment_id: paymentId })
+        .update(encryptRow("mpesa_transactions", { payment_id: paymentId }))
         .eq("id", tx.id)
       if (linkErr) {
         console.error("[mpesa/callback] transaction link failed", linkErr.message)

@@ -3,6 +3,7 @@ import { withAuth, dbError, errorResponse } from "@/lib/api"
 import { createClient } from "@/lib/supabase/server"
 import { CompanyAuthError, loadCompanyByOwner } from "@/lib/company/auth"
 import { detectCompanySchema } from "@/lib/company/schema"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
@@ -58,14 +59,15 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       .select("company_name, full_name")
       .eq("user_id", userId)
       .maybeSingle()
+    const safeProfile = profile ? decryptRow("user_profiles", profile as Record<string, any>) : profile
 
     const { data: authUser } = await supabase.auth.getUser()
     const email = authUser?.email ?? ""
 
     const name =
       requestedName ||
-      (profile as { company_name?: string | null })?.company_name?.trim() ||
-      `${(profile as { full_name?: string | null })?.full_name?.trim() || email.split("@")[0] || "My"}’s workspace`
+      (safeProfile as { company_name?: string | null })?.company_name?.trim() ||
+      `${(safeProfile as { full_name?: string | null })?.full_name?.trim() || email.split("@")[0] || "My"}’s workspace`
 
     const slug = await uniqueSlug(supabase, name)
 
@@ -82,7 +84,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     // The owner's own name, for the membership row and for the
     // conversations the workspace starts with.
     const ownerName =
-      (profile as { full_name?: string | null })?.full_name?.trim() ||
+      (safeProfile as { full_name?: string | null })?.full_name?.trim() ||
       email.split("@")[0] ||
       "Owner"
 

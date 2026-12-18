@@ -5,6 +5,7 @@ import { normaliseKenyanPhone } from "@/lib/portal/resolve"
 import { buildReminderMessage } from "@/lib/sms/templates"
 import { checkRateLimit } from "@/lib/api/rate-limit"
 import { sendSms, smsConfigured } from "@/lib/sms/provider"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 /** GET /api/sms?tenant_id= — recent messages. */
 export const GET = withAuth(async (request, { userId }) => {
@@ -20,7 +21,12 @@ export const GET = withAuth(async (request, { userId }) => {
 
   const { data, error } = await query
   if (error) return dbError("sms messages", error, 500)
-  return successResponse(data || [])
+  const rows = (data || []).map((source: any) => {
+    const row = decryptRow("sms_messages", source)
+    if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+    return row
+  })
+  return successResponse(rows)
 })
 
 /**
@@ -38,14 +44,15 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   const limit = checkRateLimit(`sms-send:${userId}`, 20, 60 * 60_000)
   if (!limit.ok) return errorResponse("Too many messages. Try again later.", 429)
 
-  const { data: tenant, error } = await supabase
+  const { data: rawTenant, error } = await supabase
     .from("tenants")
     .select("id, full_name, first_name, last_name, phone, properties(name)")
     .eq("id", body.tenant_id)
     .eq("user_id", userId)
     .maybeSingle()
   if (error) return dbError("sms tenant", error, 500)
-  if (!tenant) return errorResponse("Tenant not found", 404)
+  if (!rawTenant) return errorResponse("Tenant not found", 404)
+  const tenant = decryptRow("tenants", rawTenant as Record<string, any>)
 
   const phone = normaliseKenyanPhone(tenant.phone)
   if (!phone) {
@@ -71,6 +78,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     .eq("user_id", userId)
     .maybeSingle()
   const { data: company } = await supabase.from("companies").select("name").eq("owner_id", userId).maybeSingle()
+  const safeProfile = profile ? decryptRow("user_profiles", profile as Record<string, any>) : profile
 
   if (!invoice && !(body.message || "").trim()) {
     throw new HttpError("This tenant has no unpaid invoice. Write a message instead.", 400)
@@ -80,7 +88,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     (body.message || "").trim() ||
     buildReminderMessage({
       tenantName,
-      company: company?.name || (profile as any)?.company_name || (profile as any)?.full_name || "your landlord",
+      company: company?.name || (safeProfile as any)?.company_name || (safeProfile as any)?.full_name || "your landlord",
       amount: Number(invoice?.amount || 0) + Number(invoice?.late_fee || 0) || 0,
       dueDate: invoice?.due_date || null,
       currency: "KES",
@@ -94,7 +102,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   if (!service) return errorResponse("SMS is not configured", 503)
 
   if (!smsConfigured()) {
-    await service.from("sms_messages").insert({
+    await service.from("sms_messages").insert(encryptRow("sms_messages", {
       user_id: userId,
       tenant_id: tenant.id,
       phone,
@@ -102,7 +110,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       status: "skipped",
       provider: "none",
       error: "No SMS provider configured",
-    })
+    }))
     return errorResponse("SMS is not configured. Add AFRICASTALKING_USERNAME and AFRICASTALKING_API_KEY.", 503)
   }
 
@@ -117,7 +125,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     provider_ref: result.ref || null,
     error: result.error || null,
     sent_at: result.ok ? new Date().toISOString() : null,
-  })
+  }))
   if (logError) console.error("[sms/send] could not log the message", logError.message)
 
   if (!result.ok) {

@@ -35,6 +35,15 @@ Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modif
 | /api/mpesa/c2b/confirmation | POST | Provider callback boundary; payer PII encrypted; raw callback reduced to allowlisted settlement fields; tenant candidates decrypted only in server memory. |
 | /api/mpesa/stkpush | POST | Authenticated tenant ownership and amount checks; payer phone encrypted with blind index; raw provider response allowlisted. |
 | /api/mpesa/status | GET | Caller-owned transaction lookup; raw provider body is not returned; stored response is allowlisted. |
+| /api/notes and /api/notes/[id] | GET, POST, PUT, DELETE | Note title/content encrypt on write and decrypt on authorized read; tenant relation decrypts server-side. |
+| /api/maintenance and /api/maintenance/[id] | GET, POST, PUT, DELETE | Maintenance free text and contractor details encrypt on write; tenant relation decrypts server-side. |
+| /api/sms | GET, POST | Recipient phone, message body and provider error encrypt at rest; tenant/profile reads decrypt before provider send. |
+| /api/cron/sms | GET, POST | Tenant/profile PII decrypts server-side; SMS history encrypts; cron secret uses constant-time comparison. |
+| /api/paybill/stream | GET (SSE) | C2B payer PII decrypts before authenticated stream emission; stream timers clean up on cancellation and response is no-store. |
+| /api/tenants/[id]/invite | POST, DELETE | Tenant email decrypts and must match requested invite email before linking auth identity. |
+| /api/tenants/[id]/portal-link | POST, DELETE | Tenant lookup selects only ID; raw one-time token returned once, only hash stored. |
+| /api/dashboard/activity, /api/dashboard/leases | GET | Tenant, note and maintenance projections decrypt before building dashboard feed. |
+| /api/export, /api/export/accounting, /api/reports/owner-statement | GET | Export/report tenant, profile, document, note, maintenance and SMS fields decrypt server-side; private download responses are no-store. |
 | /api/reconciliation/match | POST | Caller-owned transaction; encrypted transaction and tenant PII decrypted server-side before matching; save remains a scoped SQL command. |
 
 ## Release blockers and residual verification
@@ -43,7 +52,7 @@ Scope reviewed: the 19 new tenant/application endpoints in PR #59, the two modif
 2. **Backfill dry-run required:** run the existing tenant-private backfill and the new PII-column backfill in dry-run mode after schema installation. Compare source/destination emergency-contact counts, verify every encrypted envelope and every required blind index, and inspect sanitized provider-payload counts. Do not apply migration 81 until this is clean.
 3. **Migration 81 is destructive:** the expanded preflight now checks tenant, profile, M-Pesa, C2B and document PII plus blind indexes and provider payload redaction. Still inspect dependencies/views/functions before applying it.
 4. **Public token abuse controls:** public offer/reference endpoints rely on 256-bit one-time tokens and same-origin checks but do not yet use a shared distributed rate limiter. The existing in-memory limiter is per-instance and is not a production-grade distributed control. Add a shared rate-limit store before opening public intake broadly.
-5. **Full repository PII consumer sweep:** CI now includes a static scan across all API route files for direct PII reads/writes on tenants, user_profiles, documents, C2B and STK tables. Review and resolve every scan finding, then extend the same audit to reports, dashboard direct queries, exports, backups, notifications and integrations before migration 81.
+5. **Full repository PII consumer sweep:** CI now includes a static scan across all API route files for direct PII reads/writes on tenants, user_profiles, documents, C2B, STK, notes, maintenance and SMS tables. Review and resolve every scan finding, then extend the same audit to reports, dashboard direct queries, exports, backups, notifications and integrations before migration 81.
 6. **Live acceptance tests:** test company roles, property/unit/service scopes, cross-tenant and wrong-parent IDs, revoked consent, signed document expiry, concurrent offer acceptance, callback replay/idempotency, and M-Pesa reconciliation using test records after migrations are applied.
 
 ## Decision

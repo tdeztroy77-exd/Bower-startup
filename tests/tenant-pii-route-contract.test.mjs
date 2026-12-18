@@ -114,3 +114,48 @@ test("atomic tenant identity RPC rejects plaintext and updates blind indexes", (
   assert.match(migration, /email_blind_index = p_email_blind_index/)
   assert.match(migration, /phone_blind_index = p_phone_blind_index/)
 })
+
+
+test("operational notes, maintenance and SMS content are encrypted at rest", () => {
+  const notes = read("../app/api/notes/route.ts")
+  const noteDetail = read("../app/api/notes/[id]/route.ts")
+  const maintenance = read("../app/api/maintenance/route.ts")
+  const maintenanceDetail = read("../app/api/maintenance/[id]/route.ts")
+  const sms = read("../app/api/sms/route.ts")
+  const cronSms = read("../app/api/cron/sms/route.ts")
+  assert.match(notes, /encryptRow\("notes"/)
+  assert.match(notes, /decryptRow\("notes"/)
+  assert.match(noteDetail, /encryptRow\("notes"/)
+  assert.match(maintenance, /encryptRow\("maintenance_requests"/)
+  assert.match(maintenanceDetail, /decryptRow\("maintenance_requests"/)
+  assert.match(sms, /encryptRow\("sms_messages"/)
+  assert.match(sms, /decryptRow\("sms_messages"/)
+  assert.match(cronSms, /encryptRow\("sms_messages"/)
+})
+
+test("C2B live stream decrypts payer details before emitting SSE events", () => {
+  const stream = read("../app/api/paybill/stream/route.ts")
+  assert.match(stream, /decryptRow\("c2b_transactions"/)
+  assert.match(stream, /Cache-Control.*no-store/)
+  assert.match(stream, /clearInterval\(interval\)/)
+})
+
+test("tenant invite validates the encrypted tenant email before linking an auth identity", () => {
+  const invite = read("../app/api/tenants/[id]/invite/route.ts")
+  assert.match(invite, /decryptRow\("tenants"/)
+  assert.match(invite, /Invite email must match the tenant contact email on file/)
+})
+
+
+test("PII plan and migration gates include notes, maintenance and SMS free text", () => {
+  const plan = read("../lib/crypto/pii-columns.ts")
+  const validation = read("../supabase-setup/71-tenant-retire-legacy-private-columns.sql")
+  const retirement = read("../supabase-setup/81-tenant-retire-legacy-private-columns.sql")
+  assert.match(plan, /table: "notes"/)
+  assert.match(plan, /table: "maintenance_requests"/)
+  assert.match(plan, /table: "sms_messages"/)
+  assert.match(validation, /Note title\/content still contains plaintext personal data/)
+  assert.match(validation, /Maintenance personal data remains plaintext/)
+  assert.match(validation, /SMS recipient or message content remains plaintext/)
+  assert.match(retirement, /SMS recipient or message content remains plaintext/)
+})

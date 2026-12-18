@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { withAuth } from "@/lib/api"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import {
   buildOwnerStatementData,
   renderOwnerStatementPdf,
@@ -71,16 +72,18 @@ export const GET = withAuth(async (request, { supabase, userId }) => {
         .in("status", ["pending", "late", "partial"]),
     ])
 
+  const safeProfile = profile ? decryptRow("user_profiles", profile as Record<string, any>) : profile
+  const safePayments = (payments || []).map((source: any) => ({ ...source, tenants: source.tenants ? decryptRow("tenants", source.tenants) : source.tenants }))
   const property = propertyId ? (properties || []).find((row: any) => row.id === propertyId) : null
-  const currency = (profile as any)?.currency || "KES"
+  const currency = (safeProfile as any)?.currency || "KES"
 
   const data = buildOwnerStatementData({
-    company: company?.name || (profile as any)?.company_name || "Property portfolio",
-    ownerName: (profile as any)?.full_name || "Owner",
+    company: company?.name || (safeProfile as any)?.company_name || "Property portfolio",
+    ownerName: (safeProfile as any)?.full_name || "Owner",
     periodLabel: start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
     propertyName: property?.name || null,
     currency,
-    payments: (payments || []).map((payment: any) => ({
+    payments: safePayments.map((payment: any) => ({
       id: payment.id,
       amount: Number(payment.amount || 0),
       due_date: payment.due_date,

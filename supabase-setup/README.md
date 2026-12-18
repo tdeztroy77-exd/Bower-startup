@@ -36,7 +36,8 @@ backfills in dry-run mode and review their count-only reports:
 - `pnpm db:tenant-private-backfill` migrates legacy tenant profile payloads,
   national identifiers and child contact/address records.
 - `pnpm db:pii-backfill` encrypts every protected column declared by
-  `lib/crypto/pii-columns.ts`, populates required blind indexes, verifies
+  `lib/crypto/pii-columns.ts` (including tenant/profile, documents, notes,
+  maintenance and SMS fields), populates required blind indexes, verifies
   existing ciphertext and redacts legacy M-Pesa provider payloads.
 
 Only run either script with `--apply` after verifying the dry-run counts,

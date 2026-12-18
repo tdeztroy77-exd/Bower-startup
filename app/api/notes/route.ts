@@ -1,5 +1,6 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toBool, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
+import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
 
 const NOTE_FIELDS = [
   "title",
@@ -28,7 +29,12 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await query
   if (error) return dbError("notes", error, 500)
-  return successResponse(data)
+  const rows = (data || []).map((source: any) => {
+    const row = decryptRow("notes", source)
+    if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+    return row
+  })
+  return successResponse(rows)
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -50,10 +56,12 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
 
   const { data, error } = await supabase
     .from("notes")
-    .insert([insert])
+    .insert([encryptRow("notes", insert)])
     .select("*, properties(name, address), tenants(full_name)")
     .single()
 
   if (error) return dbError("notes", error, 500)
-  return successResponse(data, 201)
+  const row = decryptRow("notes", data as Record<string, any>)
+  if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+  return successResponse(row, 201)
 })
