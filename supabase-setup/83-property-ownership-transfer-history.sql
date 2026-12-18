@@ -318,9 +318,10 @@ begin
     end loop;
   end if;
 
+  -- A recorded transfer is not independent legal verification. Preserve the
+  -- property's current verification state until supporting evidence is reviewed.
   update public.properties
   set landlord_id = v_primary_landlord_id,
-      ownership_status = 'verified',
       updated_at = now()
   where id = p_property_id;
 
