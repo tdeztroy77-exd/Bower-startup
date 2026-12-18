@@ -106,6 +106,19 @@ export default function PortfoliosPage() {
     }
   }
 
+  async function toggleArchive(portfolio: Portfolio) {
+    setError(null)
+    try {
+      await apiFetch(`/api/portfolios/${encodeURIComponent(portfolio.id)}`, {
+        method: "PATCH",
+        body: { status: portfolio.status === "active" ? "archived" : "active" },
+      })
+      await refresh()
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not update portfolio status")
+    }
+  }
+
   async function removeProperty(portfolioId: string, propertyId: string) {
     setError(null)
     try {
@@ -147,7 +160,7 @@ export default function PortfoliosPage() {
             const linkedIds = new Set((portfolio.properties ?? []).map((item) => item.property_id))
             const choices = availableProperties.filter((property) => !linkedIds.has(property.id))
             return (
-              <Panel key={portfolio.id} title={portfolio.name} description={portfolio.description || (company?.name ? `Company workspace · ${company.name}` : "Personal workspace")} action={<span className="text-xs text-muted-foreground">{portfolio.status}</span>}>
+              <Panel key={portfolio.id} title={portfolio.name} description={portfolio.description || (company?.name ? `Company workspace · ${company.name}` : "Personal workspace")} action={<div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">{portfolio.status}</span><Button type="button" size="sm" variant="ghost" onClick={() => toggleArchive(portfolio)}>{portfolio.status === "active" ? "Archive" : "Restore"}</Button></div>}>
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground"><Building2 className="size-4" />{portfolio.properties?.length ?? 0} properties</div>
                   {portfolio.properties?.length ? <div className="divide-y divide-border rounded-lg border border-border/70">
@@ -158,7 +171,7 @@ export default function PortfoliosPage() {
                           {property ? <Link href={`/dashboard/properties/${property.id}`} className="truncate text-sm font-medium hover:text-primary">{property.name}</Link> : <span className="text-sm text-muted-foreground">Property unavailable</span>}
                           <p className="truncate text-xs text-muted-foreground">{property ? [property.address, property.city, property.county].filter(Boolean).join(", ") : ""}</p>
                         </div>
-                        <button type="button" onClick={() => removeProperty(portfolio.id, item.property_id)} aria-label="Remove property from portfolio" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="size-4" /></button>
+                        {portfolio.status === "active" ? <button type="button" onClick={() => removeProperty(portfolio.id, item.property_id)} aria-label="Remove property from portfolio" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><X className="size-4" /></button>
                       </div>
                     })}
                   </div> : <p className="text-sm text-muted-foreground">No properties have been added to this portfolio.</p>}
