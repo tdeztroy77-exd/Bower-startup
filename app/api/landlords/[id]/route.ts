@@ -166,7 +166,7 @@ export const GET = withAuth(async (request, { supabase }, params: RouteParams) =
     if (expensesCount.error) return dbError("app/api/landlords/[id]:expense_count", expensesCount.error)
     if (documentsCount.error) return dbError("app/api/landlords/[id]:document_count", documentsCount.error)
     if (portfolioLinksResult.error && !isMissingTableError(portfolioLinksResult.error)) return dbError("app/api/landlords/[id]:portfolios", portfolioLinksResult.error)
-    maintenance = (maintenanceResult.data ?? []).map((row) => decryptRow("maintenance_requests", row as Record<string, unknown>))
+    maintenance = (maintenanceResult.data ?? []).map((row: Record<string, unknown>) => decryptRow("maintenance_requests", row as Record<string, unknown>))
     portfolios = (portfolioLinksResult.data ?? []).map((link: any) => ({ ...first(link.portfolio as any), property_id: link.property_id })).filter((portfolio: any) => portfolio.id)
     relatedCounts = {
       tenants: tenantsCount.count ?? 0,
