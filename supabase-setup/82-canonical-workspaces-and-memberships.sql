@@ -308,11 +308,13 @@ begin
     end if;
   end if;
 
-  -- An administrator may create an invitation, but cannot activate another
-  -- user's membership. The invited identity must perform the acceptance.
-  if not v_is_service_role and new.status = 'active'
+  -- Existing active memberships remain administrable. New memberships and
+  -- reactivations cannot be granted by an administrator on another user's behalf.
+  if not v_is_service_role
+     and new.status = 'active'
      and new.user_id is distinct from v_actor
-     and new.user_id is distinct from v_owner_user_id then
+     and new.user_id is distinct from v_owner_user_id
+     and (tg_op = 'INSERT' or old.status is distinct from 'active') then
     raise exception 'Only the invited user can accept their workspace membership';
   end if;
 
@@ -339,9 +341,10 @@ begin
     end if;
   end if;
 
-  if not v_is_service_role and new.status = 'active'
+  if not v_is_service_role
+     and tg_op = 'INSERT'
+     and new.status = 'active'
      and new.user_id = v_actor
-     and new.user_id is distinct from v_owner_user_id
      and new.invitation_email is not null
      and lower(new.invitation_email) is distinct from v_actor_email then
     raise exception 'Workspace invitation email does not match the authenticated user';

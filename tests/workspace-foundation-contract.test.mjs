@@ -26,6 +26,7 @@ test("pending and unaccepted invitations never grant workspace access", () => {
   assert.match(migration, /workspace_memberships_acceptance_check/)
   assert.match(migration, /workspace_memberships_accept_invite/)
   assert.match(migration, /Only the invited user can accept their workspace membership/)
+  assert.match(migration, /old\\.status is distinct from 'active'/)
   assert.match(migration, /Workspace invitation email does not match the authenticated user/)
   assert.match(migration, /Invitation acceptance cannot change membership permissions or identity/)
   assert.match(migration, /Install membership authorization after the trusted legacy backfill/)
