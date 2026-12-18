@@ -12,10 +12,12 @@ import { ThemeToggle } from "@/components/dashboard/theme-toggle"
 import { UserMenu } from "@/components/dashboard/user-menu"
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
 import { LifeBuoy } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { decryptRow } from "@/lib/crypto/pii-columns"
+
+export const runtime = "nodejs"
 
 export const metadata: Metadata = {
   title: { absolute: "Bower" },
@@ -70,11 +72,11 @@ export default async function DashboardLayout({
     }
   }
 
-  const profile = profileResult.data ? decryptRow("user_profiles", profileResult.data as Record<string, any>) : null
+  const profile = profileResult.data ? decryptRow("user_profiles", profileResult.data as Record<string, unknown>) : null
   const company = companyResult.data
 
-  const userName = profile?.full_name || undefined
-  const companyName = company?.name || profile?.company_name || null
+  const userName = typeof profile?.full_name === "string" ? profile.full_name : undefined
+  const companyName = company?.name || (typeof profile?.company_name === "string" ? profile.company_name : null)
 
   return (
     <SidebarProvider className="workspace-surface min-h-screen">

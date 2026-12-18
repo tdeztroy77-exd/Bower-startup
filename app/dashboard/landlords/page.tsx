@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { Handshake, Loader2, Users } from "lucide-react"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { SearchInput } from "@/components/search-input"
-import { createClient } from "@/lib/supabase/client"
+import { apiFetch } from "@/lib/api/client"
 
 type LandlordRow = {
   id: string
@@ -28,57 +29,20 @@ export default function LandlordsPage() {
 
   useEffect(() => {
     let active = true
-    const supabase = createClient()
 
-    Promise.all([
-      supabase.from("property_party_roles").select("id, role, ownership_percentage, contact:contacts(id, name, email, phone), property:properties(id, name, company_id)").eq("role", "owner"),
-      supabase.from("managed_landlords").select("id, name, contact_email, contact_phone, status, contact:contacts(name, email, phone), properties:managed_landlord_properties(ownership_percentage, property:properties(id, name))"),
-    ]).then(([relationships, managed]) => {
-      if (!active) return
-      const next: LandlordRow[] = []
-
-      if (!relationships.error) {
-        for (const item of relationships.data ?? []) {
-          const contact = Array.isArray(item.contact) ? item.contact[0] : item.contact
-          const property = Array.isArray(item.property) ? item.property[0] : item.property
-          if (!contact || property?.company_id) continue
-          next.push({
-            id: item.id,
-            name: contact.name || "Unnamed contact",
-            role: item.role,
-            email: contact.email,
-            phone: contact.phone,
-            propertyName: property?.name || null,
-            ownership: item.ownership_percentage,
-            source: "property",
-          })
-        }
-      } else if (relationships.error.code === "42P01" || relationships.error.code === "PGRST205") {
-        setMigrationPending(true)
-      } else {
-        setError(relationships.error.message)
-      }
-
-      if (!managed.error) {
-        for (const item of managed.data ?? []) {
-          next.push({
-            id: item.id,
-            name: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.name || item.name,
-            role: "Company-managed legal owner",
-            email: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.email || item.contact_email,
-            phone: (Array.isArray(item.contact) ? item.contact[0] : item.contact)?.phone || item.contact_phone,
-            propertyName: (item.properties ?? []).map((link: any) => { const linkedProperty = Array.isArray(link.property) ? link.property[0] : link.property; return linkedProperty ? `${linkedProperty.name} (${link.ownership_percentage}%)` : null }).filter(Boolean).join(", ") || null,
-            ownership: null,
-            source: "company",
-          })
-        }
-      } else if (managed.error.code !== "42P01" && managed.error.code !== "PGRST205") {
-        setError(managed.error.message)
-      }
-
-      setRows(next.sort((a, b) => a.name.localeCompare(b.name)))
-      setLoading(false)
-    })
+    apiFetch<{ rows: LandlordRow[]; migrationPending: boolean }>("/api/landlords")
+      .then((result) => {
+        if (!active) return
+        setRows(result.rows)
+        setMigrationPending(result.migrationPending)
+      })
+      .catch((requestError) => {
+        if (!active) return
+        setError(requestError instanceof Error ? requestError.message : "Could not load landlord records")
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
 
     return () => { active = false }
   }, [])
@@ -140,7 +104,7 @@ export default function LandlordsPage() {
               <tbody>
                 {filtered.map((row) => (
                   <tr key={`${row.source}-${row.id}`}>
-                    <td><div className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-full bg-secondary text-primary"><Users className="size-4" /></span><span className="font-medium text-foreground">{row.name}</span></div></td>
+                    <td><div className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-full bg-secondary text-primary"><Users className="size-4" /></span><Link href={`/dashboard/landlords/${encodeURIComponent(row.id)}?source=${row.source}`} className="font-medium text-foreground hover:text-primary">{row.name}</Link></div></td>
                     <td className="capitalize">{row.role}{row.ownership !== null ? ` · ${row.ownership}%` : ""}</td>
                     <td>{row.propertyName || "—"}</td>
                     <td className="hidden md:table-cell">{row.email ? <a className="text-muted-foreground hover:text-primary" href={`mailto:${row.email}`}>{row.email}</a> : "—"}</td>
