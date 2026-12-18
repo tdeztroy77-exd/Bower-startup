@@ -29,6 +29,13 @@ $function$;
 revoke all on function private.can_view_legal_owner_property(uuid) from public, anon;
 grant execute on function private.can_view_legal_owner_property(uuid) to authenticated;
 
+-- Let a linked owner read their own contact identity even when a manager
+-- originally created the contact record. This does not expose other contacts.
+drop policy if exists contacts_select_linked_owner_identity on public.contacts;
+create policy contacts_select_linked_owner_identity
+on public.contacts for select to authenticated
+using (linked_user_id = private.current_bower_user_id());
+
 drop policy if exists properties_select_legal_owner on public.properties;
 create policy properties_select_legal_owner
 on public.properties for select to authenticated
