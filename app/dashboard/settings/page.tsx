@@ -44,6 +44,7 @@ export default async function SettingsPage() {
     .select("*")
     .eq("user_id", user.id)
     .maybeSingle()
+  const profile = rawProfile ? decryptRow("user_profiles", rawProfile as Record<string, unknown>) : rawProfile
 
   // Some queries hit tables that may not exist yet on a partial install.
   // Wrap each in try/catch so a missing table doesn't take down the page.
