@@ -23,6 +23,7 @@ export function CompanyNav({ className }: { className?: string }) {
   const [workspaces, setWorkspaces] = useState<CompanyContextOption[]>([])
   const [activeCompanyId, setActiveCompanyId] = useState("")
   const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -44,10 +45,13 @@ export function CompanyNav({ className }: { className?: string }) {
   async function switchWorkspace(companyId: string) {
     if (!companyId || companyId === activeCompanyId || switching) return
     setSwitching(true)
+    setSwitchError(null)
     try {
       await apiFetch("/api/company/active", { method: "POST", body: { company_id: companyId } })
       setActiveCompanyId(companyId)
       router.refresh()
+    } catch (error) {
+      setSwitchError(error instanceof Error ? error.message : "Could not switch company workspace")
     } finally {
       setSwitching(false)
     }
@@ -98,6 +102,7 @@ export function CompanyNav({ className }: { className?: string }) {
               </option>
             ))}
           </select>
+          {switchError ? <span role="alert" className="text-xs text-destructive">{switchError}</span> : null}
         </label>
       ) : null}
     </div>

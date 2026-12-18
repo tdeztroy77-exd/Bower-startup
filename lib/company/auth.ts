@@ -273,57 +273,12 @@ export async function requireCompanyMember(
     }
   }
 
-  const owned = await loadCompanyByOwner(supabase, userId)
-  if (owned) {
-    const membership = await loadMembership(supabase, userId, owned.id)
-    const member = membership
-      ? { ...membership, role: "admin" as CompanyRole, is_owner: true }
-      : toOwnerMember(owned, { user_id: userId })
-    return { company: owned, member }
-  }
-
-  const { data: memberships, error: membershipError } = await supabase
-    .from("workspace_memberships")
-    .select(WORKSPACE_MEMBERSHIP_COLUMNS)
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .not("accepted_at", "is", null)
-    .order("created_at", { ascending: true })
-
-  if (membershipError) {
-    throw new CompanyAuthError("Could not load your workspace memberships", 500)
-  }
-
-  const workspaceIds = [...new Set((memberships ?? []).map((row: any) => row.workspace_id))]
-  if (workspaceIds.length === 0) {
+  const contexts = await listCompanyContexts(supabase, userId)
+  const firstAvailable = contexts[0]
+  if (!firstAvailable) {
     throw new CompanyAuthError("You are not a member of any company workspace", 403)
   }
-
-  const { data: workspaces, error: workspaceError } = await supabase
-    .from("workspaces")
-    .select("id, company_id, workspace_type, created_at")
-    .in("id", workspaceIds)
-    .eq("workspace_type", "company")
-    .order("created_at", { ascending: true })
-
-  if (workspaceError) {
-    throw new CompanyAuthError("Could not resolve your company workspaces", 500)
-  }
-
-  const workspace = (workspaces ?? []).find((row: any) => row.company_id)
-  if (!workspace?.company_id) {
-    throw new CompanyAuthError("You are not a member of any company workspace", 403)
-  }
-
-  const company = await loadCompanyById(supabase, workspace.company_id)
-  if (!company) throw new CompanyAuthError("Company not found", 404)
-
-  const member = await loadMembership(supabase, userId, company.id)
-  if (!member) {
-    throw new CompanyAuthError("You are not an active member of this company workspace", 403)
-  }
-
-  return { company, member }
+  return firstAvailable
 }
 
 /** Every company the caller can open, owner first. */
@@ -362,6 +317,17 @@ export async function listCompanyContexts(
   }
 
   const workspaceRows = workspacesResult.data ?? []
+  const membershipOrder = new Map(
+    ((memberships ?? []) as WorkspaceMembershipRow[]).map((membership, index) => [
+      membership.workspace_id,
+      index,
+    ]),
+  )
+  workspaceRows.sort(
+    (left: any, right: any) =>
+      (membershipOrder.get(left.id) ?? Number.MAX_SAFE_INTEGER)
+      - (membershipOrder.get(right.id) ?? Number.MAX_SAFE_INTEGER),
+  )
   const companyIds = [...new Set([
     ...((owned ?? []) as Company[]).map((company) => company.id),
     ...workspaceRows.map((workspace: any) => workspace.company_id).filter(Boolean),
