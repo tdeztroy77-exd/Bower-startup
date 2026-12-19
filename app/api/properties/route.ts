@@ -55,7 +55,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   return successResponse(data || [])
 })
 
-export const POST = withAuth(async (req: NextRequest, { supabase }) => {
+export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, PROPERTY_FIELDS)
 

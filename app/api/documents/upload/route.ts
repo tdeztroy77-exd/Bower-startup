@@ -22,6 +22,7 @@ const SUPPORTED_TYPES: Record<string, { ext: string; extensions: string[] }> = {
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04]
 const OLE2_MAGIC = [0xd0, 0xcf, 0x11, 0xe0]
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+const MAX_BYTES = 10_485_760
 
 function startsWithBytes(buf: Buffer, magic: number[]) {
   return buf.length >= magic.length && magic.every((byte, index) => buf[index] === byte)
