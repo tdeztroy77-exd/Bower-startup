@@ -598,7 +598,10 @@ set search_path = pg_catalog, public, private
 as $function$
 begin
   update public.documents
-     set current_version_id = new.id
+     set current_version_id = new.id,
+         file_url = new.storage_path,
+         file_size = new.file_size,
+         mime_type = new.mime_type
    where id = new.document_id and workspace_id = new.workspace_id;
   return new;
 end;
