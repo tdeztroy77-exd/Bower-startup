@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import {

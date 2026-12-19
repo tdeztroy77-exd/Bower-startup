@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Edit, Loader2, MapPin, Pin } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import { apiFetch } from "@/lib/api/client"
 import { DeleteButton } from "@/components/delete-button"

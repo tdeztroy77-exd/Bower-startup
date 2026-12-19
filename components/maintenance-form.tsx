@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface MaintenanceFormProps {
@@ -24,8 +24,8 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: properties = [] } = useApiData<any[]>("/api/properties")
+  const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
   const [availableUnits, setAvailableUnits] = useState<any[]>([])
   const [loadingUnits, setLoadingUnits] = useState(false)
   const [formData, setFormData] = useState({

@@ -1,6 +1,7 @@
 import { NoteForm } from "@/components/note-form"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/server"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 
@@ -27,11 +28,13 @@ export default async function EditNotePage({
     .maybeSingle()
   const note = rawNote ? decryptRow("notes", rawNote as Record<string, unknown>) : rawNote
 
+  const safeNote = note ? decryptRow("notes", note as Record<string, any>) : null
+
   return (
     <div className="space-y-5">
       <PageHeader eyebrow="Notes" title="Edit note" description="Update the note details." />
-      {note ? (
-        <NoteForm note={note} isEditing={true} />
+      {safeNote ? (
+        <NoteForm note={safeNote} isEditing={true} />
       ) : (
         <p className="rounded-xl border border-border/80 bg-card px-4 py-10 text-center text-sm text-muted-foreground">
           Note not found.

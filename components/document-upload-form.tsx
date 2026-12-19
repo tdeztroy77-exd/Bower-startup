@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,8 +23,8 @@ export function DocumentUploadForm() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [properties, setProperties] = useState<any[]>([])
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: properties = [] } = useApiData<any[]>("/api/properties")
+  const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
   const [availableUnits, setAvailableUnits] = useState<any[]>([])
   const [loadingUnits, setLoadingUnits] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)

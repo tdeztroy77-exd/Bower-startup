@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Loader2, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"

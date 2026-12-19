@@ -40,7 +40,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export default function PropertyPage() {
   const params = useParams<{ id: string }>()
   const [property, setProperty] = useState<any>(null)
-  const [tenants, setTenants] = useState<any[]>([])
+  const { data: tenants = [] } = useApiData<any[]>(
+    params?.id ? `/api/tenants?property_id=${params.id}&status=active` : null,
+  )
   const [relationships, setRelationships] = useState<any[]>([])
   const [relationshipsError, setRelationshipsError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
