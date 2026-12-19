@@ -40,6 +40,7 @@ jobs:
       - run: pnpm test:document-workspace-api
       - run: pnpm test:document-workspace-context
       - run: pnpm test:document-upload-workspace
+      - run: pnpm test:document-version-api
       - run: pnpm test:dashboard-ui
       - run: pnpm test:backup-contract
       - run: pnpm test:image-upload-security
