@@ -130,7 +130,9 @@ $backfill_guard$;
 alter table public.documents
   alter column workspace_id set not null,
   alter column type drop not null,
-  alter column file_url drop not null;
+  alter column file_url drop not null,
+  alter column reminder_days_before drop not null,
+  alter column reminder_days_before drop default;
 
 alter table public.documents
   drop constraint if exists documents_type_check;
@@ -354,6 +356,9 @@ create table if not exists public.workspace_document_settings (
   export_formats text[] not null default '{}'::text[],
   default_export_format text,
   retention_days integer check (retention_days is null or retention_days >= 0),
+  default_reminder_days_before integer check (
+    default_reminder_days_before is null or default_reminder_days_before between 0 and 365
+  ),
   esign_consent_text_ciphertext text check (
     esign_consent_text_ciphertext is null
     or esign_consent_text_ciphertext ~ '^v[0-9A-Za-z_-]+:'
