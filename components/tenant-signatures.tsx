@@ -7,27 +7,13 @@ import { Button } from "@/components/ui/button"
 
 type Request = {
   id: string
-  template_id: string
+  template_id: string | null
+  document_id?: string | null
+  document_name?: string | null
   status: "sent" | "viewed" | "signed" | "void"
   created_at: string
   signed_at: string | null
   signer_name: string | null
-}
-
-const TEMPLATE_LABELS: Record<string, string> = {
-  lease: "Tenancy agreement",
-  receipt: "Rent receipt",
-  "key-handover": "Key handover record",
-  inspection: "Condition report",
-  maintenance: "Maintenance request",
-  termination: "Notice to quit",
-  "rent-increase": "Rent review notice",
-  complaint: "Complaint report",
-  checklist: "Landlord checklist",
-  "expense-log": "Expense log",
-  "demand-letter": "Arrears demand letter",
-  "deposit-refund": "Deposit refund statement",
-  "tenant-statement": "Statement of account",
 }
 
 const tone = (status: Request["status"]) =>
@@ -100,7 +86,7 @@ export function TenantSignatures({ tenantId }: { tenantId: string }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12.5px] font-semibold text-foreground">
-              {TEMPLATE_LABELS[request.template_id] || request.template_id}
+              {request.document_name || request.template_id || "Document"}
             </p>
             <p className="text-[11px] text-muted-foreground">
               Sent {new Date(request.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
