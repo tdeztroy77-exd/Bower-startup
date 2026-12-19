@@ -54,7 +54,7 @@ begin
     raise exception 'Document tenant/property relationships conflict; reconcile them before migration';
   end if;
 
-  if exists (select 1 from public.documents where nullif(btrim(file_url), '') is null) then
+  if exists (select 1 from public.documents where file_url is not null and nullif(btrim(file_url), '') is null) then
     raise exception 'A document has an empty Storage reference; reconcile it before migration';
   end if;
 
@@ -126,7 +126,8 @@ $backfill_guard$;
 
 alter table public.documents
   alter column workspace_id set not null,
-  alter column type drop not null;
+  alter column type drop not null,
+  alter column file_url drop not null;
 
 alter table public.documents
   drop constraint if exists documents_type_check;
