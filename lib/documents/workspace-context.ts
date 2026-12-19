@@ -148,3 +148,29 @@ export async function resolveDocumentWorkspace(
     membershipRole: membership.role,
   }
 }
+
+export async function resolveDocumentWorkspaceForDocument(
+  supabase: SupabaseClient,
+  userId: string,
+  documentId: string,
+): Promise<DocumentWorkspaceContext> {
+  if (!UUID_PATTERN.test(documentId)) {
+    throw new DocumentWorkspaceError("Invalid document identifier", 400)
+  }
+
+  const { data, error } = await supabase
+    .from("documents")
+    .select("workspace_id")
+    .eq("id", documentId)
+    .is("deleted_at", null)
+    .maybeSingle()
+
+  if (error) {
+    throw new DocumentWorkspaceError("Could not resolve document workspace", 500)
+  }
+  if (!data?.workspace_id) {
+    throw new DocumentWorkspaceError("Document not found", 404)
+  }
+
+  return resolveDocumentWorkspace(supabase, userId, String(data.workspace_id))
+}
