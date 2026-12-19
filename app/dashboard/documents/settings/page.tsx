@@ -50,7 +50,7 @@ export default function DocumentSettingsPage() {
         setSettings(value)
         setReminder(value.default_reminder_days_before === null ? "" : String(value.default_reminder_days_before))
         setAllowedTypes(value.allowed_mime_types || [])
-        setDocxExport(!value.export_formats?.length || value.export_formats.includes("docx"))
+        setDocxExport(Boolean(value.export_formats?.includes("docx") || value.export_formats?.includes("application/vnd.openxmlformats-officedocument.wordprocessingml.document")))
         setConsentText(value.esign_consent_text || "")
         setConsentVersion(value.esign_consent_version || "")
       })
