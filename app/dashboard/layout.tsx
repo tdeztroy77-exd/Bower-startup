@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 
