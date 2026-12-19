@@ -354,9 +354,20 @@ create table if not exists public.workspace_document_settings (
   export_formats text[] not null default '{}'::text[],
   default_export_format text,
   retention_days integer check (retention_days is null or retention_days >= 0),
+  esign_consent_text_ciphertext text check (
+    esign_consent_text_ciphertext is null
+    or esign_consent_text_ciphertext ~ '^v[0-9A-Za-z_-]+:'
+  ),
+  esign_consent_version text,
+  esign_consent_updated_at timestamptz,
   updated_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint workspace_document_settings_esign_consent_pair_check
+    check (
+      (esign_consent_text_ciphertext is null and esign_consent_version is null)
+      or (esign_consent_text_ciphertext is not null and nullif(btrim(esign_consent_version), '') is not null)
+    )
 );
 
 -- Initial settings are derived from the existing private Storage bucket, not
@@ -979,7 +990,9 @@ comment on table public.document_template_versions is
 comment on table public.document_deliveries is
   'Workspace-scoped delivery history tied to the exact document version sent; recipient and message content is encrypted.';
 comment on table public.workspace_document_settings is
-  'Per-workspace upload and export preferences sourced from database settings.';
+  'Per-workspace upload, export and electronic-signing consent settings sourced from database configuration.';
+comment on column public.workspace_document_settings.esign_consent_text_ciphertext is
+  'Encrypted workspace-configured electronic-signing consent text; no Bower default is seeded.';
 
 commit;
 
