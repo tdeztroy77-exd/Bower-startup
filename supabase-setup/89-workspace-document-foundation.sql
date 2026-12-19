@@ -706,9 +706,9 @@ create policy document_versions_insert_document_editor
     and exists (
       select 1 from public.documents d
       where d.id = document_id
-        and d.workspace_id = workspace_id
+        and d.workspace_id = public.document_versions.workspace_id
         and (d.user_id = private.current_bower_user_id()
-          or private.can_manage_workspace_properties(workspace_id))
+          or private.can_manage_workspace_properties(public.document_versions.workspace_id))
         and d.deleted_at is null
     )
   );
@@ -748,9 +748,9 @@ create policy document_template_versions_insert_template_editor
     and exists (
       select 1 from public.document_templates t
       where t.id = template_id
-        and t.workspace_id = workspace_id
+        and t.workspace_id = public.document_template_versions.workspace_id
         and (t.created_by = private.current_bower_user_id()
-          or private.can_manage_workspace_properties(workspace_id))
+          or private.can_manage_workspace_properties(public.document_template_versions.workspace_id))
         and t.archived_at is null
     )
   );
@@ -767,14 +767,14 @@ create policy document_deliveries_insert_workspace_member
     and exists (
       select 1 from public.documents d
       where d.id = document_id
-        and d.workspace_id = workspace_id
+        and d.workspace_id = public.document_deliveries.workspace_id
         and d.deleted_at is null
     )
     and exists (
       select 1 from public.document_versions v
       where v.id = document_version_id
         and v.document_id = document_id
-        and v.workspace_id = workspace_id
+        and v.workspace_id = public.document_deliveries.workspace_id
     )
   );
 
@@ -860,13 +860,193 @@ create policy workspace_documents_select_member
       then private.is_workspace_member(((storage.foldername(name))[2])::uuid)
       else false
     end
+    and case
+      when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  );
+
+drop policy if exists workspace_documents_insert_member on storage.objects;
+create policy workspace_documents_insert_member
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'documents'
+    and (storage.foldername(name))[1] = 'workspaces'
+    and (storage.foldername(name))[3] = 'members'
+    and (storage.foldername(name))[4] = private.current_bower_user_id()::text
+    and (storage.foldername(name))[5] = 'documents'
+    and (storage.foldername(name))[6] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and (storage.foldername(name))[7] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and case
+      when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then private.is_workspace_member(((storage.foldername(name))[2])::uuid)
+      else false
+    end
+    and case
+      when (storage.foldername(name))[6] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}  );
+
+revoke all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  from public, anon;
+
+grant select, insert, update on public.documents to authenticated;
+grant select, insert, update on public.document_categories to authenticated;
+grant select, insert on public.document_versions to authenticated;
+grant select, insert, update on public.document_templates to authenticated;
+grant select, insert on public.document_template_versions to authenticated;
+grant select, insert on public.document_deliveries to authenticated;
+grant select, insert, update on public.workspace_document_settings to authenticated;
+
+grant all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  to service_role;
+
+comment on table public.documents is
+  'Workspace-owned customer documents. The legacy type column is free-form; categories are workspace data.';
+comment on table public.document_versions is
+  'Immutable document revisions referencing private Storage objects and their integrity metadata.';
+comment on table public.document_templates is
+  'Customer-created reusable templates. No Bower-provided templates are seeded.';
+comment on table public.document_template_versions is
+  'Immutable saved revisions of customer-created templates.';
+comment on table public.document_deliveries is
+  'Workspace-scoped delivery history tied to the exact document version sent.';
+comment on table public.workspace_document_settings is
+  'Per-workspace upload and export preferences sourced from database settings.';
+
+commit;
+
+notify pgrst, 'reload schema';
+
+      then exists (
+        select 1
+        from public.document_versions v
+        where v.storage_bucket = 'documents'
+          and v.storage_path = name
+          and v.workspace_id = ((storage.foldername(name))[2])::uuid
+      )
+      else false
+    end
+  );
+
+drop policy if exists workspace_documents_insert_member on storage.objects;
+create policy workspace_documents_insert_member
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'documents'
+    and (storage.foldername(name))[1] = 'workspaces'
+    and (storage.foldername(name))[3] = 'members'
+    and (storage.foldername(name))[4] = private.current_bower_user_id()::text
+    and (storage.foldername(name))[5] = 'documents'
+    and (storage.foldername(name))[6] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and (storage.foldername(name))[7] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and case
+      when (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then private.is_workspace_member(((storage.foldername(name))[2])::uuid)
+      else false
+    end
     and exists (
       select 1
-      from public.document_versions v
-      where v.storage_bucket = 'documents'
-        and v.storage_path = name
-        and v.workspace_id = ((storage.foldername(name))[2])::uuid
+      from public.documents d
+      where d.id = ((storage.foldername(name))[6])::uuid
+        and d.workspace_id = ((storage.foldername(name))[2])::uuid
+        and d.deleted_at is null
+        and (d.user_id = private.current_bower_user_id()
+          or private.can_manage_workspace_properties(d.workspace_id))
     )
+  );
+
+revoke all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  from public, anon;
+
+grant select, insert, update on public.documents to authenticated;
+grant select, insert, update on public.document_categories to authenticated;
+grant select, insert on public.document_versions to authenticated;
+grant select, insert, update on public.document_templates to authenticated;
+grant select, insert on public.document_template_versions to authenticated;
+grant select, insert on public.document_deliveries to authenticated;
+grant select, insert, update on public.workspace_document_settings to authenticated;
+
+grant all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  to service_role;
+
+comment on table public.documents is
+  'Workspace-owned customer documents. The legacy type column is free-form; categories are workspace data.';
+comment on table public.document_versions is
+  'Immutable document revisions referencing private Storage objects and their integrity metadata.';
+comment on table public.document_templates is
+  'Customer-created reusable templates. No Bower-provided templates are seeded.';
+comment on table public.document_template_versions is
+  'Immutable saved revisions of customer-created templates.';
+comment on table public.document_deliveries is
+  'Workspace-scoped delivery history tied to the exact document version sent.';
+comment on table public.workspace_document_settings is
+  'Per-workspace upload and export preferences sourced from database settings.';
+
+commit;
+
+notify pgrst, 'reload schema';
+
+      then exists (
+        select 1
+        from public.documents d
+        where d.id = ((storage.foldername(name))[6])::uuid
+          and d.workspace_id = ((storage.foldername(name))[2])::uuid
+          and d.deleted_at is null
+          and (d.user_id = private.current_bower_user_id()
+            or private.can_manage_workspace_properties(d.workspace_id))
+      )
+      else false
+    end
+  );
+
+revoke all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  from public, anon;
+
+grant select, insert, update on public.documents to authenticated;
+grant select, insert, update on public.document_categories to authenticated;
+grant select, insert on public.document_versions to authenticated;
+grant select, insert, update on public.document_templates to authenticated;
+grant select, insert on public.document_template_versions to authenticated;
+grant select, insert on public.document_deliveries to authenticated;
+grant select, insert, update on public.workspace_document_settings to authenticated;
+
+grant all on public.documents, public.document_categories, public.document_versions,
+  public.document_templates, public.document_template_versions,
+  public.document_deliveries, public.workspace_document_settings
+  to service_role;
+
+comment on table public.documents is
+  'Workspace-owned customer documents. The legacy type column is free-form; categories are workspace data.';
+comment on table public.document_versions is
+  'Immutable document revisions referencing private Storage objects and their integrity metadata.';
+comment on table public.document_templates is
+  'Customer-created reusable templates. No Bower-provided templates are seeded.';
+comment on table public.document_template_versions is
+  'Immutable saved revisions of customer-created templates.';
+comment on table public.document_deliveries is
+  'Workspace-scoped delivery history tied to the exact document version sent.';
+comment on table public.workspace_document_settings is
+  'Per-workspace upload and export preferences sourced from database settings.';
+
+commit;
+
+notify pgrst, 'reload schema';
+
+      then exists (
+        select 1
+        from public.document_versions v
+        where v.storage_bucket = 'documents'
+          and v.storage_path = name
+          and v.workspace_id = ((storage.foldername(name))[2])::uuid
+      )
+      else false
+    end
   );
 
 drop policy if exists workspace_documents_insert_member on storage.objects;
