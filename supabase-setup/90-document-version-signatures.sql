@@ -54,6 +54,7 @@ alter table public.esign_requests
         and document_version_id is not null
         and fields_ciphertext is not null
         and signer_email_ciphertext is not null
+        and fields is not null
         and fields = '{}'::jsonb
         and signer_name is null
         and signer_email is null
@@ -161,6 +162,8 @@ declare
   v_signed_workspace uuid;
   v_signed_document uuid;
   v_signed_number integer;
+  v_signed_storage_path text;
+  v_signed_checksum text;
 begin
   if tg_op = 'UPDATE' then
     if old.user_id is distinct from new.user_id
@@ -204,15 +207,18 @@ begin
   end if;
 
   if new.signed_document_version_id is not null then
-    select v.workspace_id, v.document_id, v.version_number
-      into v_signed_workspace, v_signed_document, v_signed_number
+    select v.workspace_id, v.document_id, v.version_number, v.storage_path, v.checksum_sha256
+      into v_signed_workspace, v_signed_document, v_signed_number, v_signed_storage_path, v_signed_checksum
       from public.document_versions v
      where v.id = new.signed_document_version_id;
 
     if not found
        or v_signed_workspace is distinct from new.workspace_id
        or v_signed_document is distinct from new.document_id
-       or v_signed_number <= v_source_number then
+       or v_signed_number <= v_source_number
+       or v_signed_storage_path is null
+       or v_signed_checksum is null
+       or v_signed_checksum is distinct from new.signed_document_hash then
       raise exception 'esign_signed_version_must_be_a_later_version_of_same_document' using errcode = '23503';
     end if;
   end if;
