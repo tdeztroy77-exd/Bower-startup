@@ -65,7 +65,8 @@
     "test:document-signature-versioning": "node --test tests/document-signature-versioning-contract.test.mjs",
     "test:document-content-crypto": "node --test tests/document-content-crypto-contract.test.mjs",
     "test:document-workspace-api": "node --test tests/document-workspace-api-contract.test.mjs",
-    "test:document-workspace-context": "node --test tests/document-workspace-context-contract.test.mjs"
+    "test:document-workspace-context": "node --test tests/document-workspace-context-contract.test.mjs",
+    "test:document-upload-workspace": "node --test tests/document-upload-workspace-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",
