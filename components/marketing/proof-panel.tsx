@@ -5,8 +5,8 @@ import { ArrowUpRight } from "lucide-react"
  * Proof, not promises.
  *
  * No invented testimonials and no review scores nobody can check. Four
- * things a visitor can open for themselves, set as a white card grid in
- * the same style as the rest of the public site.
+ * things a visitor can open for themselves, set as four ruled columns
+ * on the bone canvas — no boxes, no cards.
  */
 
 const proof = [
@@ -38,9 +38,9 @@ const proof = [
 
 export function ProofPanel() {
   return (
-    <section className="relative">
-      <div className="container-x py-20 lg:py-28">
-        <div className="mx-auto max-w-[820px] text-center">
+    <section className="m-section border-t border-border/70">
+      <div className="container-x">
+        <div className="mx-auto max-w-[760px] text-center">
           <p className="m-eyebrow">What you can check</p>
           <h2 className="m-h2 mt-4 text-ink">
             Proof, <strong>not promises.</strong>
@@ -51,16 +51,16 @@ export function ProofPanel() {
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="mt-14 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {proof.map((item) => (
             <Link
               key={item.title}
               href={item.href}
-              className="group flex flex-col rounded-[18px] border border-border/60 bg-white p-7 transition-colors hover:border-[var(--m-green)]/40 sm:p-8"
+              className="group flex flex-col border-t border-border pt-7 transition-colors hover:border-[var(--m-green)]/50"
             >
-              <h3 className="text-[1.2rem] leading-[1.3] text-ink">{item.title}</h3>
-              <p className="m-small mt-2 max-w-[46ch] leading-6 text-muted-foreground">{item.body}</p>
-              <span className="mt-6 inline-flex items-center gap-1.5 m-small font-semibold text-[var(--m-green)]">
+              <h3 className="text-[1.2rem] font-normal leading-[1.3] text-ink">{item.title}</h3>
+              <p className="mt-3 m-small leading-6 text-muted-foreground">{item.body}</p>
+              <span className="mt-5 inline-flex items-center gap-1.5 m-small font-semibold text-[var(--m-green)]">
                 {item.label}
                 <ArrowUpRight className="size-3.5 transition-transform duration-300 ease-expo group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </span>

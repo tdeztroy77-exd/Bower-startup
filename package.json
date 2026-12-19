@@ -22,6 +22,7 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
+    "shots:marketing": "node scripts/product-shots/build.mjs",
     "db:encrypt-backfill": "tsx scripts/backfill-encryption.ts",
     "email:test": "tsx --env-file=.env.local scripts/email-test.ts",
     "prebuild": "node scripts/check-use-client.js",

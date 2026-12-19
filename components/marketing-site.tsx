@@ -199,7 +199,7 @@ export function MarketingHeader() {
           : "-mb-16 border-b border-transparent bg-transparent",
       )}
     >
-      <div className="container-x flex h-16 items-center justify-between gap-4">
+      <div className="mx-auto flex h-16 w-full max-w-[1060px] items-center justify-between gap-4 px-5 sm:px-6">
         <div className="flex items-center gap-8">
           <BrandWordmark href="/" size="md" inverse={!solid} />
           <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
@@ -239,7 +239,7 @@ export function MarketingHeader() {
       </div>
 
       {mobileOpen ? (
-        <div className="container-x pb-4 lg:hidden">
+        <div className="mx-auto w-full max-w-[1060px] px-5 pb-4 sm:px-6 lg:hidden">
           <div className="overflow-hidden rounded-2xl border border-border bg-card p-2.5 shadow-[0_30px_60px_-40px_rgba(12,20,17,0.45)]">
             <div className="space-y-1">
               {navigation.map((group) => (

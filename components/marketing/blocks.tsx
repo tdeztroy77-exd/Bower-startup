@@ -247,7 +247,7 @@ export function CtaBand({
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href={primary.href}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--m-clay)] px-5 m-small font-bold text-[var(--m-ink)] transition-transform duration-300 ease-expo hover:-translate-y-0.5"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--m-clay)] px-5 m-small font-semibold text-[var(--m-ink)] transition-[transform,box-shadow] duration-250 ease-[cubic-bezier(0.22,0.8,0.24,1)] hover:-translate-y-0.5 hover:shadow-[0_10px_26px_-10px_rgba(0,0,0,0.5)]"
             >
               {primary.label}
               <ArrowRight className="size-4" />
@@ -255,7 +255,7 @@ export function CtaBand({
             {secondary ? (
               <Link
                 href={secondary.href}
-                className="inline-flex h-11 items-center justify-center rounded-full border border-white/25 px-5 m-small font-bold text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-white/25 px-5 m-small font-semibold text-white transition-colors hover:bg-white/10"
               >
                 {secondary.label}
               </Link>

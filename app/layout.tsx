@@ -34,6 +34,17 @@ const satoshi = localFont({
   display: "swap",
 })
 
+/**
+ * Montserrat — the public site's display face, matching the Proxera
+ * reference: one geometric sans, light at large sizes and bold on the
+ * last word of a headline. Self-hosted variable font (300–700).
+ */
+const montserrat = localFont({
+  src: [{ path: "./fonts/Montserrat-Variable.woff2", weight: "300 700", style: "normal" }],
+  variable: "--font-bower-display-sans",
+  display: "swap",
+})
+
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f7f4ec" },
@@ -110,7 +121,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${satoshi.variable} antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${satoshi.variable} ${montserrat.variable} antialiased`} suppressHydrationWarning>
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <BowerFirebaseUIProvider>

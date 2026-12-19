@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  Source for public/marketing/shot-*.webp.
+  Four 1600x1000 screens stacked in one page; scripts/product-shots/build.mjs
+  renders this with headless Chrome and crops it into four WebP files.
+  Run: npm run shots:marketing
+-->
+<style>
+@font-face{font-family:'Satoshi';src:url('../../app/fonts/Satoshi-400.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'Satoshi';src:url('../../app/fonts/Satoshi-500.woff2') format('woff2');font-weight:500}
+@font-face{font-family:'Satoshi';src:url('../../app/fonts/Satoshi-700.woff2') format('woff2');font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Satoshi',sans-serif;background:#f7f4ec;color:#151b17;-webkit-font-smoothing:antialiased}
+.screen{width:1600px;height:1000px;overflow:hidden;display:flex;background:#f7f4ec;position:relative}
+.side{width:236px;flex-shrink:0;background:#ffffff;border-right:1px solid #e2dccf;display:flex;flex-direction:column;padding:18px 14px}
+.brand{display:flex;align-items:center;gap:9px;padding:4px 8px 16px}
+.brand .tile{width:28px;height:28px;border-radius:8px;background:#17624a;display:grid;place-items:center;color:#fdfbf5;font-weight:700;font-size:15px}
+.brand span{font-size:18px;font-weight:700;letter-spacing:-.03em}
+.ws{margin:0 2px 14px;padding:10px 10px;border:1px solid #e2dccf;border-radius:12px;background:#faf8f3}
+.ws small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#8a8f88;font-weight:500}
+.ws b{display:block;margin-top:3px;font-size:13.5px;font-weight:600}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .item{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;font-size:13.5px;color:#4e5a52;font-weight:500}
+.nav .item svg{width:17px;height:17px;stroke:#6b7670;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nav .item.on{background:#e9f0e9;color:#14624a;font-weight:600}
+.nav .item.on svg{stroke:#17624a}
+.nav .label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#9aa09a;font-weight:600;padding:16px 10px 6px}
+.nav .count{margin-left:auto;background:#f2e6d7;color:#7a4a2a;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}
+.side .user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #ece7db}
+.av{width:32px;height:32px;border-radius:999px;background:#e9f0e9;color:#1c4a39;display:grid;place-items:center;font-size:12px;font-weight:700}
+.user b{display:block;font-size:12.5px;font-weight:600}
+.user small{font-size:11px;color:#8a8f88}
+.main{flex:1;min-width:0;padding:22px 28px 24px;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.top .sub{font-size:12.5px;color:#7a837c;margin-top:3px}
+.top .right{display:flex;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:9px;border:1px solid #e2dccf;background:#fff;font-size:12.5px;color:#4e5a52;font-weight:500}
+.search{width:230px;height:34px;border-radius:9px;border:1px solid #e2dccf;background:#fff;display:flex;align-items:center;padding:0 11px;gap:8px;font-size:12.5px;color:#9aa09a}
+.card{background:#fff;border:1px solid #e6e0d4;border-radius:16px;box-shadow:0 1px 2px rgba(28,35,29,.03)}
+.pad{padding:18px 20px}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hd b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.hd span{font-size:12px;color:#7a837c}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{padding:14px 15px}
+.kpi small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#7a837c;font-weight:500}
+.kpi b{display:block;margin-top:7px;font-size:21px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi i{display:inline-block;margin-top:6px;font-style:normal;font-size:11.5px;font-weight:600;color:#2c7a57}
+.kpi i.warn{color:#a86a1d}
+.cols{display:grid;grid-template-columns:1.62fr 1fr;gap:16px;flex:1;min-height:0}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eeeae0;font-size:13px}
+.row:first-child{border-top:0}
+.row .rail{width:3px;height:26px;border-radius:99px;background:#b0443b;flex-shrink:0}
+.row .rail.w{background:#a86a1d}
+.row .rail.g{background:#2c7a57}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-size:13px;font-weight:500}
+.row .tx small{font-size:11.5px;color:#7a837c}
+.row .val{font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.donut{width:112px;height:112px;position:relative;flex-shrink:0}
+.donut .num{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.legend{display:flex;flex-direction:column;gap:9px;font-size:12.5px;color:#687069;flex:1}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:8px;height:8px;border-radius:99px;display:inline-block}
+.legend b{margin-left:auto;color:#151b17;font-weight:600}
+.bar{height:6px;border-radius:99px;background:#efebe1;overflow:hidden;flex:1}
+.bar span{display:block;height:100%;border-radius:99px;background:#17624a}
+.mini{display:flex;align-items:center;gap:9px;font-size:12px;color:#5e6a62;margin-top:8px}
+.mini .nm{width:56px}
+.mini .n{width:18px;text-align:right;font-weight:600;color:#151b17}
+.chart{display:flex;align-items:flex-end;gap:10px;height:92px;padding-top:6px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+.chart .b{width:100%;border-radius:5px 5px 2px 2px;background:#dbe9df}
+.chart .on .b{background:#17624a}
+.chart small{font-size:10px;color:#8a8f88}
+.feed{display:flex;gap:10px;padding:9px 0;border-top:1px solid #eeeae0;font-size:12px}
+.feed:first-child{border-top:0}
+.feed i{width:7px;height:7px;border-radius:99px;margin-top:5px;flex-shrink:0}
+.feed small{margin-left:auto;color:#9aa09a;font-size:11px;white-space:nowrap}
+table{width:100%;border-collapse:collapse}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:#7a837c;text-align:left;padding:8px 12px;background:#faf8f3;font-weight:600;border-bottom:1px solid #e6e0d4}
+td{padding:11px 12px;font-size:12.5px;border-bottom:1px solid #f0ece3;vertical-align:middle}
+td b{font-weight:600}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#687069}
+.tp{border:1px solid #e6e0d4;border-radius:14px;overflow:hidden;background:#fff}
+.tag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.ok{background:#e6f1ea;color:#1f6a4d}.warn{background:#fbefdd;color:#8f5a16}.bad{background:#f8e4e1;color:#9d3a31}.neu{background:#efebe1;color:#5c6660}
+.bigband{display:flex;align-items:stretch;gap:0;border-radius:18px;overflow:hidden;background:#0f2a20;color:#f1f6f2;margin-bottom:16px}
+.bigband .cell{flex:1;padding:20px 22px;border-left:1px solid rgba(255,255,255,.09)}
+.bigband .cell:first-child{border-left:0}
+.bigband small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#a3c2b4;font-weight:500}
+.bigband b{display:block;margin-top:8px;font-size:25px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bigband .focal{flex:1.35;background:rgba(255,255,255,.04)}
+.bigband .focal b{font-size:34px}
+.bigband em{display:inline-block;margin-top:8px;font-style:normal;font-size:11.5px;font-weight:600;background:#e3b489;color:#3d2a16;padding:3px 9px;border-radius:99px}
+.urgent{padding:15px 16px;border:1px solid #f0ddd2;background:#fdf7f2;border-radius:14px;margin-bottom:10px}
+.urgent b{font-size:13.5px;font-weight:600}
+.urgent p{font-size:12px;color:#7a6a5c;margin:4px 0 10px;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border-radius:8px;background:#17624a;color:#fdfbf5;font-size:12px;font-weight:600}
+.btn.ghost{background:#fff;border:1px solid #e2dccf;color:#151b17}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.tab{padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:500;color:#687069}
+.tab.on{background:#fff;border:1px solid #e2dccf;color:#151b17;font-weight:600}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;flex:1;min-height:0}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<!-- ============ SCREEN 1: OVERVIEW ============ -->
+<section class="screen">
+  <aside class="side">
+    <div class="brand"><span class="tile">B</span><span>Bower</span></div>
+    <div class="ws"><small>Workspace</small><b>Acme Property Co</b></div>
+    <nav class="nav">
+      <div class="item on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h2M13 10h2M9 14h2M13 14h2"/></svg>Properties</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11h4M19 9v4"/></svg>Tenants<span class="count">142</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Landlords</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg>Portfolios</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Finances</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 7l3-3M4 7l3 3M20 17H4M20 17l-3-3M20 17l-3 3"/></svg>Reconciliation</div>
+      <div class="label">Operations</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.9z"/></svg>Maintenance<span class="count">20</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM15 2v4h4M9 12h7M9 16h5"/></svg>Documents</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg>Reports</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.6 3h-5.2l-.4 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.6h5.2l.4-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</div>
+    </nav>
+    <div class="user"><div class="av">BK</div><div><b>Brian Kiarie</b><small>Admin · Acme Property Co</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1>Overview</h1><div class="sub">Good morning, Brian. Here is what needs your attention today.</div></div>
+      <div class="right"><span class="pill">November 2026 ▾</span><span class="search">Search properties, tenants, receipts…</span><div class="av">BK</div></div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><small>Collected</small><b>KES 4.28M</b><i>+8.2% vs Oct</i></div>
+      <div class="card kpi"><small>Outstanding</small><b>KES 384K</b><i class="warn">17 tenants late</i></div>
+      <div class="card kpi"><small>Net position</small><b>KES 3.61M</b><i>+5.4% vs Oct</i></div>
+      <div class="card kpi"><small>Occupancy</small><b>89%</b><i>126 of 142 units</i></div>
+      <div class="card kpi"><small>Open work</small><b>20</b><i class="warn">3 urgent</i></div>
+      <div class="card kpi"><small>Properties</small><b>32</b><i>8 in Nairobi</i></div>
+    </div>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:16px;min-height:0">
+        <div class="card pad">
+          <div class="hd"><b>Waiting on you</b><span>8 items</span></div>
+          <div class="rows">
+            <div class="row"><span class="rail"></span><span class="tx"><b>Overdue rent</b><small>4 tenants · oldest 12 days</small></span><span class="val">KES 38.4K</span></div>
+            <div class="row"><span class="rail"></span><span class="tx"><b>Urgent work orders</b><small>Same-day response expected</small></span><span class="val">3</span></div>
+            <div class="row"><span class="rail w"></span><span class="tx"><b>Grace Njeri · Kilimani 4B</b><small>21 days late · partial payment received</small></span><span class="val">KES 21.0K</span></div>
+            <div class="row"><span class="rail w"></span><span class="tx"><b>Documents expiring</b><small>Within the next 45 days</small></span><span class="val">5</span></div>
+            <div class="row"><span class="rail"></span><span class="tx"><b>Leases ending this month</b><small>Kilimani 4B, Lavington 2A</small></span><span class="val">2</span></div>
+            <div class="row"><span class="rail w"></span><span class="tx"><b>Unmatched payments</b><small>Waiting on a tenant match</small></span><span class="val">2</span></div>
+            <div class="row"><span class="rail g"></span><span class="tx"><b>Vacant units to let</b><small>Ready to list this week</small></span><span class="val">6</span></div>
+          </div>
+        </div>
+        <div class="card pad" style="flex:1">
+          <div class="hd"><b>Rent collected this month</b><span>KES 4.28M of 4.66M billed</span></div>
+          <div class="chart">
+            <div><span class="b" style="height:62%"></span><small>Jun</small></div>
+            <div><span class="b" style="height:68%"></span><small>Jul</small></div>
+            <div><span class="b" style="height:66%"></span><small>Aug</small></div>
+            <div><span class="b" style="height:74%"></span><small>Sep</small></div>
+            <div><span class="b" style="height:80%"></span><small>Oct</small></div>
+            <div class="on"><span class="b" style="height:92%"></span><small>Nov</small></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card pad">
+          <div class="hd"><b>Portfolio</b><span>142 units</span></div>
+          <div style="display:flex;align-items:center;gap:18px">
+            <div class="donut">
+              <svg viewBox="0 0 42 42" width="112" height="112">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#efebe1" stroke-width="4.2"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#17624a" stroke-width="4.2" stroke-dasharray="89 11" stroke-dashoffset="25" stroke-linecap="round"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#d9a36a" stroke-width="4.2" stroke-dasharray="8 92" stroke-dashoffset="36" stroke-linecap="round"/>
+              </svg>
+              <div class="num">89%</div>
+            </div>
+            <div class="legend">
+              <div><i style="background:#17624a"></i>Occupied <b>126</b></div>
+              <div><i style="background:#d9a36a"></i>Vacant <b>11</b></div>
+              <div><i style="background:#7c9a8a"></i>In service <b>5</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="card pad">
+          <div class="hd"><b>Service requests</b><span>20 open</span></div>
+          <div class="mini"><span class="nm">Urgent</span><span class="bar"><span style="width:33%;background:#b0443b"></span></span><span class="n">3</span></div>
+          <div class="mini"><span class="nm">High</span><span class="bar"><span style="width:88%;background:#c08552"></span></span><span class="n">8</span></div>
+          <div class="mini"><span class="nm">Medium</span><span class="bar"><span style="width:100%;background:#7c9a8a"></span></span><span class="n">9</span></div>
+        </div>
+        <div class="card pad" style="flex:1">
+          <div class="hd"><b>Recent activity</b><span>Today</span></div>
+          <div class="feed"><i style="background:#2c7a57"></i>Amina W. paid KES 42,000 — matched<small>2m</small></div>
+          <div class="feed"><i style="background:#a86a1d"></i>Grace Njeri is 21 days late<small>1h</small></div>
+          <div class="feed"><i style="background:#c08552"></i>Lease signed · Kilimani 4B<small>3h</small></div>
+          <div class="feed"><i style="background:#17624a"></i>Receipt SK9F2L1C matched to Peter M.<small>4h</small></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ SCREEN 2: PAYMENTS ============ -->
+<section class="screen">
+  <aside class="side">
+    <div class="brand"><span class="tile">B</span><span>Bower</span></div>
+    <div class="ws"><small>Workspace</small><b>Acme Property Co</b></div>
+    <nav class="nav">
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h2M13 10h2M9 14h2M13 14h2"/></svg>Properties</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11h4M19 9v4"/></svg>Tenants<span class="count">142</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Landlords</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg>Portfolios</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Finances</div>
+      <div class="item on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 7l3-3M4 7l3 3M20 17H4M20 17l-3-3M20 17l-3 3"/></svg>Reconciliation<span class="count">3</span></div>
+      <div class="label">Operations</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.9z"/></svg>Maintenance<span class="count">20</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM15 2v4h4M9 12h7M9 16h5"/></svg>Documents</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg>Reports</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.6 3h-5.2l-.4 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.6h5.2l.4-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</div>
+    </nav>
+    <div class="user"><div class="av">BK</div><div><b>Brian Kiarie</b><small>Admin · Acme Property Co</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1>Reconciliation</h1><div class="sub">Paybill receipts matched to their tenancy in real time.</div></div>
+      <div class="right"><span class="pill">November 2026 ▾</span><span class="pill">All channels ▾</span><span class="search">Search receipt or payer…</span></div>
+    </div>
+    <div class="statrow">
+      <div class="card kpi"><small>Collected</small><b>KES 4.28M</b><i>91.8% of billed</i></div>
+      <div class="card kpi"><small>Matched</small><b>284</b><i>Auto-matched receipts</i></div>
+      <div class="card kpi"><small>Needs review</small><b>3</b><i class="warn">Waiting on a human</i></div>
+      <div class="card kpi"><small>Unmatched value</small><b>KES 35K</b><i class="warn">Oldest 2 days</i></div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="overflow:hidden">
+        <div class="pad" style="padding-bottom:12px"><div class="hd" style="margin:0"><b>C2B transactions</b><span>Live feed · 292 today</span></div></div>
+        <table>
+          <thead><tr><th>Receipt</th><th>Payer</th><th>Property</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">SK9F2L1A</td><td><b>Amina Wanjiru</b></td><td>Kilimani · 4B</td><td><b>KES 42,000</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1B</td><td><b>Peter Mwangi</b></td><td>Lavington · 2A</td><td><b>KES 28,500</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1C</td><td>—</td><td>—</td><td><b>KES 35,000</b></td><td><span class="tag warn">Needs review</span></td></tr>
+            <tr><td class="mono">SK9F2L1D</td><td><b>Joseph Njoroge</b></td><td>Westlands Annex · 7</td><td><b>KES 18,000</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1E</td><td><b>Faith Achieng</b></td><td>Kileleshwa · 3C</td><td><b>KES 45,000</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1F</td><td><b>Grace Njeri</b></td><td>Kilimani · 4B</td><td><b>KES 21,000</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1G</td><td><b>Samuel Otieno</b></td><td>Kiriako House · 1</td><td><b>KES 26,500</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1H</td><td><b>Mary Wambui</b></td><td>South B · 12</td><td><b>KES 15,000</b></td><td><span class="tag ok">Matched</span></td></tr>
+            <tr><td class="mono">SK9F2L1J</td><td>—</td><td>—</td><td><b>KES 19,500</b></td><td><span class="tag warn">Needs review</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card pad">
+          <div class="hd"><b>Needs a human match</b><span>3 payments</span></div>
+          <div class="urgent">
+            <b>KES 35,000 · <span class="mono">SK9F2L1C</span></b>
+            <p>Paid from 0712 •• 341. Suggested match: <b style="font-size:12px">Grace Njeri · Kilimani 4B</b></p>
+            <span class="btn">Match to tenancy</span> <span class="btn ghost" style="margin-left:6px">Split</span>
+          </div>
+          <div class="urgent">
+            <b>KES 19,500 · <span class="mono">SK9F2L1J</span></b>
+            <p>Partial payment for Samuel Otieno — remaining KES 7,000.</p>
+            <span class="btn">Match to tenancy</span> <span class="btn ghost" style="margin-left:6px">Ignore</span>
+          </div>
+        </div>
+        <div class="card pad">
+          <div class="hd"><b>Channel health</b><span>Last 24 hours</span></div>
+          <div class="mini"><span class="nm" style="width:86px">Paybill C2B</span><span class="bar"><span style="width:100%"></span></span><span class="n" style="width:34px">248</span></div>
+          <div class="mini"><span class="nm" style="width:86px">STK Push</span><span class="bar"><span style="width:72%;background:#2c7a57"></span></span><span class="n" style="width:34px">44</span></div>
+          <div class="mini"><span class="nm" style="width:86px">Bank transfer</span><span class="bar"><span style="width:26%;background:#c08552"></span></span><span class="n" style="width:34px">9</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ SCREEN 3: MAINTENANCE ============ -->
+<section class="screen">
+  <aside class="side">
+    <div class="brand"><span class="tile">B</span><span>Bower</span></div>
+    <div class="ws"><small>Workspace</small><b>Acme Property Co</b></div>
+    <nav class="nav">
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h2M13 10h2M9 14h2M13 14h2"/></svg>Properties</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11h4M19 9v4"/></svg>Tenants<span class="count">142</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Landlords</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg>Portfolios</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Finances</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 7l3-3M4 7l3 3M20 17H4M20 17l-3-3M20 17l-3 3"/></svg>Reconciliation<span class="count">3</span></div>
+      <div class="label">Operations</div>
+      <div class="item on"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.9z"/></svg>Maintenance<span class="count">20</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM15 2v4h4M9 12h7M9 16h5"/></svg>Documents</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg>Reports</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.6 3h-5.2l-.4 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.6h5.2l.4-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</div>
+    </nav>
+    <div class="user"><div class="av">BK</div><div><b>Brian Kiarie</b><small>Admin · Acme Property Co</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1>Maintenance</h1><div class="sub">Requests, priority, contractor and completion on one record.</div></div>
+      <div class="right"><span class="btn">New work order</span><span class="pill">All properties ▾</span><span class="search">Search work orders…</span></div>
+    </div>
+    <div class="statrow">
+      <div class="card kpi"><small>Open</small><b>20</b><i>Across 11 properties</i></div>
+      <div class="card kpi"><small>Urgent</small><b>3</b><i class="warn">Same-day response</i></div>
+      <div class="card kpi"><small>In progress</small><b>6</b><i>Contractor assigned</i></div>
+      <div class="card kpi"><small>Avg. resolution</small><b>2.4 days</b><i>Last 30 days</i></div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="overflow:hidden">
+        <div class="pad" style="padding-bottom:12px">
+          <div class="tabs" style="margin:0"><span class="tab on">Open · 20</span><span class="tab">In progress · 6</span><span class="tab">Completed · 148</span></div>
+        </div>
+        <table>
+          <thead><tr><th>Request</th><th>Property</th><th>Priority</th><th>Assigned to</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><b>Leaking kitchen tap</b></td><td>Kilimani · 4B</td><td><span class="tag bad">Urgent</span></td><td>Joseph M.</td><td><span class="tag neu">Open</span></td></tr>
+            <tr><td><b>No water pressure</b></td><td>Westlands Loft</td><td><span class="tag bad">Urgent</span></td><td>Joseph M.</td><td><span class="tag warn">In progress</span></td></tr>
+            <tr><td><b>Broken main gate lock</b></td><td>Kiriako House</td><td><span class="tag bad">Urgent</span></td><td>Unassigned</td><td><span class="tag neu">Open</span></td></tr>
+            <tr><td><b>Repaint corridor</b></td><td>RayElite Court · Block A</td><td><span class="tag warn">High</span></td><td>Peter K.</td><td><span class="tag neu">Open</span></td></tr>
+            <tr><td><b>Service water pump</b></td><td>Lavington · 2A</td><td><span class="tag warn">High</span></td><td>Joseph M.</td><td><span class="tag ok">Scheduled</span></td></tr>
+            <tr><td><b>Replacing window pane</b></td><td>South B · 12</td><td><span class="tag neu">Medium</span></td><td>Peter K.</td><td><span class="tag warn">In progress</span></td></tr>
+            <tr><td><b>Faulty corridor lights</b></td><td>Kileleshwa · 3C</td><td><span class="tag neu">Medium</span></td><td>Unassigned</td><td><span class="tag neu">Open</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card pad">
+          <div class="hd"><b>Urgent today</b><span>3 items</span></div>
+          <div class="urgent">
+            <b>Leaking kitchen tap · Kilimani 4B</b>
+            <p>Reported by Amina W. 40 minutes ago. Tenant is home after 5pm. Photo attached.</p>
+            <p style="margin:0 0 10px;font-size:11.5px;color:#687069">Plumber: Joseph Mutiso · +254 7•• ••• 214</p>
+            <span class="btn">Mark in progress</span> <span class="btn ghost" style="margin-left:6px">Open record</span>
+          </div>
+          <div class="urgent" style="background:#fff;border-color:#e6e0d4">
+            <b>No water pressure · Westlands Loft</b>
+            <p>Contractor on site. Expected completion today at 4pm.</p>
+          </div>
+        </div>
+        <div class="card pad" style="flex:1">
+          <div class="hd"><b>By priority</b><span>20 open</span></div>
+          <div class="mini"><span class="nm">Urgent</span><span class="bar"><span style="width:33%;background:#b0443b"></span></span><span class="n">3</span></div>
+          <div class="mini"><span class="nm">High</span><span class="bar"><span style="width:88%;background:#c08552"></span></span><span class="n">8</span></div>
+          <div class="mini"><span class="nm">Medium</span><span class="bar"><span style="width:100%;background:#7c9a8a"></span></span><span class="n">9</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ SCREEN 4: FINANCES ============ -->
+<section class="screen">
+  <aside class="side">
+    <div class="brand"><span class="tile">B</span><span>Bower</span></div>
+    <div class="ws"><small>Workspace</small><b>Acme Property Co</b></div>
+    <nav class="nav">
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h2M13 10h2M9 14h2M13 14h2"/></svg>Properties</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 11h4M19 9v4"/></svg>Tenants<span class="count">142</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg>Landlords</div>
+      <div class="item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3"/></svg>Portfolios</div>
+      <div class="item on"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Finances</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 7l3-3M4 7l3 3M20 17H4M20 17l-3-3M20 17l-3 3"/></svg>Reconciliation<span class="count">3</span></div>
+      <div class="label">Operations</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.7-.7-.7-2.7 2.7-2.9z"/></svg>Maintenance<span class="count">20</span></div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6zM15 2v4h4M9 12h7M9 16h5"/></svg>Documents</div>
+      <div class="item"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg>Reports</div>
+      <div class="item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.6 3h-5.2l-.4 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.6h5.2l.4-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"/></svg>Settings</div>
+    </nav>
+    <div class="user"><div class="av">BK</div><div><b>Brian Kiarie</b><small>Admin · Acme Property Co</small></div></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1>Finances</h1><div class="sub">The month, closed. Every figure agrees with the ledger.</div></div>
+      <div class="right"><span class="pill">November 2026 ▾</span><span class="pill">All portfolios ▾</span><span class="btn ghost">Export statement</span></div>
+    </div>
+    <div class="bigband">
+      <div class="cell"><small>Rent due</small><b>KES 4.66M</b></div>
+      <div class="cell"><small>Collected</small><b>KES 4.28M</b></div>
+      <div class="cell"><small>Expenses</small><b>KES 672K</b></div>
+      <div class="cell focal"><small>Net position</small><b>KES 3.61M</b><em>In profit · 91.8% collected</em></div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="overflow:hidden">
+        <div class="pad" style="padding-bottom:12px"><div class="hd" style="margin:0"><b>By property</b><span>32 properties</span></div></div>
+        <table>
+          <thead><tr><th>Property</th><th>Units</th><th>Billed</th><th>Collected</th><th>Arrears</th><th>Occupancy</th></tr></thead>
+          <tbody>
+            <tr><td><b>Kilimani Heights</b></td><td>18</td><td>KES 882K</td><td><b>KES 840K</b></td><td>KES 42K</td><td><span class="tag ok">94%</span></td></tr>
+            <tr><td><b>Lavington Court</b></td><td>12</td><td>KES 612K</td><td><b>KES 612K</b></td><td>KES 0</td><td><span class="tag ok">100%</span></td></tr>
+            <tr><td><b>Westlands Annex</b></td><td>22</td><td>KES 724K</td><td><b>KES 668K</b></td><td>KES 56K</td><td><span class="tag ok">91%</span></td></tr>
+            <tr><td><b>RayElite Court</b></td><td>16</td><td>KES 508K</td><td><b>KES 478K</b></td><td>KES 30K</td><td><span class="tag warn">81%</span></td></tr>
+            <tr><td><b>Kiriako House</b></td><td>10</td><td>KES 346K</td><td><b>KES 346K</b></td><td>KES 0</td><td><span class="tag ok">100%</span></td></tr>
+            <tr><td><b>South B Terraces</b></td><td>14</td><td>KES 398K</td><td><b>KES 362K</b></td><td>KES 36K</td><td><span class="tag warn">86%</span></td></tr>
+            <tr><td><b>Kileleshwa Suites</b></td><td>8</td><td>KES 444K</td><td><b>KES 444K</b></td><td>KES 0</td><td><span class="tag ok">100%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card pad">
+          <div class="hd"><b>Collection rate</b><span>November</span></div>
+          <div style="font-size:40px;font-weight:600;letter-spacing:-.04em">91.8<span style="font-size:20px;color:#7a837c">%</span></div>
+          <div class="bar" style="height:9px;margin-top:12px"><span style="width:91.8%"></span></div>
+          <div class="hd" style="margin:10px 0 0"><span style="font-size:12px;color:#7a837c">Target 95%</span><span style="font-size:12px;color:#2c7a57;font-weight:600">+2.1 pts vs Oct</span></div>
+        </div>
+        <div class="card pad">
+          <div class="hd"><b>Expenses this month</b><span>KES 672K</span></div>
+          <div class="mini"><span class="nm" style="width:112px">Maintenance</span><span class="bar"><span style="width:70%;background:#c08552"></span></span><span class="n" style="width:52px">248K</span></div>
+          <div class="mini"><span class="nm" style="width:112px">Management fees</span><span class="bar"><span style="width:56%;background:#d9a36a"></span></span><span class="n" style="width:52px">198K</span></div>
+          <div class="mini"><span class="nm" style="width:112px">Utilities</span><span class="bar"><span style="width:35%;background:#7c9a8a"></span></span><span class="n" style="width:52px">126K</span></div>
+          <div class="mini"><span class="nm" style="width:112px">Other</span><span class="bar"><span style="width:26%;background:#17624a"></span></span><span class="n" style="width:52px">100K</span></div>
+        </div>
+        <div class="card pad" style="flex:1">
+          <div class="hd"><b>Owner statement</b><span>Ready</span></div>
+          <p style="font-size:12.5px;line-height:1.6;color:#687069">Every owner figure is built from the same ledger your team works in.</p>
+          <div style="margin-top:12px"><span class="btn">Send to owners</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+</body>
+</html>

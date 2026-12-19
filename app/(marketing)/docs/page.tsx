@@ -107,7 +107,7 @@ export default async function DocsHub({
               const Icon = categoryIcons[category.slug] ?? BookOpen
               const articles = docArticles.filter((article) => article.category === category.slug)
               return (
-                <div key={category.slug} className="rounded-2xl border border-border/80 bg-card p-5 shadow-card">
+                <div key={category.slug} className="min-w-0 rounded-2xl border border-border/80 bg-card p-5 shadow-card">
                   <div className="flex items-center gap-3">
                     <span className="grid size-9 place-items-center rounded-xl bg-secondary text-primary">
                       <Icon className="size-4" strokeWidth={1.9} />
@@ -124,7 +124,7 @@ export default async function DocsHub({
                           href={`/docs/${article.slug}`}
                           className="flex items-center justify-between gap-3 py-2.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
                         >
-                          <span className="truncate">{article.title}</span>
+                          <span className="min-w-0 flex-1 truncate">{article.title}</span>
                           <ArrowUpRight className="size-3.5 shrink-0" />
                         </Link>
                       </li>

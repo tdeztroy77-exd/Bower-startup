@@ -179,7 +179,7 @@ export function TrustPanel({
 }) {
   return (
     <section className="relative">
-      <div className="container-x py-14 lg:py-16">
+      <div className="container-x py-16 lg:py-20">
         <p className="text-center m-body text-muted-foreground">
           {lead} <strong className="font-semibold text-ink">{accent}</strong> {tail}
         </p>
@@ -211,16 +211,16 @@ export function ValueColumns({
 }) {
   return (
     <section className="relative">
-      <div className="container-x py-20 lg:py-28">
-        <div className="max-w-[720px]">
+      <div className="container-x m-section">
+        <div className="max-w-[760px]">
           <h2 className="m-h2 text-ink">{title}</h2>
           <p className="m-lead mt-5 max-w-[54ch] text-muted-foreground">{intro}</p>
         </div>
-        <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 border-t border-border pt-8 sm:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-10 border-t border-border pt-10 sm:grid-cols-3">
           {items.map((item) => (
             <div key={item.label}>
               <p className="m-eyebrow">{item.label}</p>
-              <p className="mt-3 m-body leading-7 text-muted-foreground">{item.body}</p>
+              <p className="mt-4 max-w-[34ch] m-body leading-7 text-muted-foreground">{item.body}</p>
             </div>
           ))}
         </div>
@@ -257,19 +257,19 @@ export function FeatureRow({
   flip?: boolean
 }) {
   return (
-    <div className="grid grid-cols-1 items-center gap-x-12 gap-y-8 rounded-[22px] border border-border/60 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgba(12,20,17,0.22)] sm:p-10 lg:grid-cols-2 lg:p-12">
+    <div className="grid grid-cols-1 items-center gap-x-14 gap-y-10 border-t border-border/70 py-12 lg:grid-cols-2 lg:py-16">
       <div className={cn(flip && "lg:order-2")}>
         <p className="m-eyebrow">
           {index} · {eyebrow}
         </p>
-        <h3 className="mt-4 text-[clamp(1.6rem,2.5vw,2.25rem)] leading-[1.14] tracking-[-0.03em] text-ink">
+        <h3 className="mt-4 max-w-[16ch] text-[clamp(1.7rem,2.6vw,2.25rem)] font-normal leading-[1.14] tracking-[-0.025em] text-ink">
           {title}
         </h3>
-        <p className="m-body mt-4 max-w-[46ch] leading-7 text-muted-foreground">{body}</p>
-        <ul className="mt-6 space-y-2.5">
+        <p className="mt-4 max-w-[46ch] m-body leading-7 text-muted-foreground">{body}</p>
+        <ul className="mt-6 space-y-3">
           {points.map((point) => (
-            <li key={point} className="flex items-start gap-2.5 m-small leading-6 text-ink/80">
-              <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-clay)] text-ink">
+            <li key={point} className="flex items-start gap-3 m-small leading-6 text-ink/80">
+              <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-clay)] text-ink">
                 <Check className="size-2.5" strokeWidth={3} />
               </span>
               {point}
@@ -278,14 +278,14 @@ export function FeatureRow({
         </ul>
         <Link
           href={link.href}
-          className="mt-6 inline-flex items-center gap-1.5 m-small font-semibold text-[var(--m-green)] hover:underline"
+          className="mt-7 inline-flex items-center gap-1.5 m-small font-semibold text-[var(--m-green)] hover:underline"
         >
           {link.label} <ArrowUpRight className="size-3.5" />
         </Link>
       </div>
       <div className={cn(flip && "lg:order-1")}>
-        <div className="rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,#fbfaf8_0%,#f1eee8_100%)] p-4 sm:p-5">
-          {visual}
+        <div className="rounded-[20px] border border-border/70 bg-white p-2 shadow-[0_24px_60px_-32px_rgba(12,20,17,0.35)]">
+          <div className="overflow-hidden rounded-[14px]">{visual}</div>
         </div>
       </div>
     </div>
@@ -305,16 +305,16 @@ export function BigStatement({
 }) {
   return (
     <section className="relative">
-      <div className="container-x py-20 lg:py-28">
-        <p className="m-statement mx-auto max-w-[900px] text-center text-ink text-balance">
+      <div className="container-x m-section">
+        <p className="m-statement mx-auto max-w-[920px] text-center text-ink text-balance">
           {statement}
         </p>
 
-        <div className="mt-14 grid grid-cols-1 gap-x-8 gap-y-8 rounded-[22px] border border-border/60 bg-white p-8 sm:grid-cols-2 lg:grid-cols-4 lg:p-10">
+        <div className="mt-16 grid grid-cols-1 gap-x-10 gap-y-10 border-t border-border pt-10 sm:grid-cols-2 lg:grid-cols-4">
           {notes.map((item) => (
             <div key={item.label}>
               <p className="m-body font-semibold text-ink">{item.label}</p>
-              <p className="mt-2 max-w-[34ch] m-small leading-6 text-muted-foreground">{item.note}</p>
+              <p className="mt-3 max-w-[34ch] m-small leading-6 text-muted-foreground">{item.note}</p>
             </div>
           ))}
         </div>
@@ -342,23 +342,21 @@ export function StepList({
 }) {
   return (
     <section className="relative">
-      <div className="container-x py-20 lg:py-28">
+      <div className="container-x m-section">
         <SectionIntro eyebrow={eyebrow} title={title} intro={intro} />
-        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-10 sm:grid-cols-3">
           {items.map((item, index) => (
-            <div key={item.title} className="rounded-[18px] border border-border/60 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-20px_rgba(12,20,17,0.22)] sm:p-7">
-              <div className="grid h-32 place-items-center rounded-xl bg-[radial-gradient(120%_90%_at_50%_0%,#fbfaf8_0%,#f2efe9_100%)]">
-                <span className="text-[54px] font-light leading-none tracking-[-0.04em] text-ink/85">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-              <h3 className="mt-6 text-[1.2rem] leading-[1.3] text-ink">{item.title}</h3>
-              <p className="mt-2 m-small leading-6 text-muted-foreground">{item.body}</p>
+            <div key={item.title} className="border-t border-border pt-7">
+              <span className="block text-[56px] font-light leading-none tracking-[-0.04em] text-ink/30">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-6 text-[1.25rem] font-normal leading-[1.3] text-ink">{item.title}</h3>
+              <p className="mt-3 max-w-[36ch] m-small leading-6 text-muted-foreground">{item.body}</p>
             </div>
           ))}
         </div>
-        <div className="mt-10 flex justify-center">
-          <MintButton href={cta.href}>
+        <div className="mt-14 flex justify-center">
+          <MintButton href={cta.href} size="lg">
             {cta.label} <ArrowRight className="size-4" />
           </MintButton>
         </div>
@@ -423,8 +421,8 @@ export function PrivacySheet({
 }) {
   return (
     <section className="relative">
-      <div className="container-x py-6 lg:py-10">
-        <div className="rounded-[28px] bg-[var(--m-clay)] px-6 py-16 text-center sm:px-12 lg:py-20">
+      <div className="container-x py-10 lg:py-16">
+        <div className="rounded-[20px] bg-[var(--m-clay)] px-6 py-16 text-center sm:px-12 lg:py-24">
           <p className="m-eyebrow !text-ink/60">{eyebrow}</p>
           <p className="mx-auto mt-5 max-w-[820px] text-[clamp(1.4rem,2.3vw,1.9rem)] leading-[1.25] tracking-[-0.025em] text-balance text-ink">
             {statement} <strong className="font-bold">{strong}</strong> {tail}
