@@ -17,6 +17,8 @@ test("new signing requests bind to an exact immutable source version", () => {
   assert.match(migration, /document_binding_check/)
   assert.match(migration, /fields_ciphertext is not null/)
   assert.match(migration, /signer_email_ciphertext is not null/)
+  assert.match(migration, /fields = '\{\}'::jsonb/)
+  assert.match(migration, /version_bound_esign_events_must_encrypt_signer_data/)
 })
 
 test("signed output is a later immutable version of the same document", () => {
