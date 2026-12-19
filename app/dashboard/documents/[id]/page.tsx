@@ -20,6 +20,7 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
 import { apiFetch } from "@/lib/api/client"
 import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
 
 function fileIcon(mimeType?: string | null, className = "size-4") {
   if (mimeType?.startsWith("image/")) return <ImageIcon className={className} strokeWidth={1.9} />
@@ -32,6 +33,10 @@ export default function DocumentDetailPage() {
   const [document, setDocument] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [recipientEmail, setRecipientEmail] = useState("")
+  const [signatureLink, setSignatureLink] = useState<string | null>(null)
+  const [signatureBusy, setSignatureBusy] = useState(false)
+  const [signatureError, setSignatureError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!params?.id) return
@@ -162,7 +167,7 @@ export default function DocumentDetailPage() {
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-[13px] text-muted-foreground">Type</dt>
                 <dd>
-                  <StatusPill tone="neutral">{document.type || "other"}</StatusPill>
+                  <StatusPill tone="neutral">{document.type || "—"}</StatusPill>
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
@@ -225,6 +230,49 @@ export default function DocumentDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {document.mime_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && document.current_version?.id ? (
+        <Panel title="Electronic signature" description="Create a signing link for this exact saved revision.">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <label htmlFor="signature-recipient" className="text-xs font-medium text-muted-foreground">Recipient email</label>
+              <Input id="signature-recipient" type="email" value={recipientEmail}
+                onChange={(event) => { setRecipientEmail(event.target.value); setSignatureLink(null) }}
+                placeholder="name@example.com" />
+            </div>
+            <Button disabled={signatureBusy || !recipientEmail.trim()} onClick={async () => {
+              setSignatureBusy(true)
+              setSignatureError(null)
+              setSignatureLink(null)
+              try {
+                const result = await apiFetch<{ url: string }>("/api/esign", {
+                  method: "POST",
+                  body: {
+                    document_id: document.id,
+                    document_version_id: document.current_version.id,
+                    recipient_email: recipientEmail.trim(),
+                  },
+                })
+                setSignatureLink(result.url)
+              } catch (cause) {
+                setSignatureError(cause instanceof Error ? cause.message : "Could not create the signing link")
+              } finally {
+                setSignatureBusy(false)
+              }
+            }}>
+              {signatureBusy ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
+              Create signing link
+            </Button>
+          </div>
+          {signatureError ? <p role="alert" className="mt-3 text-xs text-destructive">{signatureError}</p> : null}
+          {signatureLink ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-3">
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground">{signatureLink}</span>
+              <Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(signatureLink)}>Copy link</Button>
+            </div>
+          ) : null}
+        </Panel>
+      ) : null}
     </div>
   )
 }
