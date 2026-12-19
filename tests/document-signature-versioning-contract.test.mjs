@@ -41,6 +41,8 @@ test("new signature evidence and consent are encrypted and retained", () => {
   assert.match(migration, /signer_agent_ciphertext text/)
   assert.match(migration, /electronic_consent_at timestamptz/)
   assert.match(migration, /electronic_consent_version text/)
+  assert.match(migration, /electronic_consent_text_hash/)
+  assert.match(migration, /esign_consent_must_match_current_workspace_policy/)
   assert.match(migration, /signed_at is not null/)
   assert.match(migration, /esign_requests_new_signed_record_check/)
 })

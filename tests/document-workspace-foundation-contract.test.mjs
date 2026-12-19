@@ -80,6 +80,8 @@ test("workspace document settings and Storage policies preserve existing objects
   assert.match(migration, /create table if not exists public\.workspace_document_settings/)
   assert.match(migration, /provision_workspace_document_settings_after_insert/)
   assert.match(migration, /allowed_mime_types/)
+  assert.match(migration, /esign_consent_text_ciphertext/)
+  assert.match(migration, /esign_consent_text_sha256/)
   assert.match(migration, /file_size_limit is not null/)
   assert.doesNotMatch(migration, /10485760/)
   assert.match(migration, /workspaces\/\{workspace_id\}\/members\/\{user_id\}\/documents/)

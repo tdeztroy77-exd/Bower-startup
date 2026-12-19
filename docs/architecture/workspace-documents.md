@@ -26,7 +26,7 @@ Template and editable document content are stored as encrypted structured JSON u
 ## Delivery and signing
 
 - \`document_deliveries\` binds each send attempt to the exact immutable document version and records recipient, channel, provider and lifecycle timestamps.
-- New e-signature requests require an encrypted recipient address and encrypted signing-field payload, and reference the exact immutable source document version. On completion, the signed output is saved as a later immutable version of the same document. The request records source and signed hashes, electronic-consent timestamp/version, and encrypted signer identity, IP and user-agent evidence. Legacy signed records, template identifiers and token hashes remain intact. New version-bound requests reject plaintext signer fields in legacy columns and encrypt signer details in both request and event records.
+- Electronic-signing consent text is configured per workspace, encrypted in the database and versioned by a stored label plus SHA-256 hash; no Bower default consent is seeded. New e-signature requests require an encrypted recipient address and encrypted signing-field payload, and reference the exact immutable source document version. On completion, the signed output is saved as a later immutable version of the same document. The request records source and signed hashes, electronic-consent timestamp/version, and encrypted signer identity, IP and user-agent evidence. Legacy signed records, template identifiers and token hashes remain intact. New version-bound requests reject plaintext signer fields in legacy columns and encrypt signer details in both request and event records.
 
 ## Storage
 

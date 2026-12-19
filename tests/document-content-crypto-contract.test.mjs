@@ -14,6 +14,7 @@ test("document content encryption is server-only and uses the shared AES-GCM fie
   assert.match(source, /createHash\("sha256"\)/)
   assert.match(source, /document_versions\.content/)
   assert.match(source, /document_template_versions\.content/)
+  assert.match(source, /workspace_document_settings\.esign_consent_text/)
 })
 
 test("document content and template content are encrypted with stable AAD contexts", () => {
@@ -21,6 +22,8 @@ test("document content and template content are encrypted with stable AAD contex
   assert.match(source, /decryptDocumentContent/)
   assert.match(source, /encryptDocumentTemplateContent/)
   assert.match(source, /decryptDocumentTemplateContent/)
+  assert.match(source, /encryptWorkspaceEsignConsentText/)
+  assert.match(source, /decryptWorkspaceEsignConsentText/)
   assert.match(source, /document_versions\.original_file_name/)
 })
 

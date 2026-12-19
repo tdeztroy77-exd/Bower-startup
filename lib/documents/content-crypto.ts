@@ -136,3 +136,17 @@ export function decryptSignatureEventField(
 ): string {
   return decryptText(ciphertext, "esign_events." + field)
 }
+
+export function encryptWorkspaceEsignConsentText(value: string): {
+  ciphertext: string
+  sha256: string
+} {
+  return {
+    ciphertext: encryptText(value, "workspace_document_settings.esign_consent_text"),
+    sha256: createHash("sha256").update(value, "utf8").digest("hex"),
+  }
+}
+
+export function decryptWorkspaceEsignConsentText(ciphertext: string): string {
+  return decryptText(ciphertext, "workspace_document_settings.esign_consent_text")
+}
