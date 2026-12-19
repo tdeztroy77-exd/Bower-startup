@@ -146,15 +146,6 @@ begin
       add constraint documents_workspace_id_id_unique unique (workspace_id, id);
   end if;
 
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.documents'::regclass
-      and conname = 'documents_category_or_legacy_type_check'
-  ) then
-    alter table public.documents
-      add constraint documents_category_or_legacy_type_check
-      check (category_id is not null or nullif(btrim(type), '') is not null);
-  end if;
 end;
 $constraints$;
 
