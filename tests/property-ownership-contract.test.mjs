@@ -165,7 +165,7 @@ test("portfolios are workspace groupings with independent property links", () =>
   assert.match(migration, /create table if not exists public\.property_portfolio_properties/)
   assert.match(migration, /unique \(portfolio_id, property_id\)/)
   assert.match(migration, /public\.can_access_property\(property_id\)/)
-  assert.match(migration, /private\\.can_manage_workspace_properties\\(workspace_id\\)/)
+  assert.match(migration, /private\.can_manage_workspace_properties\(workspace_id\)/)
   assert.match(migration, /Portfolios are workspace-owned groupings/)
   assert.match(portfolioApi, /withAuth/)
   assert.match(portfolioItemApi, /export const PATCH/)
