@@ -11,6 +11,7 @@ import {
   File,
   ImageIcon,
   Loader2,
+  Plus,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
@@ -23,6 +24,7 @@ import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 type DeliveryRow = { id: string; recipient_email: string | null; channel: string; status: string; subject: string | null; failure_details: string | null; created_at: string; document_version_id: string }
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
