@@ -1,6 +1,6 @@
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
-import { encryptDocumentContent, decryptDocumentOriginalFileName } from "@/lib/documents/content-crypto"
+import { encryptDocumentContent, decryptDocumentOriginalFileName, decryptDocumentContent } from "@/lib/documents/content-crypto"
 import { resolveDocumentWorkspaceForDocument, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { createDocumentSignedUrl } from "@/lib/documents/storage"
 
@@ -14,19 +14,20 @@ export const GET = withAuth<{ id: string }>(async (_req, { supabase, userId }, p
     if (!document) return errorResponse("Document not found", 404)
 
     const { data, error } = await supabase.from("document_versions")
-      .select("id, version_number, content_format, content_sha256, storage_bucket, storage_path, mime_type, file_size, checksum_sha256, original_file_name_ciphertext, created_at")
+      .select("id, version_number, content_format, content_ciphertext, content_sha256, storage_bucket, storage_path, mime_type, file_size, checksum_sha256, original_file_name_ciphertext, created_at")
       .eq("workspace_id", workspace.workspaceId).eq("document_id", params.id)
       .order("version_number", { ascending: false })
     if (error) return dbError("document version history", error, 500)
 
     const versions = await Promise.all((data || []).map(async (version) => {
-      const { original_file_name_ciphertext: originalFileNameCiphertext, ...metadata } = version
+      const { original_file_name_ciphertext: originalFileNameCiphertext, content_ciphertext: contentCiphertext, ...metadata } = version
       return {
         ...metadata,
         is_current: version.id === document.current_version_id,
         original_file_name: originalFileNameCiphertext
           ? decryptDocumentOriginalFileName(originalFileNameCiphertext)
           : null,
+        content: contentCiphertext ? decryptDocumentContent(contentCiphertext, version.content_sha256) : null,
         file_url: version.storage_path ? await createDocumentSignedUrl(supabase, version.storage_path) : null,
       }
     }))
