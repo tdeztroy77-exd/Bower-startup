@@ -212,7 +212,7 @@ begin
     end if;
   end if;
 
-  if new.document_version_id is not null and new.user_id is null then
+  if tg_op = 'INSERT' and new.document_version_id is not null and new.user_id is null then
     raise exception 'new_version_bound_esign_request_requires_creator' using errcode = '23502';
   end if;
 
