@@ -1,3 +1,6 @@
+import "server-only"
+import { departmentsOf } from "./member-utils"
+export { departmentsOf } from "./member-utils"
 /**
  * The company directory query.
  *
@@ -203,19 +206,4 @@ export async function buildOwnerMember(
     name: (profile as any)?.full_name ?? null,
     email,
   })
-}
-
-/**
- * The departments actually in use, for the filter tabs.
- *
- * Derived from the data rather than hard-coded, so a company that never
- * uses "maintenance" is not shown an empty tab.
- */
-export function departmentsOf(members: CompanyMember[]): string[] {
-  const seen = new Set<string>()
-  for (const member of members) {
-    const department = member.department?.trim().toLowerCase()
-    if (department) seen.add(department)
-  }
-  return [...seen].sort()
 }

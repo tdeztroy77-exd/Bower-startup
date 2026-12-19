@@ -30,3 +30,19 @@ test("company navigation lets members switch between their accessible workspaces
   assert.match(nav, /Active company workspace/)
   assert.match(nav, /router\.refresh\(\)/)
 })
+
+
+test("client company directory imports only the pure member utility, not server loaders", async () => {
+  const [client, directory, auth, utility] = await Promise.all([
+    readFile(join(here, "../components/company/company-directory.tsx"), "utf8"),
+    readFile(join(here, "../lib/company/directory.ts"), "utf8"),
+    readFile(join(here, "../lib/company/auth.ts"), "utf8"),
+    readFile(join(here, "../lib/company/member-utils.ts"), "utf8"),
+  ])
+  assert.match(client, /@\/lib\/company\/member-utils/)
+  assert.doesNotMatch(client, /@\/lib\/company\/directory/)
+  assert.match(directory, /^import "server-only"/)
+  assert.match(auth, /^import "server-only"/)
+  assert.match(utility, /export function departmentsOf/)
+  assert.doesNotMatch(utility, /next\/headers|supabase\/service/)
+})
