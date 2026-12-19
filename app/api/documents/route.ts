@@ -1,7 +1,7 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
 import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
-import { decryptDocumentOriginalFileName } from "@/lib/documents/content-crypto"
+import { decryptDocumentOriginalFileName, encryptDocumentContent } from "@/lib/documents/content-crypto"
 import { resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { createDocumentSignedUrl, toDocumentStoragePath } from "@/lib/documents/storage"
 
@@ -127,6 +127,33 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     const { data, error } = await supabase.from("documents")
       .insert(encryptRow("documents", insert)).select("*").single()
     if (error) return dbError("document create", error, 500)
+
+    if (Object.prototype.hasOwnProperty.call(body || {}, "content")) {
+      const contentFormat = typeof body?.content_format === "string" ? body.content_format.trim() : ""
+      if (!contentFormat || contentFormat.length > 80) {
+        await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", data.id)
+        throw new HttpError("A valid content format is required for editable document content", 400)
+      }
+      const encryptedContent = encryptDocumentContent(body.content)
+      const { data: version, error: versionError } = await supabase.from("document_versions").insert({
+        workspace_id: workspace.workspaceId,
+        document_id: data.id,
+        version_number: 1,
+        content_format: contentFormat,
+        content_ciphertext: encryptedContent.ciphertext,
+        content_sha256: encryptedContent.sha256,
+        created_by: userId,
+      }).select("id, version_number, content_format, content_sha256, created_at").single()
+      if (versionError || !version) {
+        await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", data.id)
+        return dbError("document content revision", versionError || { message: "Content revision insert returned no row" }, 500)
+      }
+      return successResponse({
+        ...decryptRow("documents", data as Record<string, any>),
+        current_version: { ...version, content: body.content },
+      }, 201)
+    }
+
     return successResponse(decryptRow("documents", data as Record<string, any>), 201)
   } catch (error) {
     if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
