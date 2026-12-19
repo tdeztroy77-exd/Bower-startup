@@ -65,6 +65,7 @@ alter table public.esign_requests
         and source_document_hash is not null
         and signed_document_hash is not null
         and electronic_consent_at is not null
+        and signed_at is not null
         and nullif(btrim(electronic_consent_version), '') is not null
       )
     );
