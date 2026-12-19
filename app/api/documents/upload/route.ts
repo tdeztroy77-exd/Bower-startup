@@ -3,7 +3,7 @@ import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/
 import { encryptRow } from "@/lib/crypto/pii-columns"
 import type { NextRequest } from "next/server"
 import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
-import { resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
+import { resolveDocumentWorkspaceForDocument, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { encryptDocumentOriginalFileName } from "@/lib/documents/content-crypto"
 import { isSafeDocumentStoragePath, DOCUMENT_STORAGE_BUCKET } from "@/lib/documents/storage"
 
@@ -52,7 +52,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (file.size === 0) throw new HttpError("File is empty", 400)
 
   try {
-    const workspace = await resolveDocumentWorkspace(supabase, userId)
+    const workspace = await resolveDocumentWorkspaceForDocument(supabase, userId, documentId)
     const { data: document, error: documentError } = await supabase.from("documents")
       .select("id, workspace_id, user_id, deleted_at")
       .eq("id", documentId).eq("workspace_id", workspace.workspaceId).is("deleted_at", null).maybeSingle()
