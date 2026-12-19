@@ -192,7 +192,9 @@ create table if not exists public.document_versions (
       and position('..' in storage_path) = 0
     )
   ),
-  original_file_name text,
+  original_file_name_ciphertext text check (
+    original_file_name_ciphertext is null or original_file_name_ciphertext ~ '^v[0-9A-Za-z_-]+:'
+  ),
   mime_type text,
   file_size bigint check (file_size is null or file_size >= 0),
   checksum_sha256 text check (
@@ -221,7 +223,7 @@ create table if not exists public.document_versions (
 -- migration only; it does not move or delete any Storage object.
 insert into public.document_versions (
   workspace_id, document_id, version_number, storage_bucket, storage_path,
-  original_file_name, mime_type, file_size, created_by, created_at
+  original_file_name_ciphertext, mime_type, file_size, created_by, created_at
 )
 select
   d.workspace_id,
@@ -235,7 +237,7 @@ select
       then split_part(split_part(d.file_url, '/storage/v1/object/sign/documents/', 2), '?', 1)
     else ltrim(split_part(d.file_url, '?', 1), '/')
   end,
-  coalesce(nullif(d.name, ''), 'document'),
+  null,
   d.mime_type,
   d.file_size,
   d.user_id,
@@ -310,17 +312,20 @@ create table if not exists public.document_deliveries (
   document_version_id uuid not null,
   created_by uuid not null references auth.users(id) on delete restrict,
   recipient_user_id uuid references auth.users(id) on delete set null,
-  recipient_name text,
-  recipient_email text,
+  recipient_name_ciphertext text check (recipient_name_ciphertext is null or recipient_name_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  recipient_email_ciphertext text check (recipient_email_ciphertext is null or recipient_email_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
   channel text not null check (char_length(btrim(channel)) between 1 and 80),
   delivery_format text,
+  subject_ciphertext text check (subject_ciphertext is null or subject_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  message_ciphertext text check (message_ciphertext is null or message_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
   status text not null default 'queued'
     check (status in ('queued', 'sending', 'sent', 'delivered', 'opened', 'failed', 'cancelled')),
   subject text,
   message text,
   provider text,
   provider_message_id text,
-  failure_reason text,
+  failure_code text,
+  failure_details_ciphertext text check (failure_details_ciphertext is null or failure_details_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
   metadata jsonb not null default '{}'::jsonb,
   queued_at timestamptz not null default now(),
   sent_at timestamptz,
@@ -957,13 +962,13 @@ grant all on public.documents, public.document_categories, public.document_versi
 comment on table public.documents is
   'Workspace-owned customer documents. The legacy type column is free-form; categories are workspace data.';
 comment on table public.document_versions is
-  'Immutable document revisions with encrypted structured content or private Storage objects and integrity metadata.';
+  'Immutable document revisions with encrypted structured content, encrypted source filenames or private Storage objects and integrity metadata.';
 comment on table public.document_templates is
   'Customer-created reusable templates. No Bower-provided templates are seeded.';
 comment on table public.document_template_versions is
   'Immutable saved revisions of customer-created templates; content is encrypted before database storage.';
 comment on table public.document_deliveries is
-  'Workspace-scoped delivery history tied to the exact document version sent.';
+  'Workspace-scoped delivery history tied to the exact document version sent; recipient and message content is encrypted.';
 comment on table public.workspace_document_settings is
   'Per-workspace upload and export preferences sourced from database settings.';
 
