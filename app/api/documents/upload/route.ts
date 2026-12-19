@@ -1,8 +1,9 @@
 import { randomUUID, createHash } from "node:crypto"
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 import type { NextRequest } from "next/server"
 import { sanitizeUploadedImage } from "@/lib/security/sanitize-uploaded-image"
-import { resolveDocumentWorkspaceForDocument, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
+import { resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { encryptDocumentOriginalFileName } from "@/lib/documents/content-crypto"
 import { isSafeDocumentStoragePath, DOCUMENT_STORAGE_BUCKET } from "@/lib/documents/storage"
 
@@ -39,6 +40,12 @@ function looksLikeMarkup(buf: Buffer) {
   const head = buf.subarray(0, 512).toString("utf8").trimStart().toLowerCase()
   return ["<!doctype html", "<html", "<script", "<svg", "<iframe", "<object", "<?xml"].some((value) => head.startsWith(value))
 }
+function sanitiseFileName(name: string) {
+  const base = name.split(/[\\/]/).pop() ?? ""
+  let cleaned = base.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, ".").replace(/^[.]+/, "")
+  if (!cleaned) cleaned = "upload"
+  return cleaned.slice(0, 80)
+}
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const form = await req.formData().catch(() => null)
@@ -52,7 +59,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (file.size === 0) throw new HttpError("File is empty", 400)
 
   try {
-    const workspace = await resolveDocumentWorkspaceForDocument(supabase, userId, documentId)
+    const workspace = await resolveDocumentWorkspace(supabase, userId)
     const { data: document, error: documentError } = await supabase.from("documents")
       .select("id, workspace_id, user_id, deleted_at")
       .eq("id", documentId).eq("workspace_id", workspace.workspaceId).is("deleted_at", null).maybeSingle()
@@ -137,6 +144,11 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
       await supabase.storage.from(DOCUMENT_STORAGE_BUCKET).remove([path])
       return dbError("document version insert", versionError || { message: "Version insert returned no row" }, 500)
     }
+
+    const { error: updateError } = await supabase.from("documents")
+      .update(encryptRow("documents", { file_size: storedBuffer.byteLength, mime_type: storedType }))
+      .eq("id", documentId).eq("workspace_id", workspace.workspaceId)
+    if (updateError) return dbError("document current file metadata", updateError, 500)
 
     return successResponse({ document_id: documentId, version, storage_path: path }, 201)
   } catch (error) {
