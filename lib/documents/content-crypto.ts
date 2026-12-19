@@ -25,7 +25,7 @@ export type SignatureEventField =
 
 function requireCiphertext(value: string | null, context: string): string {
   if (!value) {
-    throw new Error(\`Encryption did not produce a value for \${context}\`)
+    throw new Error("Encryption did not produce a value for " + context)
   }
   return value
 }
@@ -99,40 +99,40 @@ export function encryptDocumentDeliveryField(
   field: DocumentDeliveryField,
   value: string,
 ): string {
-  return encryptText(value, \`document_deliveries.\${field}\`)
+  return encryptText(value, "document_deliveries." + field)
 }
 
 export function decryptDocumentDeliveryField(
   field: DocumentDeliveryField,
   ciphertext: string,
 ): string {
-  return decryptText(ciphertext, \`document_deliveries.\${field}\`)
+  return decryptText(ciphertext, "document_deliveries." + field)
 }
 
 export function encryptSignatureRequestField(
   field: SignatureRequestField,
   value: string,
 ): string {
-  return encryptText(value, \`esign_requests.\${field}\`)
+  return encryptText(value, "esign_requests." + field)
 }
 
 export function decryptSignatureRequestField(
   field: SignatureRequestField,
   ciphertext: string,
 ): string {
-  return decryptText(ciphertext, \`esign_requests.\${field}\`)
+  return decryptText(ciphertext, "esign_requests." + field)
 }
 
 export function encryptSignatureEventField(
   field: SignatureEventField,
   value: string,
 ): string {
-  return encryptText(value, \`esign_events.\${field}\`)
+  return encryptText(value, "esign_events." + field)
 }
 
 export function decryptSignatureEventField(
   field: SignatureEventField,
   ciphertext: string,
 ): string {
-  return decryptText(ciphertext, \`esign_events.\${field}\`)
+  return decryptText(ciphertext, "esign_events." + field)
 }
