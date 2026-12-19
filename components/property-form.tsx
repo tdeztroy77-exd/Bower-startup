@@ -376,7 +376,7 @@ export function PropertyForm({ property, isEditing = false }: PropertyFormProps)
             ))}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("owner")}>Add legal owner</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("manager")}>Add external manager</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agent")}>Add external agent</Button><Button type="button" variant="outline" size="sm" disabled={!canManageRelationships} onClick={() => addRelationship("agency")}>Add external agency</Button></div>
-              <p className={ownerShareTotal === 100 ? "text-sm font-medium text-emerald-600" : "text-sm text-muted-foreground"}>Legal ownership: {ownerShareTotal.toFixed(2)}% / 100%</p>
+              <p className={ownerShareTotal === 100 ? "text-sm font-medium text-neutral-600" : "text-sm text-muted-foreground"}>Legal ownership: {ownerShareTotal.toFixed(2)}% / 100%</p>
             </div>
             <div className="border-t pt-4">
               <h4 className="font-semibold">Management company and team assignment</h4>

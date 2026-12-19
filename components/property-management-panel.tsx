@@ -321,7 +321,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
       </div>
 
       {error ? <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</div> : null}
-      {notice ? <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-700">{notice}</p> : null}
+      {notice ? <p className="rounded-lg border border-neutral-500/25 bg-neutral-500/5 p-3 text-sm text-neutral-700">{notice}</p> : null}
 
       <div className="rounded-xl border border-border bg-card">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">

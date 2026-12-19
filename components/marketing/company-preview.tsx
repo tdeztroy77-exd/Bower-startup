@@ -32,7 +32,7 @@ const MEMBERS: PreviewMember[] = [
     title: "Property manager",
     department: "lettings",
     initials: "AK",
-    tint: "bg-emerald-500 text-emerald-950 dark:bg-emerald-500/30 dark:text-emerald-200",
+    tint: "bg-neutral-500 text-neutral-950 dark:bg-neutral-500/30 dark:text-neutral-200",
     presence: "online",
   },
   {
@@ -55,14 +55,14 @@ const MEMBERS: PreviewMember[] = [
 
 const DEPT_TONE: Record<string, string> = {
   admin: "bg-violet-500/12 text-violet-800 dark:text-violet-300",
-  lettings: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300",
+  lettings: "bg-neutral-500/12 text-neutral-800 dark:text-neutral-300",
   maintenance: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
   finance: "bg-sky-500/12 text-sky-800 dark:text-sky-300",
 }
 
 const DEPT_DOT: Record<string, string> = {
   admin: "bg-violet-500",
-  lettings: "bg-emerald-500",
+  lettings: "bg-neutral-500",
   maintenance: "bg-amber-500",
   finance: "bg-sky-500",
 }
@@ -182,7 +182,7 @@ export function CompanyPreview({ className }: { className?: string }) {
         <div className="mt-2 space-y-1.5">
           {[
             { time: "10:00", title: "Landlord meeting", tone: "bg-sky-500" },
-            { time: "13:30", title: "Tenant viewing", tone: "bg-emerald-500" },
+            { time: "13:30", title: "Tenant viewing", tone: "bg-neutral-500" },
             { time: "15:00", title: "Annual inspection", tone: "bg-amber-500" },
           ].map((event) => (
             <div key={event.time} className="flex items-center gap-2.5">

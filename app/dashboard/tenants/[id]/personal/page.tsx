@@ -336,7 +336,7 @@ export default function TenantPersonalDetailsPage() {
       </Section>
       <div className="flex flex-col gap-3 border-t border-border/70 py-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4"/>Sensitive identity numbers are not displayed on this page.</p>
-        <div className="flex items-center gap-3"><span role="status" className="text-xs text-emerald-600">{saved ? "Changes saved" : ""}</span><Button type="submit" size="sm" disabled={saving}><Save className="mr-2 size-4"/>{saving ? "Saving…" : "Save details"}</Button></div>
+        <div className="flex items-center gap-3"><span role="status" className="text-xs text-neutral-600">{saved ? "Changes saved" : ""}</span><Button type="submit" size="sm" disabled={saving}><Save className="mr-2 size-4"/>{saving ? "Saving…" : "Save details"}</Button></div>
       </div>
       </fieldset>
     </form>

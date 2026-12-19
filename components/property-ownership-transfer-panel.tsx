@@ -148,7 +148,7 @@ export function PropertyOwnershipTransferPanel({ propertyId }: { propertyId: str
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs font-medium text-muted-foreground">New legal owners</span>
-                  <span className={Math.round(shareTotal * 100) === 10000 ? "text-xs font-semibold text-emerald-600" : "text-xs font-semibold text-amber-600"}>{shareTotal.toFixed(2)}% / 100%</span>
+                  <span className={Math.round(shareTotal * 100) === 10000 ? "text-xs font-semibold text-neutral-600" : "text-xs font-semibold text-amber-600"}>{shareTotal.toFixed(2)}% / 100%</span>
                 </div>
                 {owners.map((owner, index) => <div key={index} className="grid gap-2 rounded-lg border border-border/70 p-3 sm:grid-cols-[minmax(0,1fr)_110px_auto_auto] sm:items-end">
                   <label className="space-y-1.5 text-xs text-muted-foreground">Owner contact

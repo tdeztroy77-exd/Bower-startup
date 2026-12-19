@@ -16,7 +16,7 @@ import type { CompanyEventType, CompanyRole, PresenceStatus } from "@/lib/compan
 
 /** Department chip. */
 export const DEPARTMENT_TONE: Record<string, string> = {
-  lettings: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300",
+  lettings: "bg-neutral-500/12 text-neutral-800 dark:text-neutral-300",
   finance: "bg-sky-500/12 text-sky-800 dark:text-sky-300",
   maintenance: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
   admin: "bg-violet-500/12 text-violet-800 dark:text-violet-300",
@@ -24,7 +24,7 @@ export const DEPARTMENT_TONE: Record<string, string> = {
 
 /** The dot that sits inside a department chip. */
 export const DEPARTMENT_DOT: Record<string, string> = {
-  lettings: "bg-emerald-500",
+  lettings: "bg-neutral-500",
   finance: "bg-sky-500",
   maintenance: "bg-amber-500",
   admin: "bg-violet-500",
@@ -33,7 +33,7 @@ export const DEPARTMENT_DOT: Record<string, string> = {
 /** Calendar event chip. */
 export const EVENT_TYPE_TONE: Record<CompanyEventType, string> = {
   meeting: "bg-sky-500/12 text-sky-800 dark:text-sky-300",
-  viewing: "bg-emerald-500/12 text-emerald-800 dark:text-emerald-300",
+  viewing: "bg-neutral-500/12 text-neutral-800 dark:text-neutral-300",
   inspection: "bg-amber-500/14 text-amber-800 dark:text-amber-300",
   holiday: "bg-violet-500/12 text-violet-800 dark:text-violet-300",
   focus: "bg-slate-500/12 text-slate-700 dark:text-slate-300",
@@ -42,7 +42,7 @@ export const EVENT_TYPE_TONE: Record<CompanyEventType, string> = {
 /** The coloured rail down the side of a calendar row. */
 export const EVENT_TYPE_RAIL: Record<CompanyEventType, string> = {
   meeting: "bg-sky-500",
-  viewing: "bg-emerald-500",
+  viewing: "bg-neutral-500",
   inspection: "bg-amber-500",
   holiday: "bg-violet-500",
   focus: "bg-slate-400",
@@ -140,7 +140,7 @@ export function initials(name?: string | null): string {
  * two shades of the same one, which is what a random palette does.
  */
 const AVATAR_TINTS = [
-  "bg-emerald-500 text-emerald-950 dark:bg-emerald-500/30 dark:text-emerald-200",
+  "bg-neutral-500 text-neutral-950 dark:bg-neutral-500/30 dark:text-neutral-200",
   "bg-rose-500 text-rose-950 dark:bg-rose-500/30 dark:text-rose-200",
   "bg-sky-500 text-sky-950 dark:bg-sky-500/30 dark:text-sky-200",
   "bg-amber-500 text-amber-950 dark:bg-amber-500/30 dark:text-amber-200",
