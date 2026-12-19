@@ -37,6 +37,7 @@ export default function DocumentDetailPage() {
   const [signatureLink, setSignatureLink] = useState<string | null>(null)
   const [signatureBusy, setSignatureBusy] = useState(false)
   const [signatureError, setSignatureError] = useState<string | null>(null)
+  const [signatureDeliveryMessage, setSignatureDeliveryMessage] = useState<string | null>(null)
 
   useEffect(() => {
     if (!params?.id) return
@@ -260,7 +261,7 @@ export default function DocumentDetailPage() {
             <div className="min-w-0 flex-1 space-y-1.5">
               <label htmlFor="signature-recipient" className="text-xs font-medium text-muted-foreground">Recipient email</label>
               <Input id="signature-recipient" type="email" value={recipientEmail}
-                onChange={(event) => { setRecipientEmail(event.target.value); setSignatureLink(null) }}
+                onChange={(event) => { setRecipientEmail(event.target.value); setSignatureLink(null); setSignatureDeliveryMessage(null) }}
                 placeholder="name@example.com" />
             </div>
             <Button disabled={signatureBusy || !recipientEmail.trim()} onClick={async () => {
@@ -268,7 +269,7 @@ export default function DocumentDetailPage() {
               setSignatureError(null)
               setSignatureLink(null)
               try {
-                const result = await apiFetch<{ url: string }>("/api/esign", {
+                const result = await apiFetch<{ url: string; delivered: boolean; delivery_reason?: string | null }>("/api/esign", {
                   method: "POST",
                   body: {
                     document_id: document.id,
@@ -277,6 +278,7 @@ export default function DocumentDetailPage() {
                   },
                 })
                 setSignatureLink(result.url)
+                setSignatureDeliveryMessage(result.delivered ? "Signing link emailed to the recipient." : result.delivery_reason || "Email was not delivered. Copy the link to share it.")
               } catch (cause) {
                 setSignatureError(cause instanceof Error ? cause.message : "Could not create the signing link")
               } finally {
@@ -288,6 +290,7 @@ export default function DocumentDetailPage() {
             </Button>
           </div>
           {signatureError ? <p role="alert" className="mt-3 text-xs text-destructive">{signatureError}</p> : null}
+          {signatureDeliveryMessage ? <p role="status" className="mt-3 text-xs text-muted-foreground">{signatureDeliveryMessage}</p> : null}
           {signatureLink ? (
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-3">
               <span className="min-w-0 flex-1 truncate text-xs text-foreground">{signatureLink}</span>

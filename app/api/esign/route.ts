@@ -67,7 +67,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       .in("status", ["sent", "viewed"])
 
     const token = createSignToken()
-    const { error: insertError } = await service.from("esign_requests").insert({
+    const { data: signRequest, error: insertError } = await service.from("esign_requests").insert({
       user_id: userId,
       workspace_id: workspace.workspaceId,
       document_id: document.id,
@@ -81,10 +81,10 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       token_hash: token.hash,
       expires_at: token.expiresAt.toISOString(),
       status: "sent",
-    })
-    if (insertError) return dbError("esign version-bound request", insertError, 500)
+    }).select("id").single()
+    if (insertError || !signRequest) return dbError("esign version-bound request", insertError || { message: "Signing request insert returned no row" }, 500)
 
-    const origin = process.env.NEXT_PUBLIC_APP_URL || request.headers.get("origin") || new URL(request.url).origin
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "https://v0-bower-startup.vercel.app"
     const signingUrl = origin.replace(/\/$/, "") + "/sign/" + token.raw
     const safeDocument = decryptRow("documents", document as Record<string, any>)
     const documentName = String(safeDocument.name || "Document")
@@ -107,7 +107,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       message_ciphertext: encryptDocumentDeliveryField("message", text),
       status: "queued",
       provider: "resend",
-      metadata: { esign_request_id: token.hash },
+      metadata: { esign_request_id: signRequest.id },
     }).select("id").single()
     const deliveryResult = await sendEmail({ to: recipientEmail, subject, html, text })
     let deliveryStatus: "delivered" | "failed" = deliveryResult.delivered ? "delivered" : "failed"
@@ -127,7 +127,6 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       }).eq("id", delivery.id)
       if (deliveryUpdateError) console.error("[esign] delivery status update failed", deliveryUpdateError.message)
     } else {
-      deliveryStatus = "failed"
       console.error("[esign] could not record document delivery", deliveryInsertError?.message)
     }
 
@@ -140,6 +139,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
       document_version_id: version.id,
       version_number: version.version_number,
       delivery_status: deliveryStatus,
+      delivery_recorded: Boolean(delivery?.id),
       delivered: deliveryResult.delivered,
       delivery_reason: deliveryResult.delivered ? null : deliveryResult.reason || "Email was not delivered; copy the link to share it.",
     })
