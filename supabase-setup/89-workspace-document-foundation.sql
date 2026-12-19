@@ -175,7 +175,9 @@ create table if not exists public.document_versions (
   workspace_id uuid not null,
   document_id uuid not null,
   version_number integer not null check (version_number > 0),
-  content_format text,
+  content_format text check (
+    content_format is null or char_length(btrim(content_format)) between 1 and 80
+  ),
   content_ciphertext text check (
     content_ciphertext is null
     or (content_format is not null and content_ciphertext ~ '^v[0-9A-Za-z_-]+:')
@@ -194,7 +196,9 @@ create table if not exists public.document_versions (
   mime_type text,
   file_size bigint check (file_size is null or file_size >= 0),
   checksum_sha256 text check (
-    checksum_sha256 is null or checksum_sha256 ~ '^[0-9a-f]{64}
+    checksum_sha256 is null
+    or (length(checksum_sha256) = 64 and checksum_sha256 ~ '^[0-9a-f]{64}')
+  ),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   metadata jsonb not null default '{}'::jsonb,
@@ -203,6 +207,13 @@ create table if not exists public.document_versions (
   constraint document_versions_document_workspace_fk
     foreign key (workspace_id, document_id)
     references public.documents(workspace_id, id) on delete restrict,
+  constraint document_versions_storage_reference_check
+    check (
+      (storage_bucket is null and storage_path is null)
+      or (storage_bucket = 'documents' and storage_path is not null)
+    ),
+  constraint document_versions_content_or_file_check
+    check (content_ciphertext is not null or storage_path is not null),
   constraint document_versions_storage_object_unique unique (storage_bucket, storage_path)
 );
 
