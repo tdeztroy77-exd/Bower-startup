@@ -1,86 +1,149 @@
+import { createHash } from "node:crypto"
 import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/lib/api"
 import { createServiceClient } from "@/lib/supabase/service"
 import { createSignToken, SIGN_TOKEN_DAYS } from "@/lib/esign/signature"
-import { getTemplate } from "@/lib/templates/templates"
+import { resolveDocumentWorkspaceForDocument, resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
+import { encryptSignatureRequestField, decryptSignatureRequestField, decryptWorkspaceEsignConsentText } from "@/lib/documents/content-crypto"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 
-/**
- * POST /api/esign
- * Body: { tenant_id, template_id, fields }
- *
- * Creates a signing request and returns the private signing link once. Any
- * earlier un-signed request for the same tenant and template is voided so a
- * tenant is never asked to sign two versions.
- */
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export const POST = withAuth(async (request, { supabase, userId }) => {
   const body = (await request.json().catch(() => ({}))) as {
-    tenant_id?: string
-    template_id?: string
-    fields?: Record<string, string>
+    document_id?: string
+    document_version_id?: string
+    recipient_email?: string
+  }
+  if (!body.document_id || !body.document_version_id) {
+    throw new HttpError("Choose a saved document and an exact revision to sign", 400)
+  }
+  const recipientEmail = (body.recipient_email || "").trim().toLowerCase()
+  if (!EMAIL_PATTERN.test(recipientEmail) || recipientEmail.length > 254) {
+    throw new HttpError("Enter a valid recipient email address", 400)
   }
 
-  if (!body.tenant_id || !body.template_id) {
-    throw new HttpError("Tenant and template are required", 400)
+  try {
+    const workspace = await resolveDocumentWorkspaceForDocument(supabase, userId, body.document_id)
+    const { data: document, error: documentError } = await supabase.from("documents")
+      .select("id, workspace_id, tenant_id, name, deleted_at")
+      .eq("id", body.document_id).eq("workspace_id", workspace.workspaceId).is("deleted_at", null).maybeSingle()
+    if (documentError) return dbError("esign document lookup", documentError, 500)
+    if (!document) return errorResponse("Document not found", 404)
+
+    const { data: version, error: versionError } = await supabase.from("document_versions")
+      .select("id, workspace_id, document_id, version_number, storage_bucket, storage_path, mime_type, checksum_sha256")
+      .eq("id", body.document_version_id).eq("workspace_id", workspace.workspaceId)
+      .eq("document_id", document.id).maybeSingle()
+    if (versionError) return dbError("esign document revision lookup", versionError, 500)
+    if (!version) return errorResponse("The selected document revision was not found", 404)
+    if (!version.storage_path || version.storage_bucket !== "documents" || version.mime_type !== DOCX_MIME) {
+      return errorResponse("Only saved DOCX file revisions can currently be sent for electronic signature", 415)
+    }
+    if (!/^[0-9a-f]{64}$/.test(version.checksum_sha256 || "")) {
+      return errorResponse("This revision has no verified integrity hash. Save a fresh revision before signing.", 409)
+    }
+
+    const { data: settings, error: settingsError } = await supabase.from("workspace_document_settings")
+      .select("esign_consent_text_ciphertext, esign_consent_text_sha256, esign_consent_version")
+      .eq("workspace_id", workspace.workspaceId).maybeSingle()
+    if (settingsError) return dbError("esign consent settings", settingsError, 500)
+    if (!settings?.esign_consent_text_ciphertext || !settings.esign_consent_version || !settings.esign_consent_text_sha256) {
+      return errorResponse("Electronic-signing consent must be configured in this workspace before sending documents", 409)
+    }
+    const consentText = decryptWorkspaceEsignConsentText(settings.esign_consent_text_ciphertext)
+    const consentHash = createHash("sha256").update(consentText, "utf8").digest("hex")
+    if (consentHash !== settings.esign_consent_text_sha256) {
+      return errorResponse("Workspace electronic-signing consent failed its integrity check", 409)
+    }
+
+    const service = createServiceClient()
+    if (!service) return errorResponse("E-signature is not configured", 503)
+
+    await service.from("esign_requests").update({ status: "void", voided_at: new Date().toISOString() })
+      .eq("workspace_id", workspace.workspaceId).eq("document_id", document.id).eq("user_id", userId)
+      .in("status", ["sent", "viewed"])
+
+    const token = createSignToken()
+    const { error: insertError } = await service.from("esign_requests").insert({
+      user_id: userId,
+      workspace_id: workspace.workspaceId,
+      document_id: document.id,
+      document_version_id: version.id,
+      tenant_id: document.tenant_id,
+      template_id: null,
+      fields: {},
+      fields_ciphertext: encryptSignatureRequestField("fields", "{}"),
+      signer_email_ciphertext: encryptSignatureRequestField("signer_email", recipientEmail),
+      source_document_hash: version.checksum_sha256,
+      token_hash: token.hash,
+      expires_at: token.expiresAt.toISOString(),
+      status: "sent",
+    })
+    if (insertError) return dbError("esign version-bound request", insertError, 500)
+
+    const origin = process.env.NEXT_PUBLIC_APP_URL || request.headers.get("origin") || new URL(request.url).origin
+    const safeDocument = decryptRow("documents", document as Record<string, any>)
+    return successResponse({
+      url: origin.replace(/\/$/, "") + "/sign/" + token.raw,
+      expires_at: token.expiresAt.toISOString(),
+      days: SIGN_TOKEN_DAYS,
+      document_id: document.id,
+      document_name: safeDocument.name,
+      document_version_id: version.id,
+      version_number: version.version_number,
+    })
+  } catch (error) {
+    if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
+    throw error
   }
-  const meta = getTemplate(body.template_id)
-  if (!meta) throw new HttpError("Unknown template", 404)
-
-  const { data: tenant, error } = await supabase
-    .from("tenants")
-    .select("id")
-    .eq("id", body.tenant_id)
-    .eq("user_id", userId)
-    .maybeSingle()
-  if (error) return dbError("esign tenant lookup", error, 500)
-  if (!tenant) return errorResponse("Tenant not found", 404)
-
-  const service = createServiceClient()
-  if (!service) return errorResponse("E-signature is not configured", 503)
-
-  await service
-    .from("esign_requests")
-    .update({ status: "void", voided_at: new Date().toISOString() })
-    .eq("tenant_id", body.tenant_id)
-    .eq("template_id", body.template_id)
-    .eq("user_id", userId)
-    .in("status", ["sent", "viewed"])
-
-  const token = createSignToken()
-  const { error: insertError } = await service.from("esign_requests").insert({
-    user_id: userId,
-    tenant_id: body.tenant_id,
-    template_id: body.template_id,
-    fields: body.fields || {},
-    token_hash: token.hash,
-    expires_at: token.expiresAt.toISOString(),
-    status: "sent",
-  })
-  if (insertError) return dbError("esign insert", insertError, 500)
-
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    request.headers.get("origin") ||
-    new URL(request.url).origin
-
-  return successResponse({
-    url: `${origin.replace(/\/$/, "")}/sign/${token.raw}`,
-    expires_at: token.expiresAt.toISOString(),
-    days: SIGN_TOKEN_DAYS,
-    template: meta.title,
-  })
 })
 
-/** GET /api/esign?tenant_id= — signing history for a tenant. */
 export const GET = withAuth(async (request, { supabase, userId }) => {
   const tenantId = new URL(request.url).searchParams.get("tenant_id")
-  let query = supabase
-    .from("esign_requests")
-    .select("id, tenant_id, template_id, status, created_at, signed_at, signer_name")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(25)
-  if (tenantId) query = query.eq("tenant_id", tenantId)
+  try {
+    const workspace = await resolveDocumentWorkspace(supabase, userId)
+    const service = createServiceClient()
+    if (!service) return errorResponse("E-signature is not configured", 503)
 
-  const { data, error } = await query
-  if (error) return dbError("esign list", error, 500)
-  return successResponse(data || [])
+    let currentQuery = service.from("esign_requests")
+      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext")
+      .eq("workspace_id", workspace.workspaceId).order("created_at", { ascending: false }).limit(25)
+    let legacyQuery = service.from("esign_requests")
+      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext")
+      .eq("user_id", userId).is("workspace_id", null).order("created_at", { ascending: false }).limit(25)
+    if (tenantId) {
+      currentQuery = currentQuery.eq("tenant_id", tenantId)
+      legacyQuery = legacyQuery.eq("tenant_id", tenantId)
+    }
+    const [current, legacy] = await Promise.all([currentQuery, legacyQuery])
+    if (current.error) return dbError("esign workspace list", current.error, 500)
+    if (legacy.error) return dbError("esign legacy list", legacy.error, 500)
+
+    const rows = [...(current.data || []), ...(legacy.data || [])]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 25)
+    const documentIds = [...new Set(rows.map((row) => row.document_id).filter((id): id is string => Boolean(id)))]
+    const names = new Map<string, string>()
+    if (documentIds.length) {
+      const { data: docs, error: docsError } = await service.from("documents").select("id, name").in("id", documentIds)
+      if (docsError) return dbError("esign document names", docsError, 500)
+      for (const doc of docs || []) names.set(doc.id, String(decryptRow("documents", doc as Record<string, any>).name || "Document"))
+    }
+    return successResponse(rows.map((row) => ({
+      id: row.id,
+      tenant_id: row.tenant_id,
+      template_id: row.template_id,
+      document_id: row.document_id,
+      document_name: row.document_id ? names.get(row.document_id) || "Document" : null,
+      status: row.status,
+      created_at: row.created_at,
+      signed_at: row.signed_at,
+      signer_name: row.signer_name_ciphertext
+        ? decryptSignatureRequestField("signer_name", row.signer_name_ciphertext)
+        : row.signer_name || null,
+    })))
+  } catch (error) {
+    if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
+    throw error
+  }
 })
