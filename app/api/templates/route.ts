@@ -13,7 +13,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
       .order("updated_at", { ascending: false })
     if (error) return dbError("workspace templates list", error, 500)
 
-    const versionIds = (templates || []).map((item) => item.current_version_id).filter((id): id is string => Boolean(id))
+    const versionIds = (templates || []).map((item: any) => item.current_version_id).filter((id: any): id is string => Boolean(id))
     const versions = new Map<string, Record<string, any>>()
     if (versionIds.length) {
       const result = await supabase.from("document_template_versions")
@@ -33,7 +33,7 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
       }
     }
 
-    return successResponse((templates || []).map((template) => ({
+    return successResponse((templates || []).map((template: any) => ({
       ...template,
       current_version: versions.get(String(template.current_version_id)) || null,
     })))

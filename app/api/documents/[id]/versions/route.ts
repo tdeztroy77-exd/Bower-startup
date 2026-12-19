@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(async (_req, { supabase, userId }, p
       .order("version_number", { ascending: false })
     if (error) return dbError("document version history", error, 500)
 
-    const versions = await Promise.all((data || []).map(async (version) => {
+    const versions = await Promise.all((data || []).map(async (version: any) => {
       const { original_file_name_ciphertext: originalFileNameCiphertext, content_ciphertext: contentCiphertext, ...metadata } = version
       return {
         ...metadata,

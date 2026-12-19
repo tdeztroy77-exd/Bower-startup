@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { useApiData } from "@/lib/hooks/use-api-data"
 import { useParams } from "next/navigation"
 import Link from "next/link"
@@ -369,7 +370,7 @@ export default function DocumentDetailPage() {
         {revisionError ? <p role="alert" className="mb-2 text-xs text-destructive">{revisionError}</p> : null}
         {versions.length ? (
           <div className="divide-y divide-border/70">
-            {versions.map((version) => (
+            {versions.map((version: any) => (
               <div key={version.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-medium">
@@ -394,7 +395,7 @@ export default function DocumentDetailPage() {
       {deliveries.length ? (
         <Panel title="Delivery history" description="Recorded sends for saved document revisions.">
           <div className="divide-y divide-border/70">
-            {deliveries.map((delivery) => (
+            {deliveries.map((delivery: any) => (
               <div key={delivery.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium">{delivery.recipient_email || "Recipient"}</p>

@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Edit, Loader2, MapPin, Pin } from "lucide-react"
 import Link from "next/link"

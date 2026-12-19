@@ -1,4 +1,5 @@
 import { withAuth, errorResponse, HttpError, dbError } from "@/lib/api"
+import { NextResponse } from "next/server"
 import { resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { decryptDocumentTemplateContent } from "@/lib/documents/content-crypto"
 import { renderDocumentContentAsDocx } from "@/lib/documents/render"
@@ -42,7 +43,7 @@ export const POST = withAuth<{ id: string }>(async (req, { supabase, userId }, p
     const content = decryptDocumentTemplateContent(version.content_ciphertext, version.content_sha256)
     const bytes = new Uint8Array(await renderDocumentContentAsDocx(content))
     const filename = safeFileName(template.name)
-    return new Response(bytes, {
+    return new NextResponse(bytes, {
       status: 200,
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

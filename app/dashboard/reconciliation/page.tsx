@@ -59,7 +59,7 @@ export default async function ReconciliationPage() {
     if (transaction.tenants) transaction.tenants = decryptRow("tenants", transaction.tenants)
     return transaction
   })
-  const safeTenantOptions = (tenantOptions || []).map((tenant: Record<string, any>) => decryptRow("tenants", tenant))
+  const safeTenantOptions = (rawTenantOptions || []).map((tenant: Record<string, any>) => decryptRow("tenants", tenant))
   const recentMatches: RecentMatch[] = safeTransactions.map((transaction: any) => ({
     id: transaction.trans_id || transaction.id,
     billRef: transaction.bill_ref_number || "—",

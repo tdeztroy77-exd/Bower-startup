@@ -58,10 +58,8 @@ export function DocumentUploadForm() {
       if (propertiesResult.error) {
         console.error("[bower] fetch properties error", propertiesResult.error)
       } else {
-        setProperties(propertiesResult.data || [])
       }
 
-      setTenants(tenants || [])
     }
 
     fetchData()

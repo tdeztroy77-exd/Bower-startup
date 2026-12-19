@@ -15,6 +15,7 @@ import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { PropertyOwnershipTransferPanel } from "@/components/property-ownership-transfer-panel"
 import { createClient } from "@/lib/supabase/client"
+import { useApiData } from "@/lib/hooks/use-api-data"
 import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
@@ -65,7 +66,6 @@ export default function PropertyPage() {
         } else {
           setProperty(propRes.data)
         }
-        setTenants(tenantRows || [])
         setRelationships(relationshipsRes.data || [])
         setRelationshipsError(relationshipsRes.error?.message ?? null)
       } catch (error) {
@@ -249,7 +249,7 @@ export default function PropertyPage() {
         >
           {tenants.length > 0 ? (
             <div className="space-y-2">
-              {tenants.map((tenant) => (
+              {tenants.map((tenant: any) => (
                 <div
                   key={tenant.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5"

@@ -2,8 +2,9 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useApiData } from "@/lib/hooks/use-api-data"
+import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -48,8 +49,6 @@ export function NoteForm({ note, isEditing = false }: NoteFormProps) {
         }),
       ])
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-      else setProperties(propertiesResult.data || [])
-      setTenants(tenants || [])
     }
     fetchData()
   }, [])

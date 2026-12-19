@@ -9,6 +9,8 @@ import { isSafeDocumentStoragePath, DOCUMENT_STORAGE_BUCKET } from "@/lib/docume
 
 export const dynamic = "force-dynamic"
 
+const MAX_BYTES = 10 * 1024 * 1024
+
 const SUPPORTED_TYPES: Record<string, { ext: string; extensions: string[] }> = {
   "application/pdf": { ext: "pdf", extensions: ["pdf"] },
   "application/msword": { ext: "doc", extensions: ["doc"] },

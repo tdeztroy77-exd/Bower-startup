@@ -1,4 +1,5 @@
 import { withAuth, errorResponse, dbError } from "@/lib/api"
+import { NextResponse } from "next/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 import { resolveDocumentWorkspaceForDocument, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { decryptDocumentContent } from "@/lib/documents/content-crypto"
@@ -50,7 +51,7 @@ export const POST = withAuth<{ id: string }>(async (_request, { supabase, userId
     }
 
     const name = safeName(String(document.name || "document"))
-    return new Response(new Uint8Array(bytes), {
+    return new NextResponse(new Uint8Array(bytes), {
       status: 200,
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

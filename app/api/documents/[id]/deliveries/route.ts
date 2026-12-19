@@ -10,7 +10,7 @@ export const GET = withAuth<{ id: string }>(async (_request, { supabase, userId 
       .eq("workspace_id", workspace.workspaceId).eq("document_id", params.id)
       .order("created_at", { ascending: false }).limit(100)
     if (error) return dbError("document delivery history", error, 500)
-    return successResponse((data || []).map((delivery) => ({
+    return successResponse((data || []).map((delivery: any) => ({
       id: delivery.id,
       document_version_id: delivery.document_version_id,
       channel: delivery.channel,

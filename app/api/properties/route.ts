@@ -30,7 +30,7 @@ const PROPERTY_FIELDS = [
   "assigned_member_id",
 ] as const
 
-export const GET = withAuth(async (req: NextRequest, { supabase }) => {
+export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const { searchParams } = new URL(req.url)
   const contexts = await listCompanyContexts(supabase, userId)
   const companyIds = contexts.map(({ company }) => company.id)

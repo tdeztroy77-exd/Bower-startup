@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useApiData } from "@/lib/hooks/use-api-data"
 import {
@@ -194,11 +195,11 @@ export default function MaintenancePage() {
     fetchMaintenanceRequests()
   }, [])
 
-  const openRequests = maintenanceRequests.filter((req) => req.status === "open")
-  const inProgressRequests = maintenanceRequests.filter((req) => req.status === "in_progress")
-  const completedRequests = maintenanceRequests.filter((req) => req.status === "completed")
+  const openRequests = maintenanceRequests.filter((req: any) => req.status === "open")
+  const inProgressRequests = maintenanceRequests.filter((req: any) => req.status === "in_progress")
+  const completedRequests = maintenanceRequests.filter((req: any) => req.status === "completed")
   const urgentOpen = maintenanceRequests.filter(
-    (req) =>
+    (req: any) =>
       (req.priority || "").toLowerCase() === "urgent" &&
       req.status !== "completed" &&
       req.status !== "cancelled",

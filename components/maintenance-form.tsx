@@ -4,6 +4,7 @@ import type React from "react"
 
 import { useState, useEffect } from "react"
 import { useApiData } from "@/lib/hooks/use-api-data"
+import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -58,8 +59,6 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
         }),
       ])
       if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-      else setProperties(propertiesResult.data || [])
-      setTenants(tenants || [])
     }
     fetchData()
   }, [])

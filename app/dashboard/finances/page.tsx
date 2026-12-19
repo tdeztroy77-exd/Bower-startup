@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useApiData } from "@/lib/hooks/use-api-data"
 import { Plus, Receipt, Repeat } from "lucide-react"
@@ -82,16 +83,16 @@ export default function FinancesPage() {
     value <= new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().slice(0, 10)
   )
   const totalRentDue = rentPayments
-    .filter((payment) => inCurrentMonth(payment.due_date))
-    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    .filter((payment: any) => inCurrentMonth(payment.due_date))
+    .reduce((sum: any, payment: any) => sum + Number(payment.amount || 0), 0)
   const totalRentPaid = rentPayments
-    .filter((payment) => (payment.status === "paid" || payment.status === "completed") && inCurrentMonth(payment.paid_date || payment.payment_date))
-    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
-  const totalExpenses = expenses?.reduce((sum, expense) => sum + Number(expense.amount || 0), 0) || 0
+    .filter((payment: any) => (payment.status === "paid" || payment.status === "completed") && inCurrentMonth(payment.paid_date || payment.payment_date))
+    .reduce((sum: any, payment: any) => sum + Number(payment.amount || 0), 0)
+  const totalExpenses = expenses?.reduce((sum: any, expense: any) => sum + Number(expense.amount || 0), 0) || 0
   const netIncome = totalRentPaid - totalExpenses
   const collectRate = totalRentDue > 0 ? Math.round((totalRentPaid / totalRentDue) * 100) : 0
   const collectRateLabel = shareLabel(totalRentPaid, totalRentDue)
-  const paidCount = rentPayments.filter((payment) => payment.status === "paid" || payment.status === "completed").length
+  const paidCount = rentPayments.filter((payment: any) => payment.status === "paid" || payment.status === "completed").length
   const unpaidCount = Math.max(0, rentPayments.length - paidCount)
   const outstanding = Math.max(0, totalRentDue - totalRentPaid)
 
@@ -295,7 +296,7 @@ export default function FinancesPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rentPayments.map((payment) => (
+                    {rentPayments.map((payment: any) => (
                       <tr key={payment.id}>
                         <td className="font-medium text-foreground">{tenantName(payment.tenants)}</td>
                         <td className="text-muted-foreground">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</td>
@@ -340,7 +341,7 @@ export default function FinancesPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {expenses.map((expense) => (
+                    {expenses.map((expense: any) => (
                       <tr key={expense.id}>
                         <td>
                           <div className="flex flex-wrap items-center gap-1.5">
