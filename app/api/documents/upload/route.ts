@@ -40,13 +40,6 @@ function looksLikeMarkup(buf: Buffer) {
   const head = buf.subarray(0, 512).toString("utf8").trimStart().toLowerCase()
   return ["<!doctype html", "<html", "<script", "<svg", "<iframe", "<object", "<?xml"].some((value) => head.startsWith(value))
 }
-function sanitiseFileName(name: string) {
-  const base = name.split(/[\\/]/).pop() ?? ""
-  let cleaned = base.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.{2,}/g, ".").replace(/^[.]+/, "")
-  if (!cleaned) cleaned = "upload"
-  return cleaned.slice(0, 80)
-}
-
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const form = await req.formData().catch(() => null)
   if (!form) throw new HttpError("Expected multipart/form-data", 400)
@@ -116,9 +109,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     if (latestError) return dbError("document revision lookup", latestError, 500)
     const versionNumber = Number(latest?.[0]?.version_number || 0) + 1
     const versionId = randomUUID()
-    const baseName = sanitiseFileName(rawName.replace(/\\.[^.]*$/, ""))
     const path = "workspaces/" + workspace.workspaceId + "/members/" + userId +
-      "/documents/" + documentId + "/" + versionId + "/" + baseName + "." + storedExtension
+      "/documents/" + documentId + "/" + versionId + "/file." + storedExtension
     if (!isSafeDocumentStoragePath(path)) throw new HttpError("Invalid storage path", 400)
 
     const { error: storageError } = await supabase.storage.from(DOCUMENT_STORAGE_BUCKET)
