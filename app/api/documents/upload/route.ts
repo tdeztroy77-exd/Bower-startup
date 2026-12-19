@@ -9,8 +9,6 @@ import { isSafeDocumentStoragePath, DOCUMENT_STORAGE_BUCKET } from "@/lib/docume
 
 export const dynamic = "force-dynamic"
 
-const MAX_BYTES = 10 * 1024 * 1024
-
 const SUPPORTED_TYPES: Record<string, { ext: string; extensions: string[] }> = {
   "application/pdf": { ext: "pdf", extensions: ["pdf"] },
   "application/msword": { ext: "doc", extensions: ["doc"] },
@@ -44,7 +42,7 @@ function looksLikeMarkup(buf: Buffer) {
 }
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   const contentLength = Number(req.headers.get("content-length") || 0)
-  if (contentLength > MAX_BYTES + 64 * 1024) throw new HttpError("Upload too large (max 10 MB)", 413)
+  if (contentLength > 128 * 1024 * 1024) throw new HttpError("Upload too large", 413)
 
   const form = await req.formData().catch(() => null)
   if (!form) throw new HttpError("Expected multipart/form-data", 400)
