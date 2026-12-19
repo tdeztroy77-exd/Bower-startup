@@ -21,8 +21,11 @@ begin
     raise exception 'Properties workspace ownership is required before document migration 89';
   end if;
 
-  if not exists (select 1 from storage.buckets where id = 'documents') then
-    raise exception 'The private documents Storage bucket must exist before document migration 89';
+  if not exists (
+    select 1 from storage.buckets
+    where id = 'documents' and file_size_limit is not null
+  ) then
+    raise exception 'The private documents Storage bucket must have a configured file size limit before migration 89';
   end if;
 
   if exists (
@@ -365,7 +368,7 @@ insert into public.workspace_document_settings (
 )
 select
   w.id,
-  coalesce(b.file_size_limit, 10485760),
+  b.file_size_limit,
   coalesce(b.allowed_mime_types, '{}'::text[])
 from public.workspaces w
 left join storage.buckets b on b.id = 'documents'
@@ -856,15 +859,24 @@ language plpgsql
 security definer
 set search_path = pg_catalog, public, private
 as $function$
+declare
+  v_file_size_limit bigint;
+  v_allowed_mime_types text[];
 begin
+  select b.file_size_limit, coalesce(b.allowed_mime_types, '{}'::text[])
+    into v_file_size_limit, v_allowed_mime_types
+    from storage.buckets b
+   where b.id = 'documents';
+
+  if v_file_size_limit is null then
+    raise exception 'documents_storage_bucket_configuration_missing';
+  end if;
+
   insert into public.workspace_document_settings (
     workspace_id, max_upload_bytes, allowed_mime_types
+  ) values (
+    new.id, v_file_size_limit, v_allowed_mime_types
   )
-  select new.id,
-         coalesce(b.file_size_limit, 10485760),
-         coalesce(b.allowed_mime_types, '{}'::text[])
-  from (select 1) seed
-  left join storage.buckets b on b.id = 'documents'
   on conflict (workspace_id) do nothing;
   return new;
 end;
