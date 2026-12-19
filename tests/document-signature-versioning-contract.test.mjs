@@ -15,6 +15,7 @@ test("new signing requests bind to an exact immutable source version", () => {
   assert.match(migration, /esign_requests_workspace_document_fk/)
   assert.match(migration, /esign_source_version_must_match_document_workspace/)
   assert.match(migration, /esign_source_hash_must_match_immutable_document_version/)
+  assert.match(migration, /v_source_hash is distinct from new.source_document_hash/)
   assert.match(migration, /document_binding_check/)
   assert.match(migration, /fields_ciphertext is not null/)
   assert.match(migration, /signer_email_ciphertext is not null/)

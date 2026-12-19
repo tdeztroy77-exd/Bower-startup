@@ -42,6 +42,7 @@ test("document revisions are immutable, sequential and workspace-bound", () => {
   assert.match(migration, /current_document_version_must_belong_to_document/)
   assert.match(migration, /checksum_sha256/)
   assert.match(migration, /content_sha256/)
+  assert.match(migration, /content_sha256 text not null/)
   assert.match(migration, /document_versions_content_hash_required/)
   assert.match(migration, /original_file_name_ciphertext/)
   assert.match(migration, /content_ciphertext/)
