@@ -10,7 +10,7 @@ import { DirectoryToolbar } from "./directory-toolbar"
 import { InviteDialog } from "./invite-dialog"
 import { MemberRow } from "./member-row"
 import { MemberSheet } from "./member-sheet"
-import { departmentsOf } from "@/lib/company/directory"
+import { departmentsOf } from "@/lib/company/member-utils"
 import { usePresence } from "./presence-provider"
 import { ProfileSheet } from "@/components/profile/profile-sheet"
 
