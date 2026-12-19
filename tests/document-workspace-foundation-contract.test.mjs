@@ -40,6 +40,7 @@ test("document revisions are immutable, sequential and workspace-bound", () => {
   assert.match(migration, /set_document_current_version_after_insert/)
   assert.match(migration, /current_document_version_must_belong_to_document/)
   assert.match(migration, /checksum_sha256/)
+  assert.match(migration, /document_id::text \\|\\| '\/' \\|\\| id::text/)
 })
 
 test("customer-created templates have immutable saved revisions and no seeded content", () => {
@@ -69,6 +70,7 @@ test("workspace document settings and Storage policies preserve existing objects
   assert.match(migration, /workspaces\/\{workspace_id\}\/members\/\{user_id\}\/documents/)
   assert.match(migration, /workspace_documents_select_member/)
   assert.match(migration, /workspace_documents_insert_member/)
+  assert.match(migration, /where v\\.storage_bucket = 'documents'[\\s\\S]*?and v\\.storage_path = name/)
   assert.match(migration, /Existing user-folder Storage policies remain in place/)
   assert.doesNotMatch(migration, /delete from storage\.objects/i)
 })
