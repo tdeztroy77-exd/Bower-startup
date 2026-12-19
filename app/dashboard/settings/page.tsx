@@ -110,7 +110,13 @@ const workspaces = [
 
 const connectedApps = ["Slack", "Google Calendar", "QuickBooks", "Stripe"]
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string }>
+}) {
+  const { section: selectedSection } = await searchParams
+  const section = selectedSection || "admin-general"
   const supabase = await createClient()
 
   const {
@@ -174,9 +180,9 @@ export default async function SettingsPage() {
         </p>
       </header>
 
-      <CategoryTitle>Admin</CategoryTitle>
 
-      <SettingsCard id="admin-general" title="General" description="Who you are and how the workspace is named.">
+      {section === "admin-general" && (
+<SettingsCard id="admin-general" title="General" description="Who you are and how the workspace is named.">
         <form action={updateProfile}>
           <div className="divide-y divide-border/60">
             <SettingRow label="Workspace avatar" hint="Shown in the sidebar and top bar.">
@@ -205,21 +211,27 @@ export default async function SettingsPage() {
           </CardFooter>
         </form>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-people" title="People" description="Invite, manage and remove workspace members.">
+      {section === "admin-people" && (
+<SettingsCard id="admin-people" title="People" description="Invite, manage and remove workspace members.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Manage members, roles and access from the People page.</p>
           <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/company">Open people</Link></Button>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-team" title="Team" description="Team structure and shared ownership.">
+      {section === "admin-team" && (
+<SettingsCard id="admin-team" title="Team" description="Team structure and shared ownership.">
         <div className="px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Create teams and assign shared spaces, tasks and reports.</p>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-upgrade" title="Upgrade" description="Plan limits and premium features.">
+      {section === "admin-upgrade" && (
+<SettingsCard id="admin-upgrade" title="Upgrade" description="Plan limits and premium features.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <p className="text-[13.5px] font-medium text-foreground">Current plan: Starter</p>
@@ -228,15 +240,19 @@ export default async function SettingsPage() {
           <Button size="sm" className="rounded-lg">Upgrade plan</Button>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-billing" title="Billing" description="Payment method, invoices and plan usage.">
+      {section === "admin-billing" && (
+<SettingsCard id="admin-billing" title="Billing" description="Payment method, invoices and plan usage.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Manage billing and view invoices.</p>
           <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><Link href="/dashboard/billing">Open billing</Link></Button>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-roles" title="Roles & permissions" description="Control what each role can do.">
+      {section === "admin-roles" && (
+<SettingsCard id="admin-roles" title="Roles & permissions" description="Control what each role can do.">
         <div className="divide-y divide-border/60">
           {["Owner", "Admin", "Manager", "Member", "Viewer"].map((role) => (
             <div key={role} className="flex items-center justify-between px-5 py-3">
@@ -249,14 +265,18 @@ export default async function SettingsPage() {
           ))}
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-audit" title="Audit logs" description="Track changes made in the workspace.">
+      {section === "admin-audit" && (
+<SettingsCard id="admin-audit" title="Audit logs" description="Track changes made in the workspace.">
         <div className="px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Recent admin actions will appear here.</p>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-connections" title="Connections" description="Connected services and accounts.">
+      {section === "admin-connections" && (
+<SettingsCard id="admin-connections" title="Connections" description="Connected services and accounts.">
         <div className="divide-y divide-border/60">
           {connectedApps.map((app) => (
             <div key={app} className="flex items-center justify-between px-5 py-3">
@@ -266,8 +286,10 @@ export default async function SettingsPage() {
           ))}
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="admin-security" title="Security" description="Password, account protection and active sessions.">
+      {section === "admin-security" && (
+<SettingsCard id="admin-security" title="Security" description="Password, account protection and active sessions.">
         <div className="divide-y divide-border/60">
           <div className="p-5"><ChangePasswordForm /></div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -303,10 +325,11 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <CategoryTitle>Features</CategoryTitle>
 
-      <SettingsCard id="features-automations" title="Automations" description="Rules that run when work changes.">
+      {section === "features-automations" && (
+<SettingsCard id="features-automations" title="Automations" description="Rules that run when work changes.">
         <div className="divide-y divide-border/60">
           <SettingRow label="Enable automations" hint="Run automated actions on task changes.">
             <div className="flex sm:justify-end"><Switch defaultChecked /></div>
@@ -317,8 +340,10 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="features-spaces" title="Spaces" description="Team spaces and shared access.">
+      {section === "features-spaces" && (
+<SettingsCard id="features-spaces" title="Spaces" description="Team spaces and shared access.">
         <div className="divide-y divide-border/60">
           {spaces.map((space) => (
             <div key={space.name} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -334,8 +359,10 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="features-task-types" title="Task types" description="Custom types used across the workspace.">
+      {section === "features-task-types" && (
+<SettingsCard id="features-task-types" title="Task types" description="Custom types used across the workspace.">
         <div className="divide-y divide-border/60">
           {taskTypes.map((type) => (
             <div key={type} className="flex items-center justify-between px-5 py-3">
@@ -348,8 +375,10 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="features-time-tracking" title="Time tracking" description="Set workspace-wide rules for how time is tracked, rounded, locked and approved.">
+      {section === "features-time-tracking" && (
+<SettingsCard id="features-time-tracking" title="Time tracking" description="Set workspace-wide rules for how time is tracked, rounded, locked and approved.">
         <div className="divide-y divide-border/60">
           <SettingRow label="Enable time tracking" hint="Allow time entries on tasks.">
             <div className="flex sm:justify-end"><Switch defaultChecked /></div>
@@ -382,8 +411,10 @@ export default async function SettingsPage() {
           </SettingRow>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="features-work-schedules" title="Work schedules" description="Working hours and availability.">
+      {section === "features-work-schedules" && (
+<SettingsCard id="features-work-schedules" title="Work schedules" description="Working hours and availability.">
         <div className="divide-y divide-border/60">
           <SettingRow label="Work week" hint="Days considered working days.">
             <Select defaultValue="mon-fri">
@@ -400,10 +431,11 @@ export default async function SettingsPage() {
           </SettingRow>
         </div>
       </SettingsCard>
+)}
 
-      <CategoryTitle>Integrations</CategoryTitle>
 
-      <SettingsCard id="integrations-apps" title="App center" description="Install and manage integrations.">
+      {section === "integrations-apps" && (
+<SettingsCard id="integrations-apps" title="App center" description="Install and manage integrations.">
         <div className="divide-y divide-border/60">
           {connectedApps.map((app) => (
             <div key={app} className="flex items-center justify-between px-5 py-3">
@@ -416,8 +448,10 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="integrations-import-export" title="Imports & exports" description="Bring in tasks, docs and chats from another tool or a file.">
+      {section === "integrations-import-export" && (
+<SettingsCard id="integrations-import-export" title="Imports & exports" description="Bring in tasks, docs and chats from another tool or a file.">
         <div className="divide-y divide-border/60">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div>
@@ -443,8 +477,10 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="integrations-email" title="Email integration" description="Send and receive emails without leaving Bower.">
+      {section === "integrations-email" && (
+<SettingsCard id="integrations-email" title="Email integration" description="Send and receive emails without leaving Bower.">
         <div className="divide-y divide-border/60">
           <SettingRow label="Enable email integration" hint="Send and receive email in this workspace.">
             <div className="flex sm:justify-end"><Switch defaultChecked={false} /></div>
@@ -472,10 +508,11 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <CategoryTitle>My settings</CategoryTitle>
 
-      <SettingsCard id="my-preferences" title="Preferences" description="Personal information, appearance, language and typing.">
+      {section === "my-preferences" && (
+<SettingsCard id="my-preferences" title="Preferences" description="Personal information, appearance, language and typing.">
         <div className="divide-y divide-border/60">
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Profile</p>
@@ -637,8 +674,10 @@ export default async function SettingsPage() {
           <Button size="sm" className="rounded-lg">Save preferences</Button>
         </CardFooter>
       </SettingsCard>
+)}
 
-      <SettingsCard id="my-notifications" title="Notifications" description="Choose which inbox, email, browser and mobile notifications you receive.">
+      {section === "my-notifications" && (
+<SettingsCard id="my-notifications" title="Notifications" description="Choose which inbox, email, browser and mobile notifications you receive.">
         <form action={updateNotifications}>
           <div className="divide-y divide-border/60">
             {notificationRows.map((item) => (
@@ -659,8 +698,10 @@ export default async function SettingsPage() {
           <div className="mt-3"><SmsSettingsCard /></div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="my-workspaces" title="Workspaces" description="Connected workspaces and creation.">
+      {section === "my-workspaces" && (
+<SettingsCard id="my-workspaces" title="Workspaces" description="Connected workspaces and creation.">
         <div className="divide-y divide-border/60">
           {workspaces.map((workspace) => (
             <div key={workspace.name} className="flex items-center justify-between gap-3 px-5 py-3">
@@ -701,15 +742,19 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="my-chat" title="Chat" description="Chat and messaging preferences.">
+      {section === "my-chat" && (
+<SettingsCard id="my-chat" title="Chat" description="Chat and messaging preferences.">
         <div className="divide-y divide-border/60">
           <SettingRow label="Enable chat" hint="Allow direct messages and channels."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
           <SettingRow label="Email notifications for chat" hint="Send chat mentions by email."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
         </div>
       </SettingsCard>
+)}
 
-      <SettingsCard id="my-backups" title="Backups" description="Backup and restore workspace data.">
+      {section === "my-backups" && (
+<SettingsCard id="my-backups" title="Backups" description="Backup and restore workspace data.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Create a backup or restore from a previous one.</p>
           <div className="flex gap-2">
@@ -718,15 +763,17 @@ export default async function SettingsPage() {
           </div>
         </div>
       </SettingsCard>
+)}
 
-      <CategoryTitle>Help</CategoryTitle>
 
-      <SettingsCard id="help-center" title="Help center" description="Documentation and support.">
+      {section === "help-center" && (
+<SettingsCard id="help-center" title="Help center" description="Documentation and support.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Read guides and contact support.</p>
           <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><Link href="/help">Open help center</Link></Button>
         </div>
       </SettingsCard>
+)}
 
       <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3">

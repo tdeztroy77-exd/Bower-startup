@@ -124,43 +124,43 @@ const settingsGroups: NavGroup[] = [
   {
     label: "Admin",
     items: [
-      { name: "General", href: "/dashboard/settings#admin-general", icon: Settings },
-      { name: "People", href: "/dashboard/settings#admin-people", icon: Users },
-      { name: "Team", href: "/dashboard/settings#admin-team", icon: Users },
-      { name: "Upgrade", href: "/dashboard/settings#admin-upgrade", icon: Sparkles },
-      { name: "Billing", href: "/dashboard/settings#admin-billing", icon: CreditCard },
-      { name: "Roles & permissions", href: "/dashboard/settings#admin-roles", icon: Shield },
-      { name: "Audit logs", href: "/dashboard/settings#admin-audit", icon: ClipboardList },
-      { name: "Connections", href: "/dashboard/settings#admin-connections", icon: Plug },
-      { name: "Security", href: "/dashboard/settings#admin-security", icon: ShieldAlert },
+      { name: "General", href: "/dashboard/settings?section=admin-general", icon: Settings },
+      { name: "People", href: "/dashboard/settings?section=admin-people", icon: Users },
+      { name: "Team", href: "/dashboard/settings?section=admin-team", icon: Users },
+      { name: "Upgrade", href: "/dashboard/settings?section=admin-upgrade", icon: Sparkles },
+      { name: "Billing", href: "/dashboard/settings?section=admin-billing", icon: CreditCard },
+      { name: "Roles & permissions", href: "/dashboard/settings?section=admin-roles", icon: Shield },
+      { name: "Audit logs", href: "/dashboard/settings?section=admin-audit", icon: ClipboardList },
+      { name: "Connections", href: "/dashboard/settings?section=admin-connections", icon: Plug },
+      { name: "Security", href: "/dashboard/settings?section=admin-security", icon: ShieldAlert },
     ],
   },
   {
     label: "Features",
     items: [
-      { name: "Automations", href: "/dashboard/settings#features-automations", icon: Zap },
-      { name: "Spaces", href: "/dashboard/settings#features-spaces", icon: Layers },
-      { name: "Task types", href: "/dashboard/settings#features-task-types", icon: Tag },
-      { name: "Time tracking", href: "/dashboard/settings#features-time-tracking", icon: Timer },
-      { name: "Work schedules", href: "/dashboard/settings#features-work-schedules", icon: CalendarDays },
+      { name: "Automations", href: "/dashboard/settings?section=features-automations", icon: Zap },
+      { name: "Spaces", href: "/dashboard/settings?section=features-spaces", icon: Layers },
+      { name: "Task types", href: "/dashboard/settings?section=features-task-types", icon: Tag },
+      { name: "Time tracking", href: "/dashboard/settings?section=features-time-tracking", icon: Timer },
+      { name: "Work schedules", href: "/dashboard/settings?section=features-work-schedules", icon: CalendarDays },
     ],
   },
   {
     label: "Integrations",
     items: [
-      { name: "App center", href: "/dashboard/settings#integrations-apps", icon: Grid3x3 },
-      { name: "Imports & exports", href: "/dashboard/settings#integrations-import-export", icon: ArrowDownUp },
-      { name: "Email", href: "/dashboard/settings#integrations-email", icon: Mail },
+      { name: "App center", href: "/dashboard/settings?section=integrations-apps", icon: Grid3x3 },
+      { name: "Imports & exports", href: "/dashboard/settings?section=integrations-import-export", icon: ArrowDownUp },
+      { name: "Email", href: "/dashboard/settings?section=integrations-email", icon: Mail },
     ],
   },
   {
     label: "My settings",
     items: [
-      { name: "Preferences", href: "/dashboard/settings#my-preferences", icon: SlidersHorizontal },
-      { name: "Notifications", href: "/dashboard/settings#my-notifications", icon: Bell },
-      { name: "Workspaces", href: "/dashboard/settings#my-workspaces", icon: Briefcase },
-      { name: "Chat", href: "/dashboard/settings#my-chat", icon: MessageSquare },
-      { name: "Backups", href: "/dashboard/settings#my-backups", icon: Archive },
+      { name: "Preferences", href: "/dashboard/settings?section=my-preferences", icon: SlidersHorizontal },
+      { name: "Notifications", href: "/dashboard/settings?section=my-notifications", icon: Bell },
+      { name: "Workspaces", href: "/dashboard/settings?section=my-workspaces", icon: Briefcase },
+      { name: "Chat", href: "/dashboard/settings?section=my-chat", icon: MessageSquare },
+      { name: "Backups", href: "/dashboard/settings?section=my-backups", icon: Archive },
     ],
   },
   {
@@ -302,7 +302,7 @@ function SidebarContent({
                   <div className="flex flex-col gap-0.5">
                     {group.items.map((item) => {
                       const active =
-                        settingsMode && item.href.includes("#")
+                        settingsMode && (item.href.includes("#") || item.href.includes("?"))
                           ? false
                           : isActiveHref(pathname, item.href)
                       const childActive = item.children?.some((child) =>

@@ -31,8 +31,8 @@
   --popover-foreground: #151b17;
 
   /* Bower forest: actions, links, fills, charts, money-positive states. */
-  --primary: #17624a;
-  --primary-foreground: #fdfbf5;
+  --primary: #111111;
+  --primary-foreground: #fafafa;
 
   /* Sage surface for icon tiles and selected states. */
   --secondary: #e9f0e9;
@@ -42,8 +42,8 @@
   --muted-foreground: #687069;
 
   /* Clay: the one warm accent, used sparingly. */
-  --accent: #f2e6d7;
-  --accent-foreground: #6d4327;
+  --accent: #f2f2f2;
+  --accent-foreground: #111111;
 
   --destructive: #b0443b;
   --destructive-foreground: #ffffff;
@@ -57,7 +57,7 @@
   --info: #3f6e8c;
   --info-foreground: #ffffff;
 
-  --clay: #b5764a;
+  --clay: #737373;
 
   /* Violet: the company-directory hue for admin/holiday chips. */
   --violet: #6d4ba3;
@@ -70,20 +70,20 @@
   /* Brand ink — the deep forest surface. The one place the palette goes
      dark: the company band, the footer, the auth aside, the invitation
      email header. It anchors a warm cream workspace. */
-  --brand-ink: #0e3b2c;
-  --brand-ink-soft: #144a37;
-  --brand-ink-foreground: #f1f6f2;
-  --brand-ink-muted: #a3c2b4;
+  --brand-ink: #0a0a0a;
+  --brand-ink-soft: #1a1a1a;
+  --brand-ink-foreground: #fafafa;
+  --brand-ink-muted: #a3a3a3;
   /* Warm sand, for accents that sit on an ink surface. */
-  --brand-ink-accent: #e3b489;
+  --brand-ink-accent: #d4d4d4;
 
   /* Live — the signal hue for presence and activity states. */
-  --live: #2c7a57;
+  --live: #111111;
   --live-foreground: #ffffff;
 
   --border: #e2dccf;
   --input: #ffffff;
-  --ring: #17624a;
+  --ring: #111111;
 
   --chart-1: #17624a;
   --chart-2: #d9a36a;
@@ -95,12 +95,12 @@
 
   --sidebar: #ffffff;
   --sidebar-foreground: #4e5a52;
-  --sidebar-primary: #17624a;
+  --sidebar-primary: #111111;
   --sidebar-primary-foreground: #fdfbf5;
-  --sidebar-accent: #e9f0e9;
-  --sidebar-accent-foreground: #1c4a39;
+  --sidebar-accent: #f2f2f2;
+  --sidebar-accent-foreground: #111111;
   --sidebar-border: #ece7db;
-  --sidebar-ring: #17624a;
+  --sidebar-ring: #111111;
 
   --shadow-card: 0 1px 2px rgba(28, 35, 29, 0.04), 0 8px 24px -20px rgba(28, 35, 29, 0.24);
   --shadow-lift: 0 2px 4px rgba(28, 35, 29, 0.05), 0 18px 40px -28px rgba(28, 35, 29, 0.38);
@@ -116,8 +116,8 @@
   --popover: #171d18;
   --popover-foreground: #edf1ea;
 
-  --primary: #7fc3a4;
-  --primary-foreground: #0b2a1e;
+  --primary: #e5e5e5;
+  --primary-foreground: #0a0a0a;
 
   --secondary: #1c2a22;
   --secondary-foreground: #cbe4d5;
@@ -125,8 +125,8 @@
   --muted: #1c241e;
   --muted-foreground: #b0bcb2;
 
-  --accent: #2a231b;
-  --accent-foreground: #ead7c0;
+  --accent: #262626;
+  --accent-foreground: #e5e5e5;
 
   --destructive: #e07a70;
   --destructive-foreground: #2a0b08;
@@ -140,7 +140,7 @@
   --info: #86aec7;
   --info-foreground: #071433;
 
-  --clay: #d9a36a;
+  --clay: #a3a3a3;
 
   --violet: #b79ce0;
   --violet-foreground: #1b0f33;
@@ -148,18 +148,18 @@
   --brand-clay: #d9a36a;
   --brand-clay-soft: #2a231b;
 
-  --brand-ink: #0a2820;
-  --brand-ink-soft: #11352a;
-  --brand-ink-foreground: #eaf2ee;
-  --brand-ink-muted: #9dbdaf;
-  --brand-ink-accent: #e3b489;
+  --brand-ink: #0a0a0a;
+  --brand-ink-soft: #1a1a1a;
+  --brand-ink-foreground: #fafafa;
+  --brand-ink-muted: #a3a3a3;
+  --brand-ink-accent: #d4d4d4;
 
-  --live: #63c79b;
+  --live: #e5e5e5;
   --live-foreground: #05231b;
 
   --border: #334038;
   --input: #16201a;
-  --ring: #7fc3a4;
+  --ring: #e5e5e5;
 
   --chart-1: #7fc3a4;
   --chart-2: #d9a36a;
@@ -169,12 +169,12 @@
 
   --sidebar: #131a15;
   --sidebar-foreground: #b9c9c0;
-  --sidebar-primary: #7fc3a4;
+  --sidebar-primary: #e5e5e5;
   --sidebar-primary-foreground: #0b2a1e;
-  --sidebar-accent: #1c2a22;
-  --sidebar-accent-foreground: #cbe4d5;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #e5e5e5;
   --sidebar-border: #243028;
-  --sidebar-ring: #7fc3a4;
+  --sidebar-ring: #e5e5e5;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-lift: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
@@ -769,7 +769,7 @@
   --muted: #ece9e0;
   --muted-foreground: #5c6660;
 
-  --accent: #f2e6d7;
+  --accent: #f2f2f2;
   --accent-foreground: #5a3420;
 
   --destructive: #b0443b;
@@ -816,8 +816,8 @@
   --popover: #ffffff;
   --popover-foreground: #151b17;
 
-  --primary: #17624a;
-  --primary-foreground: #fdfbf5;
+  --primary: #111111;
+  --primary-foreground: #fafafa;
 
   --secondary: #e9f0e9;
   --secondary-foreground: #1c4a39;
@@ -825,8 +825,8 @@
   --muted: #efebe1;
   --muted-foreground: #687069;
 
-  --accent: #f2e6d7;
-  --accent-foreground: #6d4327;
+  --accent: #f2f2f2;
+  --accent-foreground: #111111;
 
   --destructive: #b0443b;
   --destructive-foreground: #ffffff;
@@ -842,7 +842,7 @@
 
   --border: #e2dccf;
   --input: #ffffff;
-  --ring: #17624a;
+  --ring: #111111;
 }
 
 /* Proxera-style headings: light weight by default, one <strong> word
