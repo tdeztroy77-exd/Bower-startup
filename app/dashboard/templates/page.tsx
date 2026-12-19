@@ -1,151 +1,179 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { Archive, Download, FileText, Loader2, Plus, Save, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
-import { StatusPill } from "@/components/dashboard/status-pill"
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select"
-import {
-  FileText, Download, Loader2, AlertCircle, CheckCircle2, Sparkles,
-} from "lucide-react"
+import { apiFetch } from "@/lib/api/client"
 
-interface Template {
+type TemplateVersion = {
   id: string
-  title: string
-  description: string
-  category: string
-  pages: number
-  fields: string[]
+  version_number: number
+  content_format: string
+  content: unknown
+  content_sha256: string
+}
+type Template = {
+  id: string
+  name: string
+  description: string | null
+  current_version: TemplateVersion | null
+  updated_at: string
 }
 
-const FIELD_LABELS: Record<string, string> = {
-  landlordName: "Landlord / Agency name",
-  landlordAddress: "Landlord address",
-  landlordId: "Landlord ID / Company reg",
-  tenantName: "Tenant full name",
-  tenantId: "Tenant ID number",
-  tenantPhone: "Tenant phone",
-  propertyName: "Property name",
-  propertyAddress: "Property address",
-  leaseStart: "Lease start date",
-  leaseEnd: "Lease end date",
-  rentAmount: "Monthly rent (KES)",
-  deposit: "Refundable deposit (KES)",
-  periodCovered: "Period covered",
-  amountPaid: "Amount paid (KES)",
-  paymentMethod: "Payment method",
-  reference: "M-Pesa reference",
-  handoverDate: "Handover date",
-  inspectionDate: "Inspection date",
-  inspectionType: "Inspection type",
-  category: "Category",
-  priority: "Priority",
-  description: "Description",
-  preferredTime: "Preferred access time",
-  requestDate: "Request date",
-  terminationDate: "Termination effective date",
-  reason: "Reason (optional)",
-  currentRent: "Current rent (KES)",
-  newRent: "New rent (KES)",
-  effectiveDate: "Effective date",
-  incidentDate: "Incident date",
-}
-
-const FIELD_TYPES: Record<string, "text" | "date" | "number" | "textarea" | "select"> = {
-  leaseStart: "date",
-  leaseEnd: "date",
-  handoverDate: "date",
-  inspectionDate: "date",
-  inspectionType: "select",
-  rentAmount: "number",
-  deposit: "number",
-  amountPaid: "number",
-  currentRent: "number",
-  newRent: "number",
-  priority: "select",
-  category: "select",
-  description: "textarea",
-  reason: "textarea",
-  paymentMethod: "select",
-  preferredTime: "text",
-  requestDate: "date",
-  terminationDate: "date",
-  effectiveDate: "date",
-  incidentDate: "date",
+function contentText(value: unknown): string {
+  if (typeof value === "string") return value
+  if (value === null || value === undefined) return ""
+  return JSON.stringify(value, null, 2)
 }
 
 export default function TemplatesPage() {
+  const router = useRouter()
   const [templates, setTemplates] = useState<Template[] | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [fields, setFields] = useState<Record<string, string>>({})
-  const [downloading, setDownloading] = useState(false)
+  const [name, setName] = useState("")
+  const [description, setDescription] = useState("")
+  const [contentFormat, setContentFormat] = useState("text/plain")
+  const [content, setContent] = useState("")
+  const [busy, setBusy] = useState<"save" | "export" | "use" | "archive" | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
-  const [preview, setPreview] = useState<any | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch("/api/templates")
-      .then((r) => r.json())
-      .then((d) => setTemplates(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []))
-      .catch(() => setTemplates([]))
+  const selected = templates?.find((item) => item.id === selectedId) || null
+
+  const load = useCallback(async () => {
+    try {
+      const rows = await apiFetch<Template[]>("/api/templates")
+      setTemplates(Array.isArray(rows) ? rows : [])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load saved templates")
+      setTemplates([])
+    }
   }, [])
 
-  const selected = useMemo(() => templates?.find((t) => t.id === selectedId) || null, [templates, selectedId])
+  useEffect(() => { void load() }, [load])
 
-  const handleDownload = async () => {
-    if (!selected) return
+  function newTemplate() {
+    setSelectedId(null)
+    setName("")
+    setDescription("")
+    setContentFormat("text/plain")
+    setContent("")
     setError(null)
-    setSuccess(null)
-    setDownloading(true)
+    setMessage(null)
+  }
+
+  function selectTemplate(template: Template) {
+    setSelectedId(template.id)
+    setName(template.name)
+    setDescription(template.description || "")
+    setContentFormat(template.current_version?.content_format || "text/plain")
+    setContent(contentText(template.current_version?.content))
+    setError(null)
+    setMessage(null)
+  }
+
+  function parseContent(): unknown {
+    if (contentFormat === "application/json") {
+      try { return JSON.parse(content) }
+      catch { throw new Error("The content is not valid JSON") }
+    }
+    return content
+  }
+
+  async function saveTemplate() {
+    if (!name.trim()) { setError("Enter a template name"); return }
+    setBusy("save")
+    setError(null)
+    setMessage(null)
     try {
-      const r = await fetch(`/api/templates/${selected.id}/docx`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ fields }),
-      })
-      if (!r.ok) {
-        const data = await r.json().catch(() => ({}))
-        throw new Error((data as any).error || "Download failed")
-      }
-      const blob = await r.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `${selected.id}-${new Date().toISOString().slice(0, 10)}.docx`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-      setSuccess(`Downloaded ${selected.title}.`)
-    } catch (e: any) {
-      setError(e.message || "Download failed")
+      const body = { name: name.trim(), description, content_format: contentFormat, content: parseContent() }
+      const saved = selectedId
+        ? await apiFetch<Template>("/api/templates/" + selectedId, { method: "PUT", body })
+        : await apiFetch<Template>("/api/templates", { method: "POST", body })
+      setSelectedId(saved.id)
+      await load()
+      setMessage("Template saved. Its revision is available to reuse.")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save template")
     } finally {
-      setDownloading(false)
+      setBusy(null)
     }
   }
 
-  const handlePreview = async () => {
+  async function useTemplate() {
     if (!selected) return
-    setPreview(null)
+    setBusy("use")
     setError(null)
-    const r = await fetch(`/api/templates/${selected.id}/preview`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ fields }),
-    })
-    const d = await r.json().catch(() => null)
-    if (!r.ok) {
-      setError(d?.error || "Preview unavailable")
-      return
+    try {
+      const created = await apiFetch<{ id: string }>("/api/documents", {
+        method: "POST",
+        body: {
+          name: selected.name,
+          content_format: selected.current_version?.content_format || contentFormat,
+          content: selected.current_version?.content ?? parseContent(),
+        },
+      })
+      router.push("/dashboard/documents/" + created.id)
+      router.refresh()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create a document from this template")
+    } finally {
+      setBusy(null)
     }
-    setPreview(d?.data || d)
+  }
+
+  async function exportTemplate() {
+    if (!selected) return
+    setBusy("export")
+    setError(null)
+    try {
+      const response = await fetch("/api/templates/" + selected.id + "/docx", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ format: "docx" }),
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload.error || "Could not export template")
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = name.trim().replace(/[^a-zA-Z0-9._-]+/g, "_") + ".docx"
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not export template")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function archiveTemplate() {
+    if (!selectedId) return
+    setBusy("archive")
+    setError(null)
+    try {
+      await apiFetch("/api/templates/" + selectedId, { method: "DELETE" })
+      newTemplate()
+      await load()
+      setMessage("Template archived. Existing documents and revisions were kept.")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not archive template")
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
@@ -153,159 +181,86 @@ export default function TemplatesPage() {
       <PageHeader
         eyebrow="Documents"
         title="Templates"
-        description="Kenya-specific leases, receipts, inspections and notices. Fill the fields and download a real .docx."
+        description="Create, save and reuse your own workspace templates."
+        action={<Button onClick={newTemplate} className="rounded-lg"><Plus className="mr-1.5 size-4" />New template</Button>}
       />
 
-      {!templates ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-[132px] w-full rounded-2xl" />
-          ))}
-        </div>
-      ) : templates.length === 0 ? (
-        <Panel bodyClassName="p-0">
-          <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-            <FileText className="size-5 text-muted-foreground" />
-            <p className="text-sm font-semibold text-foreground">No templates available</p>
-            <p className="text-xs text-muted-foreground">The template library could not be loaded.</p>
-          </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.7fr)_minmax(0,1.3fr)]">
+        <Panel title="Saved templates" description="Only templates saved in this workspace appear here.">
+          {!templates ? (
+            <p className="text-sm text-muted-foreground">Loading templates…</p>
+          ) : templates.length === 0 ? (
+            <div className="py-8 text-center">
+              <FileText className="mx-auto size-5 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium">No saved templates</p>
+              <p className="mt-1 text-xs text-muted-foreground">Start with a blank template and save it when it is ready.</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {templates.map((template) => (
+                <button key={template.id} onClick={() => selectTemplate(template)}
+                  className={"w-full rounded-lg px-3 py-2.5 text-left transition-colors " +
+                    (selectedId === template.id ? "bg-secondary text-foreground" : "hover:bg-muted/60")}>
+                  <span className="block truncate text-[13px] font-medium">{template.name}</span>
+                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    {template.current_version ? "Revision " + template.current_version.version_number : "No saved revision"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </Panel>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => { setSelectedId(t.id); setFields({}); setPreview(null); setSuccess(null); setError(null) }}
-              className={`rounded-2xl border p-4 text-left transition-[border-color,transform] hover:-translate-y-0.5 ${
-                selectedId === t.id
-                  ? "border-primary/40 bg-secondary/40"
-                  : "border-border/80 bg-card hover:border-primary/30"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-[13.5px] font-semibold leading-5 text-foreground">{t.title}</h3>
-                <StatusPill tone="neutral">{t.category}</StatusPill>
-              </div>
-              <p className="mt-2 line-clamp-3 text-[12px] leading-5 text-muted-foreground">{t.description}</p>
-              <p className="mt-3 text-[11px] text-muted-foreground">
-                {t.pages} page{t.pages === 1 ? "" : "s"} · {t.fields.length} field{t.fields.length === 1 ? "" : "s"}
-              </p>
-            </button>
-          ))}
-        </div>
-      )}
 
-      {selected && (
-        <Panel
-          title={selected.title}
-          description={selected.description}
-          action={<StatusPill tone="brand">{selected.category}</StatusPill>}
-        >
+        <Panel title={selectedId ? "Edit template" : "New template"} description="Write your own content. Saving creates a reusable, versioned workspace template."
+          action={selectedId ? <Button variant="ghost" size="sm" onClick={archiveTemplate} disabled={busy !== null}><Archive className="mr-1.5 size-3.5" />Archive</Button> : null}>
           <div className="space-y-4">
-            {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/[0.06] px-3.5 py-2.5 text-[12.5px] text-destructive">
-                <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-            {success && (
-              <div className="flex items-start gap-2 rounded-xl border border-success/20 bg-success/[0.07] px-3.5 py-2.5 text-[12.5px] text-success">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-                <span>{success}</span>
-              </div>
-            )}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {selected.fields.map((f) => {
-                const label = FIELD_LABELS[f] || f
-                const type = FIELD_TYPES[f] || "text"
-                const value = fields[f] || ""
-                const setValue = (v: string) => setFields((prev) => ({ ...prev, [f]: v }))
-                return (
-                  <div key={f} className="space-y-1.5">
-                    <Label htmlFor={f} className="text-[12.5px]">{label}</Label>
-                    {type === "textarea" ? (
-                      <Textarea id={f} rows={3} value={value} onChange={(e) => setValue(e.target.value)} />
-                    ) : type === "select" ? (
-                      <Select value={value} onValueChange={setValue}>
-                        <SelectTrigger id={f} className="h-10 rounded-xl"><SelectValue placeholder="Select…" /></SelectTrigger>
-                        <SelectContent>
-                          {f === "priority" && (
-                            <>
-                              <SelectItem value="low">Low</SelectItem>
-                              <SelectItem value="medium">Medium</SelectItem>
-                              <SelectItem value="high">High</SelectItem>
-                              <SelectItem value="urgent">Urgent</SelectItem>
-                            </>
-                          )}
-                          {f === "category" && (
-                            <>
-                              <SelectItem value="general">General</SelectItem>
-                              <SelectItem value="plumbing">Plumbing</SelectItem>
-                              <SelectItem value="electrical">Electrical</SelectItem>
-                              <SelectItem value="appliance">Appliance</SelectItem>
-                              <SelectItem value="structural">Structural</SelectItem>
-                              <SelectItem value="pest">Pest control</SelectItem>
-                              <SelectItem value="other">Other</SelectItem>
-                            </>
-                          )}
-                          {f === "inspectionType" && (
-                            <>
-                              <SelectItem value="Move-in">Move-in</SelectItem>
-                              <SelectItem value="Move-out">Move-out</SelectItem>
-                            </>
-                          )}
-                          {f === "paymentMethod" && (
-                            <>
-                              <SelectItem value="M-Pesa">M-Pesa</SelectItem>
-                              <SelectItem value="Bank transfer">Bank transfer</SelectItem>
-                              <SelectItem value="Cash">Cash</SelectItem>
-                              <SelectItem value="Cheque">Cheque</SelectItem>
-                            </>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input id={f} type={type} value={value} onChange={(e) => setValue(e.target.value)} className="h-10 rounded-xl" />
-                    )}
-                  </div>
-                )
-              })}
+            {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p> : null}
+            {message ? <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">{message}</p> : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="template-name">Name</Label>
+              <Input id="template-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} placeholder="Name this template" />
             </div>
-
-            <div className="flex flex-wrap gap-2 border-t border-border/70 pt-4">
-              <Button onClick={handleDownload} disabled={downloading} className="rounded-lg">
-                {downloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-                Download .docx
-              </Button>
-              <Button variant="outline" className="rounded-lg bg-card" onClick={handlePreview} disabled={!selected}>
-                <Sparkles className="size-4" /> Preview
-              </Button>
-              <Button variant="ghost" className="rounded-lg" onClick={() => { setFields({}); setPreview(null) }}>
-                Clear
-              </Button>
+            <div className="space-y-1.5">
+              <Label htmlFor="template-description">Description</Label>
+              <Input id="template-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Optional description" />
             </div>
-
-            {preview && (
-              <div className="space-y-3 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-[13px]">
-                {preview.sections?.map((s: any, i: number) => (
-                  <div key={i}>
-                    <h4 className="mb-1 text-[12.5px] font-semibold text-foreground">{s.heading}</h4>
-                    <ul className="space-y-0.5 text-muted-foreground">
-                      {s.lines.map((l: string, j: number) => (
-                        <li key={j}>· {l}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-                <p className="text-[11px] text-muted-foreground">
-                  Quick preview. The downloaded .docx has full page layout, headers, signature blocks and page numbers.
-                </p>
-              </div>
-            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="template-format">Content format</Label>
+              <Select value={contentFormat} onValueChange={setContentFormat}>
+                <SelectTrigger id="template-format"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="text/plain">Plain text</SelectItem>
+                  <SelectItem value="text/markdown">Markdown</SelectItem>
+                  <SelectItem value="application/json">Structured JSON</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="template-content">Content</Label>
+              <Textarea id="template-content" value={content} onChange={(event) => setContent(event.target.value)}
+                rows={16} placeholder="Write or paste your own template content here." className="font-mono text-xs" />
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+              <Button onClick={saveTemplate} disabled={busy !== null || !name.trim()}>
+                {busy === "save" ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <Save className="mr-1.5 size-4" />}
+                Save template
+              </Button>
+              {selected ? (
+                <>
+                  <Button variant="outline" onClick={useTemplate} disabled={busy !== null}>
+                    {busy === "use" ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <Copy className="mr-1.5 size-4" />}
+                    Create document
+                  </Button>
+                  <Button variant="outline" onClick={exportTemplate} disabled={busy !== null}>
+                    {busy === "export" ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <Download className="mr-1.5 size-4" />}
+                    Export DOCX
+                  </Button>
+                </>
+              ) : null}
+            </div>
           </div>
         </Panel>
-      )}
+      </div>
     </div>
   )
 }
