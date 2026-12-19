@@ -51,7 +51,7 @@ test("customer-created templates have immutable saved revisions and no seeded co
   assert.match(migration, /document_template_versions_immutable/)
   assert.match(migration, /guard_document_template_version_append_before_insert/)
   assert.match(migration, /set_document_template_current_version_after_insert/)
-  assert.match(migration, /customer-created reusable templates/)
+  assert.match(migration, /customer-created templates/)
 })
 
 test("delivery records bind to the exact document version sent", () => {
