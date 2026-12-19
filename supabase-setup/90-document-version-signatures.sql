@@ -369,6 +369,7 @@ comment on column public.esign_events.user_agent_ciphertext is
 
 create or replace function public.finalize_document_esign(
   p_request_id uuid,
+  p_signed_version_id uuid,
   p_signed_storage_path text,
   p_signed_file_size bigint,
   p_signed_checksum text,
@@ -414,7 +415,8 @@ begin
     raise exception 'esign_request_encrypted_fields_are_missing' using errcode = '23514';
   end if;
 
-  if p_signed_file_size is null or p_signed_file_size <= 0
+  if p_signed_version_id is null
+     or p_signed_file_size is null or p_signed_file_size <= 0
      or p_signed_checksum is null
      or p_signed_checksum !~ '^[0-9a-f]{64}, 'reload schema';
 
@@ -474,6 +476,7 @@ begin
      and v.document_id = v_request.document_id;
 
   insert into public.document_versions (
+    id,
     workspace_id,
     document_id,
     version_number,
@@ -485,6 +488,7 @@ begin
     checksum_sha256,
     created_by
   ) values (
+    p_signed_version_id,
     v_request.workspace_id,
     v_request.document_id,
     v_next_version,
@@ -531,7 +535,7 @@ end;
 $function$;
 
 revoke all on function public.finalize_document_esign(
-  uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
+  uuid, uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
 ) from public, anon, authenticated;
 grant execute on function public.finalize_document_esign(
   uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
