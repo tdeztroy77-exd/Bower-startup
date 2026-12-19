@@ -42,6 +42,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
 
   const signed = loaded.request.status === "signed"
   const fields = (loaded.request.fields || {}) as Record<string, string>
+  const documentTitle = loaded.documentTitle || loaded.meta?.title || "Document"
   const highlights = ["rentAmount", "leaseStart", "leaseEnd", "deposit", "amountDue", "periodCovered"]
     .filter((key) => fields[key])
     .map((key) => [label(key), fields[key]] as const)
@@ -63,7 +64,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
             {loaded.propertyName || "Tenancy document"}
           </p>
           <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.03em]">
-            {loaded.meta?.title || "Document"}
+            {documentTitle}
           </h1>
           <p className="mt-1 text-[13px] text-muted-foreground">
             For {loaded.tenantName}
@@ -72,6 +73,13 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
               : ""}
           </p>
         </div>
+
+        {loaded.documentUrl ? (
+          <a href={loaded.documentUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-border/80 bg-card px-4 py-3 text-[12.5px] font-medium hover:border-primary/40">
+            <span>Open the exact document version to review</span>
+            <Download className="size-4" />
+          </a>
+        ) : null}
 
         <section className="rounded-2xl border border-border/80 bg-card p-4 shadow-card">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
@@ -100,7 +108,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
               <p className="text-[14px] font-semibold">Already signed</p>
             </div>
             <p className="mt-2 text-[12.5px] leading-6 text-muted-foreground">
-              Signed by {loaded.request.signer_name} on{" "}
+              Signed by {loaded.signerName || loaded.request.signer_name || "the signer"} on{" "}
               {loaded.request.signed_at
                 ? new Date(loaded.request.signed_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
                 : "record"}
@@ -115,7 +123,7 @@ export default async function SignPage({ params }: { params: Promise<{ token: st
           </div>
         ) : (
           <section className="rounded-2xl border border-border/80 bg-card p-4 shadow-card">
-            <SignForm token={token} />
+            <SignForm token={token} consentText={loaded.consentText || undefined} recipientEmail={loaded.recipientEmail || undefined} />
           </section>
         )}
 
