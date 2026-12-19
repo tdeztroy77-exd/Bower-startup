@@ -22,7 +22,8 @@ import {
 
 const STORAGE_KEY = "bower.sidebar.collapsed"
 
-const SIDEBAR_WIDTH = { expanded: "264px", collapsed: "72px" } as const
+const RAIL_WIDTH = "64px"
+const SIDEBAR_WIDTH = { expanded: "248px", collapsed: "0px" } as const
 
 type SidebarState = {
   collapsed: boolean
@@ -71,6 +72,7 @@ export function SidebarProvider({
         style={
           {
             ...style,
+            "--bower-rail-w": RAIL_WIDTH,
             "--bower-sidebar-w": collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded,
           } as CSSProperties
         }

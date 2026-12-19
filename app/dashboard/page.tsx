@@ -275,7 +275,7 @@ export default function DashboardPage() {
   const servicePeak = Math.max(...serviceRows.map((row) => row.value), 1)
 
   return (
-    <div className="dashboard-page-enter space-y-6">
+    <div className="dashboard-page-enter space-y-5">
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
@@ -303,7 +303,7 @@ export default function DashboardPage() {
       ) : null}
 
       {emptyPortfolio ? (
-        <Panel variant="plain" title="Set up your portfolio" description="Two minutes to a live operating view.">
+        <Panel title="Set up your portfolio" description="Two minutes to a live operating view.">
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild className="rounded-lg">
               <Link href="/dashboard/properties/new">
@@ -327,11 +327,10 @@ export default function DashboardPage() {
             <PulseStrip metrics={pulse} loading={loading || !data} />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] anim-row-in" style={{ animationDelay: "80ms" }}>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] anim-row-in" style={{ animationDelay: "80ms" }}>
             {/* 2 — the work queue and the ledger */}
-            <div className="min-w-0 space-y-8">
+            <div className="min-w-0 space-y-5">
               <Panel
-                variant="plain"
                 title="Waiting on you"
                 description={
                   queue.length
@@ -371,9 +370,8 @@ export default function DashboardPage() {
             </div>
 
             {/* 3 — the context rail */}
-            <div className="min-w-0 space-y-8">
+            <div className="min-w-0 space-y-5">
               <Panel
-                variant="plain"
                 title="Portfolio"
                 description={
                   data
@@ -393,7 +391,6 @@ export default function DashboardPage() {
               </Panel>
 
               <Panel
-                variant="plain"
                 title="Service"
                 description="Open work orders by priority"
                 action={
@@ -440,7 +437,6 @@ export default function DashboardPage() {
           {/* 4 — cashflow, full width, below the fold */}
           <div className="anim-row-in" style={{ animationDelay: "160ms" }}>
           <Panel
-            variant="plain"
             title="Cashflow"
             description={data ? `${data.periodLabel} · rent due against rent received` : "Current month"}
             action={

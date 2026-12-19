@@ -2,13 +2,15 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * A quiet context row for dashboard pages.
+ * The page heading row.
  *
- * Page titles belong in the surrounding navigation and browser title. Keep
- * this component focused on concise supporting context and page actions so
- * dashboard screens do not repeat their title or add introductory headings.
+ * A large, quiet title with one line of context on the left and page actions
+ * on the right — the same rhythm ClickUp uses inside its canvas. Pages that
+ * only pass a description still get the compact row they had before.
  */
 export function PageHeader({
+  title,
+  eyebrow,
   description,
   actions,
   className,
@@ -22,13 +24,28 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
       <div className="min-w-0">
+        {eyebrow ? (
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {eyebrow}
+          </p>
+        ) : null}
+        {title ? (
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[30px]">
+            {title}
+          </h1>
+        ) : null}
         {description ? (
-          <p className="max-w-2xl text-[13px] font-medium leading-5 tracking-[-0.01em] text-muted-foreground sm:text-[13.5px]">
+          <p
+            className={cn(
+              "max-w-2xl text-[13.5px] leading-6 text-muted-foreground",
+              title ? "mt-1.5" : "font-medium tracking-[-0.01em]",
+            )}
+          >
             {description}
           </p>
         ) : null}

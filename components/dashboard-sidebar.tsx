@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 import {
+  Archive,
+  ArrowDownUp,
   BarChart3,
+  Bell,
   Briefcase,
   Building2,
   CalendarDays,
@@ -16,21 +19,33 @@ import {
   ClipboardList,
   Contact,
   CreditCard,
+  Database,
   FileStack,
   FileText,
   GitMerge,
+  Grid3x3,
   Handshake,
   LayoutDashboard,
   Layers,
   LifeBuoy,
+  Mail,
+  MessageSquare,
+  Plug,
+  Sparkles,
+  Tag,
+  Timer,
+  Zap,
   LogOut,
   Map,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Scale,
   Settings,
+  Shield,
   ShieldAlert,
+  SlidersHorizontal,
   Smartphone,
   StickyNote,
   Users,
@@ -39,7 +54,6 @@ import {
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { BrandMark, BrandWordmark } from "@/components/brand-mark"
 import { useSidebarState } from "@/components/dashboard/sidebar-state"
 
 type NavChild = { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }
@@ -105,6 +119,59 @@ const navGroups: NavGroup[] = [
   },
 ]
 
+/** Contextual sidebar shown inside Settings, like ClickUp's "All settings". */
+const settingsGroups: NavGroup[] = [
+  {
+    label: "Admin",
+    items: [
+      { name: "General", href: "/dashboard/settings#admin-general", icon: Settings },
+      { name: "People", href: "/dashboard/settings#admin-people", icon: Users },
+      { name: "Team", href: "/dashboard/settings#admin-team", icon: Users },
+      { name: "Upgrade", href: "/dashboard/settings#admin-upgrade", icon: Sparkles },
+      { name: "Billing", href: "/dashboard/settings#admin-billing", icon: CreditCard },
+      { name: "Roles & permissions", href: "/dashboard/settings#admin-roles", icon: Shield },
+      { name: "Audit logs", href: "/dashboard/settings#admin-audit", icon: ClipboardList },
+      { name: "Connections", href: "/dashboard/settings#admin-connections", icon: Plug },
+      { name: "Security", href: "/dashboard/settings#admin-security", icon: ShieldAlert },
+    ],
+  },
+  {
+    label: "Features",
+    items: [
+      { name: "Automations", href: "/dashboard/settings#features-automations", icon: Zap },
+      { name: "Spaces", href: "/dashboard/settings#features-spaces", icon: Layers },
+      { name: "Task types", href: "/dashboard/settings#features-task-types", icon: Tag },
+      { name: "Time tracking", href: "/dashboard/settings#features-time-tracking", icon: Timer },
+      { name: "Work schedules", href: "/dashboard/settings#features-work-schedules", icon: CalendarDays },
+    ],
+  },
+  {
+    label: "Integrations",
+    items: [
+      { name: "App center", href: "/dashboard/settings#integrations-apps", icon: Grid3x3 },
+      { name: "Imports & exports", href: "/dashboard/settings#integrations-import-export", icon: ArrowDownUp },
+      { name: "Email", href: "/dashboard/settings#integrations-email", icon: Mail },
+    ],
+  },
+  {
+    label: "My settings",
+    items: [
+      { name: "Preferences", href: "/dashboard/settings#my-preferences", icon: SlidersHorizontal },
+      { name: "Notifications", href: "/dashboard/settings#my-notifications", icon: Bell },
+      { name: "Workspaces", href: "/dashboard/settings#my-workspaces", icon: Briefcase },
+      { name: "Chat", href: "/dashboard/settings#my-chat", icon: MessageSquare },
+      { name: "Backups", href: "/dashboard/settings#my-backups", icon: Archive },
+    ],
+  },
+  {
+    label: "Help",
+    items: [
+      { name: "Help center", href: "/help", icon: LifeBuoy },
+      { name: "Log out", href: "/auth/logout", icon: LogOut },
+    ],
+  },
+]
+
 const ALL_GROUPS = navGroups.map((group) => group.label)
 
 interface SidebarProps {
@@ -127,8 +194,15 @@ function initials(name?: string | null, email?: string): string {
 }
 
 function isActiveRoute(pathname: string, href: string) {
-  if (href === "/dashboard") return pathname === "/dashboard"
-  return pathname === href || pathname.startsWith(`${href}/`)
+  const base = href.split("#")[0]
+  if (base === "/dashboard") return pathname === "/dashboard"
+  return pathname === base || pathname.startsWith(`${base}/`)
+}
+
+function isActiveHref(pathname: string, href: string) {
+  if (href.includes("#")) return pathname === href.split("#")[0]
+  if (href === "/dashboard/settings") return pathname === "/dashboard/settings"
+  return isActiveRoute(pathname, href)
 }
 
 /** The group that owns the current route, so its section stays open. */
@@ -142,20 +216,30 @@ function activeGroupFor(pathname: string): string | null {
   return null
 }
 
+function sectionTitleFor(pathname: string): string {
+  if (pathname === "/dashboard") return "Home"
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (isActiveRoute(pathname, item.href)) return item.name
+      if (item.children?.some((child) => isActiveRoute(pathname, child.href))) return item.name
+    }
+  }
+  return "Workspace"
+}
+
 function SidebarContent({
   userEmail,
   userName,
   companyName,
   collapsed = false,
-  allowCollapse = true,
   onNavigate,
 }: SidebarProps & {
   collapsed?: boolean
-  allowCollapse?: boolean
   onNavigate?: () => void
-}) {
-  const pathname = usePathname()
-  const { toggle } = useSidebarState()
+ }) {
+  const pathname = usePathname() || "/dashboard"
+  const settingsMode = pathname.startsWith("/dashboard/settings")
+  const groups = settingsMode ? settingsGroups : navGroups
   const [openGroups, setOpenGroups] = useState<string[]>(ALL_GROUPS)
 
   // Keep the section that owns the current page open as the route changes.
@@ -173,58 +257,28 @@ function SidebarContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar">
-      <div
-        className={cn(
-          "flex h-16 shrink-0 items-center border-b border-sidebar-border/70",
-          collapsed ? "flex-col justify-center gap-0.5 py-2" : "justify-between px-5",
-        )}
-      >
-        {collapsed ? (
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+        <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+          {settingsMode ? "All settings" : sectionTitleFor(pathname)}
+        </h2>
+        {settingsMode ? null : (
           <Link
-            href="/dashboard"
-            aria-label="Bower — workspace home"
-            className="rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            href="/dashboard/properties/new"
+            onClick={onNavigate}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-semibold text-background transition-opacity hover:opacity-85"
           >
-            <BrandMark size={28} />
+            <Plus className="size-3.5" strokeWidth={2.4} />
+            Create
           </Link>
-        ) : (
-          <BrandWordmark
-            href="/dashboard"
-            size="md"
-            subtitle={companyName || "Property operations"}
-            showSubtitle
-          />
         )}
-
-        {allowCollapse ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={toggle}
-            className={cn(
-              "size-8 shrink-0 text-muted-foreground hover:text-foreground",
-              collapsed && "size-7",
-            )}
-          >
-            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </Button>
-        ) : null}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1 px-3 pb-2">
-        <nav aria-label="Dashboard navigation" className="flex flex-col gap-2.5 py-2">
-          {navGroups.map((group, groupIndex) => {
-            const open = collapsed || openGroups.includes(group.label)
+      <ScrollArea className="min-h-0 flex-1 px-2.5 pb-2">
+        <nav aria-label="Dashboard navigation" className="flex flex-col pb-2 pt-1">
+          {groups.map((group) => {
+            const open = settingsMode || collapsed || openGroups.includes(group.label)
             return (
-              <div
-                key={group.label}
-                className={cn(
-                  groupIndex > 0 && collapsed && "border-t border-sidebar-border/80 pt-2.5",
-                )}
-              >
+              <div key={group.label} className="pb-1">
                 {collapsed ? (
                   <span className="sr-only">{group.label}</span>
                 ) : (
@@ -232,12 +286,12 @@ function SidebarContent({
                     type="button"
                     onClick={() => toggleGroup(group.label)}
                     aria-expanded={open}
-                    className="group flex w-full items-center justify-between rounded-md px-2.5 pb-1 pt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-muted-foreground/70 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+                    className="group flex w-full items-center justify-between rounded-md px-2.5 pb-1 pt-3 text-[11px] font-semibold tracking-[-0.01em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
                   >
                     <span>{group.label}</span>
                     <ChevronDown
                       className={cn(
-                        "size-3 transition-transform duration-150",
+                        "size-3.5 transition-transform duration-150",
                         !open && "-rotate-90",
                       )}
                     />
@@ -245,9 +299,12 @@ function SidebarContent({
                 )}
 
                 {open ? (
-                  <div className="flex flex-col gap-px">
+                  <div className="flex flex-col gap-0.5">
                     {group.items.map((item) => {
-                      const active = isActiveRoute(pathname, item.href)
+                      const active =
+                        settingsMode && item.href.includes("#")
+                          ? false
+                          : isActiveHref(pathname, item.href)
                       const childActive = item.children?.some((child) =>
                         isActiveRoute(pathname, child.href),
                       )
@@ -264,10 +321,10 @@ function SidebarContent({
                               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                               collapsed
                                 ? "mx-auto size-10 justify-center"
-                                : "min-h-8 gap-2.5 px-2.5 py-1.5 text-[12.5px]",
+                                : "min-h-9 gap-2.5 px-2.5 py-1.5 text-[13.5px]",
                               active
-                                ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
-                                : "text-sidebar-foreground hover:bg-muted/70 hover:text-foreground",
+                                ? "bg-muted font-semibold text-foreground"
+                                : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
                             <item.icon
@@ -296,16 +353,14 @@ function SidebarContent({
                                       "relative flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors duration-150",
                                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                                       childIsActive
-                                        ? "bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary"
-                                        : "text-sidebar-foreground hover:bg-muted/70 hover:text-foreground",
+                                        ? "bg-muted font-semibold text-foreground"
+                                        : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
                                     )}
                                   >
                                     <child.icon
                                       className={cn(
                                         "size-4 shrink-0",
-                                        childIsActive
-                                          ? "text-primary"
-                                          : "text-muted-foreground group-hover:text-foreground",
+                                        childIsActive ? "text-primary" : "text-muted-foreground",
                                       )}
                                       strokeWidth={1.9}
                                     />
@@ -326,7 +381,7 @@ function SidebarContent({
         </nav>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-sidebar-border p-3">
+      <div className="shrink-0 border-t border-sidebar-border p-2.5">
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <Link
@@ -353,15 +408,15 @@ function SidebarContent({
         ) : (
           <>
             <Link
-              href="/help"
+              href="/dashboard/settings"
               onClick={onNavigate}
-              className="mb-2 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+              className="mb-1.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-sidebar-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               <LifeBuoy className="size-[17px] text-muted-foreground" strokeWidth={1.9} />
               Help &amp; support
             </Link>
 
-            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2.5">
+            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2">
               <Avatar className="size-8 shrink-0">
                 <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
                   {initials(userName, userEmail)}
@@ -391,14 +446,38 @@ export function DashboardSidebar({ userEmail, userName, companyName }: SidebarPr
   const { collapsed } = useSidebarState()
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[var(--bower-sidebar-w,264px)] border-r border-sidebar-border transition-[width] duration-200 ease-effect md:block">
-      <SidebarContent
-        userEmail={userEmail}
-        userName={userName}
-        companyName={companyName}
-        collapsed={collapsed}
-      />
+    <aside
+      className={cn(
+        "fixed bottom-0 left-[var(--bower-rail-w,64px)] top-14 z-30 hidden overflow-hidden border-sidebar-border bg-sidebar transition-[width] duration-200 ease-effect md:block",
+        collapsed ? "w-0 border-r-0" : "w-[var(--bower-sidebar-w,248px)] border-r",
+      )}
+    >
+      <div className="flex h-full min-w-[248px] flex-col pt-2">
+        <SidebarContent
+          userEmail={userEmail}
+          userName={userName}
+          companyName={companyName}
+        />
+      </div>
     </aside>
+  )
+}
+
+/** Desktop sidebar toggle used in the workspace top bar. */
+export function SidebarToggle() {
+  const { collapsed, toggle } = useSidebarState()
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+      title={collapsed ? "Show sidebar" : "Hide sidebar"}
+      onClick={toggle}
+      className="hidden size-8 shrink-0 text-muted-foreground hover:text-foreground md:inline-flex"
+    >
+      {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
+    </Button>
   )
 }
 
@@ -412,7 +491,7 @@ export function SidebarMobileTrigger({ userEmail, userName, companyName }: Sideb
         variant="ghost"
         size="icon"
         aria-label="Open navigation"
-        className="md:hidden"
+        className="size-8 shrink-0 md:hidden"
         onClick={() => setOpen(true)}
       >
         <Menu className="size-5" />
@@ -423,7 +502,6 @@ export function SidebarMobileTrigger({ userEmail, userName, companyName }: Sideb
             userEmail={userEmail}
             userName={userName}
             companyName={companyName}
-            allowCollapse={false}
             onNavigate={() => setOpen(false)}
           />
         </SheetContent>

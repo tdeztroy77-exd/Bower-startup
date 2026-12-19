@@ -34,42 +34,38 @@ export function PulseStrip({
   // the kind of thing this component exists to avoid.
   const columns = Math.min(Math.max(metrics.length, 2), 6)
 
+  const gridClasses = cn(
+    "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    columns === 4 && "lg:grid-cols-4",
+    columns === 5 && "lg:grid-cols-5",
+    columns === 6 && "lg:grid-cols-6",
+  )
+
   if (loading) {
     return (
-      <div
-        className={cn(
-          "grid grid-cols-2 divide-x divide-y divide-border/60 border-y border-border/60 sm:grid-cols-3",
-          columns === 4 && "lg:grid-cols-4",
-          columns === 5 && "lg:grid-cols-5",
-          columns === 6 && "lg:grid-cols-6",
-        )}
-      >
+      <div className={gridClasses}>
         {Array.from({ length: columns }).map((_, index) => (
-          <div key={index} className="h-[78px] animate-pulse bg-muted/40" />
+          <div
+            key={index}
+            className="h-[96px] animate-pulse rounded-2xl border border-border/60 bg-card"
+          />
         ))}
       </div>
     )
   }
 
   return (
-    <section
-      className={cn(
-        "grid grid-cols-2 divide-x divide-y divide-border/60 border-y border-border/60 sm:grid-cols-3",
-        columns === 4 && "lg:grid-cols-4",
-        columns === 5 && "lg:grid-cols-5",
-        columns === 6 && "lg:grid-cols-6",
-      )}
-    >
+    <section className={gridClasses}>
       {metrics.map((metric) => {
         const body = (
           <>
-            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
               {metric.label}
             </p>
-            <p className="mt-1.5 text-[21px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
+            <p className="mt-2 text-[22px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
               {metric.value}
             </p>
-            <p className="mt-2 flex items-baseline gap-1.5 text-[11px] leading-4">
+            <p className="mt-2.5 flex items-baseline gap-1.5 text-[11px] leading-4">
               {metric.delta ? (
                 <span
                   className={cn(
@@ -88,10 +84,14 @@ export function PulseStrip({
         )
 
         const base =
-          "block px-4 py-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          "block min-w-0 rounded-2xl border border-border/70 bg-card px-4 py-4 shadow-[0_1px_2px_rgba(12,20,17,0.04)] transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
         return metric.href ? (
-          <Link key={metric.label} href={metric.href} className={cn(base, "hover:bg-secondary/40")}>
+          <Link
+            key={metric.label}
+            href={metric.href}
+            className={cn(base, "hover:border-primary/30 hover:shadow-[0_6px_18px_-10px_rgba(12,20,17,0.22)]")}
+          >
             {body}
           </Link>
         ) : (

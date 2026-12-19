@@ -337,8 +337,8 @@
      a forest warmth in the corner so the canvas is not a dead flat sheet. */
   .workspace-surface {
     background:
-      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 60%),
-      var(--background);
+      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 60%),
+      color-mix(in srgb, var(--muted) 32%, var(--background));
   }
 
   .card-surface {

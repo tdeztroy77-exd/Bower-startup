@@ -182,7 +182,7 @@ export default function TemplatesPage() {
         eyebrow="Documents"
         title="Templates"
         description="Create, save and reuse your own workspace templates."
-        action={<Button onClick={newTemplate} className="rounded-lg"><Plus className="mr-1.5 size-4" />New template</Button>}
+        actions={<Button onClick={newTemplate} className="rounded-lg"><Plus className="mr-1.5 size-4" />New template</Button>}
       />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.7fr)_minmax(0,1.3fr)]">

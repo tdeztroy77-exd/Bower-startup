@@ -44,7 +44,7 @@ export function PwaInstallPrompt() {
       type="button"
       variant="outline"
       size="sm"
-      className="rounded-full"
+      className="hidden rounded-full sm:inline-flex"
       onClick={async () => {
         await installEvent.prompt()
         await installEvent.userChoice

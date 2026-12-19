@@ -5,12 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
-import { Archive, Bell, Database, Download, Shield, SlidersHorizontal, User, Users } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Shield } from "lucide-react"
 import { redirect } from "next/navigation"
-import { PageHeader } from "@/components/dashboard/page-header"
-import { Panel } from "@/components/dashboard/panel"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { AccountingExport } from "@/components/accounting-export"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
@@ -23,11 +21,94 @@ import {
 } from "@/lib/actions/settings"
 
 export const runtime = "nodejs"
-
 export const dynamic = "force-dynamic"
 
-const tabTriggerClass =
-  "group flex min-h-[58px] w-[190px] shrink-0 items-center justify-start gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground data-[state=active]:bg-primary/[0.07] data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full"
+function SettingsCard({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string
+  title: string
+  description?: string
+  children: React.ReactNode
+}) {
+  return (
+    <section id={id} className="scroll-mt-24">
+      <div className="mb-3 px-1">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
+        {description ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{description}</p> : null}
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function SettingRow({
+  label,
+  hint,
+  htmlFor,
+  children,
+  align = "center",
+}: {
+  label: string
+  hint?: string
+  htmlFor?: string
+  children: React.ReactNode
+  align?: "center" | "start"
+}) {
+  return (
+    <div
+      className={
+        align === "start"
+          ? "grid gap-2.5 px-5 py-5 sm:grid-cols-[230px_minmax(0,1fr)] sm:items-start sm:gap-8"
+          : "grid gap-2.5 px-5 py-4 sm:grid-cols-[230px_minmax(0,1fr)] sm:items-center sm:gap-8"
+      }
+    >
+      <div className="min-w-0">
+        <Label htmlFor={htmlFor} className="text-[13.5px] font-medium text-foreground">
+          {label}
+        </Label>
+        {hint ? <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{hint}</p> : null}
+      </div>
+      <div className="min-w-0 sm:max-w-[440px]">{children}</div>
+    </div>
+  )
+}
+
+function CardFooter({ note, children }: { note: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 bg-muted/25 px-5 py-3.5">
+      <p className="text-[12px] text-muted-foreground">{note}</p>
+      <div className="flex items-center gap-2">{children}</div>
+    </div>
+  )
+}
+
+function CategoryTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mt-8 mb-3 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      {children}
+    </h3>
+  )
+}
+
+const spaces = [
+  { name: "Maintenance", owner: "Dez Troy", shared: "Everyone in workspace" },
+  { name: "Finance", owner: "Dez Troy", shared: "Finance team" },
+]
+
+const taskTypes = ["Task", "Bug", "Feature", "Maintenance request"]
+
+const workspaces = [
+  { name: "Dez Troy's Workspace", people: 4 },
+  { name: "Field Ops", people: 2 },
+]
+
+const connectedApps = ["Slack", "Google Calendar", "QuickBooks", "Stripe"]
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -47,10 +128,12 @@ export default async function SettingsPage() {
     .maybeSingle()
   const profile = encryptedProfile ? decryptRow("user_profiles", encryptedProfile as Record<string, any>) : null
 
-  // Some queries hit tables that may not exist yet on a partial install.
-  // Wrap each in try/catch so a missing table doesn't take down the page.
   const safeQuery = async <T,>(fn: () => Promise<{ data: T | null }>): Promise<T | null> => {
-    try { return (await fn()).data } catch { return null }
+    try {
+      return (await fn()).data
+    } catch {
+      return null
+    }
   }
 
   const company = await safeQuery<{ name: string }>(() =>
@@ -66,30 +149,10 @@ export default async function SettingsPage() {
   ])
 
   const notificationRows = [
-    {
-      name: "rent_alerts",
-      title: "Rent payment alerts",
-      description: "When rent falls due or a payment is received.",
-      enabled: notificationPreferences.rent_alerts ?? true,
-    },
-    {
-      name: "maintenance_alerts",
-      title: "Maintenance requests",
-      description: "New work orders raised by tenants.",
-      enabled: notificationPreferences.maintenance_alerts ?? true,
-    },
-    {
-      name: "lease_alerts",
-      title: "Lease expiry warnings",
-      description: "Thirty days before a lease ends.",
-      enabled: notificationPreferences.lease_alerts ?? true,
-    },
-    {
-      name: "financial_reports",
-      title: "Monthly reports",
-      description: "A financial summary at the close of each month.",
-      enabled: notificationPreferences.financial_reports ?? false,
-    },
+    { name: "rent_alerts", title: "Rent payment alerts", description: "When rent falls due or a payment is received.", enabled: notificationPreferences.rent_alerts ?? true },
+    { name: "maintenance_alerts", title: "Maintenance requests", description: "New work orders raised by tenants.", enabled: notificationPreferences.maintenance_alerts ?? true },
+    { name: "lease_alerts", title: "Lease expiry warnings", description: "Thirty days before a lease ends.", enabled: notificationPreferences.lease_alerts ?? true },
+    { name: "financial_reports", title: "Monthly reports", description: "A financial summary at the close of each month.", enabled: notificationPreferences.financial_reports ?? false },
   ]
 
   const workspaceCounts = [
@@ -98,331 +161,587 @@ export default async function SettingsPage() {
     { label: "Payment records", value: paymentsCount.count || 0 },
   ]
 
+  const avatarInitial = (workspaceName || profile?.full_name || user.email || "B").trim().charAt(0).toUpperCase()
+
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Settings"
-        eyebrow="Workspace"
-      />
+    <div className="mx-auto max-w-[1040px] space-y-6">
+      <header className="px-1">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[30px]">
+          Settings
+        </h1>
+        <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">
+          Admin, features, integrations and personal preferences for this workspace.
+        </p>
+      </header>
 
-      <Tabs defaultValue="profile" orientation="vertical" className="space-y-4">
-        <div className="grid gap-5 md:grid-cols-[232px_minmax(0,1fr)] md:items-start">
-        <div className="rounded-2xl border border-border/70 bg-card p-2 md:sticky md:top-24">
-        <TabsList className="flex h-auto w-full flex-row items-stretch gap-1 overflow-x-auto rounded-none border-0 bg-transparent p-0 md:flex-col md:overflow-visible">
-          <TabsTrigger value="profile" className={tabTriggerClass}>
-            <User className="size-4" />
-            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Profile & workspace</span><span className="text-[11px] font-normal text-muted-foreground">Identity and organisation</span></span>
-          </TabsTrigger>
-          <TabsTrigger value="preferences" className={tabTriggerClass}>
-            <SlidersHorizontal className="size-4 shrink-0" />
-            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Preferences</span><span className="text-[11px] font-normal text-muted-foreground">Currency, dates and time</span></span>
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className={tabTriggerClass}>
-            <Bell className="size-4" />
-            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Notifications</span><span className="text-[11px] font-normal text-muted-foreground">Email and SMS updates</span></span>
-          </TabsTrigger>
-          <TabsTrigger value="security" className={tabTriggerClass}>
-            <Shield className="size-4" />
-            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Security</span><span className="text-[11px] font-normal text-muted-foreground">Password and sessions</span></span>
-          </TabsTrigger>
-          <TabsTrigger value="data" className={tabTriggerClass}>
-            <Database className="size-4" />
-            <span className="flex min-w-0 flex-col items-start gap-0.5"><span>Data & exports</span><span className="text-[11px] font-normal text-muted-foreground">Records and accounting</span></span>
-          </TabsTrigger>
-</TabsList>
-        <div className="mt-3 space-y-1 border-t border-border/70 pt-3">
-          <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">Workspace</p>
-          <Link href="/dashboard/company" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
-            <Users className="size-4 shrink-0" />
-            <span className="flex min-w-0 flex-col gap-0.5"><span>Team & access</span><span className="text-[11px] font-normal text-muted-foreground">Members, roles and workload</span></span>
-          </Link>
-          <Link href="/dashboard/settings/backup" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
-            <Archive className="size-4 shrink-0" />
-            <span className="flex min-w-0 flex-col gap-0.5"><span>Backup & restore</span><span className="text-[11px] font-normal text-muted-foreground">Protect workspace data</span></span>
-          </Link>
+      <CategoryTitle>Admin</CategoryTitle>
+
+      <SettingsCard id="admin-general" title="General" description="Who you are and how the workspace is named.">
+        <form action={updateProfile}>
+          <div className="divide-y divide-border/60">
+            <SettingRow label="Workspace avatar" hint="Shown in the sidebar and top bar.">
+              <div className="grid size-14 place-items-center rounded-2xl bg-[var(--brand-ink)] text-[19px] font-semibold text-white">
+                {avatarInitial}
+              </div>
+            </SettingRow>
+            <SettingRow label="Full name" htmlFor="full_name" hint="Your name on records you create.">
+              <Input id="full_name" name="full_name" defaultValue={profile?.full_name || ""} placeholder="e.g. Wanjiku Kamau" required />
+            </SettingRow>
+            <SettingRow label="Email address" htmlFor="email" hint="Email cannot be changed here.">
+              <Input id="email" type="email" defaultValue={user.email || ""} disabled className="bg-muted" />
+            </SettingRow>
+            <SettingRow label="Phone number" htmlFor="phone">
+              <Input id="phone" name="phone" defaultValue={profile?.phone || ""} placeholder="+254 700 000 000" />
+            </SettingRow>
+            <SettingRow label="Workspace name" htmlFor="company_name" hint="Shown in the sidebar and on every report.">
+              <Input id="company_name" name="company_name" defaultValue={workspaceName} placeholder="e.g. Wangari Properties" required />
+            </SettingRow>
+            <SettingRow label="City" htmlFor="city"><Input id="city" name="city" defaultValue={profile?.city || ""} placeholder="Nairobi" /></SettingRow>
+            <SettingRow label="County" htmlFor="county"><Input id="county" name="county" defaultValue={profile?.county || ""} placeholder="Nairobi County" /></SettingRow>
+            <SettingRow label="Address" htmlFor="address"><Input id="address" name="address" defaultValue={profile?.address || ""} placeholder="Street, building, floor" /></SettingRow>
+          </div>
+          <CardFooter note="Changes are visible to your team immediately.">
+            <Button type="submit" size="sm" className="rounded-lg">Save changes</Button>
+          </CardFooter>
+        </form>
+      </SettingsCard>
+
+      <SettingsCard id="admin-people" title="People" description="Invite, manage and remove workspace members.">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Manage members, roles and access from the People page.</p>
+          <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/company">Open people</Link></Button>
         </div>
+      </SettingsCard>
+
+      <SettingsCard id="admin-team" title="Team" description="Team structure and shared ownership.">
+        <div className="px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Create teams and assign shared spaces, tasks and reports.</p>
         </div>
+      </SettingsCard>
 
-        <div className="min-w-0 space-y-4">
-        <TabsContent value="profile" className="mt-0">
-          <Panel title="Profile & workspace">
-            <form action={updateProfile} className="space-y-5">
-              <div className="grid gap-5 md:grid-cols-2">
-                <div className="md:col-span-2 border-b border-border/70 pb-2">
-                  <p className="text-[13px] font-semibold text-foreground">Personal details</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Your name and direct contact information.</p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="full_name">Full name</Label>
-                  <Input
-                    id="full_name"
-                    name="full_name"
-                    defaultValue={profile?.full_name || ""}
-                    placeholder="e.g. Wanjiku Kamau"
-                    required
-                  />
-                </div>
+      <SettingsCard id="admin-upgrade" title="Upgrade" description="Plan limits and premium features.">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div>
+            <p className="text-[13.5px] font-medium text-foreground">Current plan: Starter</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Upgrade for more spaces, automations and storage.</p>
+          </div>
+          <Button size="sm" className="rounded-lg">Upgrade plan</Button>
+        </div>
+      </SettingsCard>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="email">Email address</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    defaultValue={user.email || ""}
-                    disabled
-                    className="bg-muted"
-                  />
-                  <p className="text-[11px] leading-4 text-muted-foreground">Email cannot be changed here.</p>
-                </div>
+      <SettingsCard id="admin-billing" title="Billing" description="Payment method, invoices and plan usage.">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Manage billing and view invoices.</p>
+          <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><Link href="/dashboard/billing">Open billing</Link></Button>
+        </div>
+      </SettingsCard>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="phone">Phone number</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    defaultValue={profile?.phone || ""}
-                    placeholder="+254 700 000 000"
-                  />
-                </div>
-
-                <div className="md:col-span-2 border-b border-border/70 pb-2 pt-2">
-                  <p className="text-[13px] font-semibold text-foreground">Workspace identity</p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="company_name">Workspace name</Label>
-                  <Input
-                    id="company_name"
-                    name="company_name"
-                    defaultValue={workspaceName}
-                    placeholder="e.g. Wangari Properties"
-                    required
-                  />
-                  <p className="text-[11px] leading-4 text-muted-foreground">
-                    Shown in the sidebar and on every report.
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="city">City</Label>
-                  <Input id="city" name="city" defaultValue={profile?.city || ""} placeholder="Nairobi" />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="county">County</Label>
-                  <Input id="county" name="county" defaultValue={profile?.county || ""} placeholder="Nairobi County" />
-                </div>
-
-                <div className="space-y-1.5 md:col-span-2">
-                  <Label htmlFor="address">Address</Label>
-                  <Input
-                    id="address"
-                    name="address"
-                    defaultValue={profile?.address || ""}
-                    placeholder="Street, building, floor"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                <p className="text-[11px] text-muted-foreground">Changes are visible to your team immediately.</p>
-                <Button type="submit" size="sm" className="rounded-lg">
-                  Save changes
-                </Button>
-              </div>
-            </form>
-          </Panel>
-        </TabsContent>
-
-        <TabsContent value="preferences" className="mt-0">
-          <Panel title="Regional preferences">
-            <form action={updatePreferences} className="space-y-5">
-              <div className="grid gap-5 md:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="currency">Default currency</Label>
-                  <Select name="currency" defaultValue={profile?.currency || "KES"}>
-                    <SelectTrigger id="currency" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="KES">Kenyan Shilling (KES)</SelectItem>
-                      <SelectItem value="USD">US Dollar (USD)</SelectItem>
-                      <SelectItem value="EUR">Euro (EUR)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="date_format">Date format</Label>
-                  <Select name="date_format" defaultValue={profile?.date_format || "DD/MM/YYYY"}>
-                    <SelectTrigger id="date_format" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
-                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
-                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="timezone">Timezone</Label>
-                  <Select name="timezone" defaultValue={profile?.timezone || "Africa/Nairobi"}>
-                    <SelectTrigger id="timezone" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Africa/Nairobi">East Africa Time (EAT)</SelectItem>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                      <SelectItem value="America/New_York">Eastern Time</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                <p className="text-[11px] text-muted-foreground">Used on every amount, receipt and due date.</p>
-                <Button type="submit" size="sm" className="rounded-lg">
-                  Save preferences
-                </Button>
-              </div>
-            </form>
-          </Panel>
-        </TabsContent>
-
-        <TabsContent value="notifications" className="mt-0 space-y-4">
-          <Panel title="Notifications">
-            <form action={updateNotifications} className="space-y-5">
-              <div className="space-y-2">
-                {notificationRows.map((item) => (
-                  <div
-                    key={item.name}
-                    className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-background/60 px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <Label htmlFor={item.name} className="text-[13px] font-medium">
-                        {item.title}
-                      </Label>
-                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{item.description}</p>
-                    </div>
-                    <Switch id={item.name} name={item.name} defaultChecked={item.enabled} />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                <p className="text-[11px] text-muted-foreground">Email delivery, sent to {user.email}.</p>
-                <Button type="submit" size="sm" className="rounded-lg">
-                  Update notifications
-                </Button>
-              </div>
-            </form>
-          </Panel>
-
-          <Panel title="SMS reminders" description="For tenants who have no email address">
-            <SmsSettingsCard />
-          </Panel>
-        </TabsContent>
-
-        <TabsContent value="security" className="mt-0">
-          <Panel title="Security" description="Password, account protection and active sessions.">
-            <ChangePasswordForm />
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+      <SettingsCard id="admin-roles" title="Roles & permissions" description="Control what each role can do.">
+        <div className="divide-y divide-border/60">
+          {["Owner", "Admin", "Manager", "Member", "Viewer"].map((role) => (
+            <div key={role} className="flex items-center justify-between px-5 py-3">
               <div>
-                <p className="text-[13px] font-medium text-foreground">Account protection</p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  Sign-in and stored data are encrypted in transit and at rest.
-                </p>
+                <p className="text-[13.5px] font-medium text-foreground">{role}</p>
+                <p className="text-[12px] text-muted-foreground">Standard permission set.</p>
               </div>
-              <StatusPill tone="success" dot>
-                Protected
-              </StatusPill>
+              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
             </div>
+          ))}
+        </div>
+      </SettingsCard>
 
-            <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <SettingsCard id="admin-audit" title="Audit logs" description="Track changes made in the workspace.">
+        <div className="px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Recent admin actions will appear here.</p>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="admin-connections" title="Connections" description="Connected services and accounts.">
+        <div className="divide-y divide-border/60">
+          {connectedApps.map((app) => (
+            <div key={app} className="flex items-center justify-between px-5 py-3">
+              <p className="text-[13.5px] font-medium text-foreground">{app}</p>
+              <StatusPill tone="success" dot>Connected</StatusPill>
+            </div>
+          ))}
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="admin-security" title="Security" description="Password, account protection and active sessions.">
+        <div className="divide-y divide-border/60">
+          <div className="p-5"><ChangePasswordForm /></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary"><Shield className="size-4" /></span>
               <div>
-                <p className="text-[13px] font-medium text-foreground">Active sessions</p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  Sign out everywhere if you no longer trust a device.
-                </p>
+                <p className="text-[13.5px] font-medium text-foreground">Account protection</p>
+                <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">Sign-in and stored data are encrypted in transit and at rest.</p>
               </div>
+            </div>
+            <StatusPill tone="success" dot>Protected</StatusPill>
+          </div>
+          <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[13.5px] font-medium text-foreground">Active sessions</p>
+              <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">Sign out everywhere if you no longer trust a device.</p>
+            </div>
+            <SignOutAllDevicesButton />
+          </div>
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Two-factor authentication</p>
+            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">Keep your account secure by enabling 2FA via SMS or an authenticator app.</p>
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
+                <span className="text-[13px]">Text message (SMS)</span>
+                <Switch defaultChecked={false} />
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
+                <span className="text-[13px]">Authenticator app (TOTP)</span>
+                <Switch defaultChecked={false} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <CategoryTitle>Features</CategoryTitle>
+
+      <SettingsCard id="features-automations" title="Automations" description="Rules that run when work changes.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Enable automations" hint="Run automated actions on task changes.">
+            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+          </SettingRow>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <p className="text-[13px] text-muted-foreground">Create and manage automation rules.</p>
+            <Button size="sm" className="rounded-lg">Open automations manager</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="features-spaces" title="Spaces" description="Team spaces and shared access.">
+        <div className="divide-y divide-border/60">
+          {spaces.map((space) => (
+            <div key={space.name} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <div>
+                <p className="text-[13.5px] font-medium text-foreground">{space.name}</p>
+                <p className="text-[12px] text-muted-foreground">Owner: {space.owner} · Shared with: {space.shared}</p>
+              </div>
+              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
+            </div>
+          ))}
+          <div className="px-5 py-4">
+            <Button size="sm" className="rounded-lg">Create space</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="features-task-types" title="Task types" description="Custom types used across the workspace.">
+        <div className="divide-y divide-border/60">
+          {taskTypes.map((type) => (
+            <div key={type} className="flex items-center justify-between px-5 py-3">
+              <p className="text-[13.5px] font-medium text-foreground">{type}</p>
+              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
+            </div>
+          ))}
+          <div className="px-5 py-4">
+            <Button size="sm" className="rounded-lg">Add task type</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="features-time-tracking" title="Time tracking" description="Set workspace-wide rules for how time is tracked, rounded, locked and approved.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Enable time tracking" hint="Allow time entries on tasks.">
+            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+          </SettingRow>
+          <SettingRow label="Rounding" hint="Round tracked time to the nearest increment.">
+            <Select defaultValue="15">
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">1 minute</SelectItem>
+                <SelectItem value="5">5 minutes</SelectItem>
+                <SelectItem value="15">15 minutes</SelectItem>
+                <SelectItem value="30">30 minutes</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow label="Lock time entries" hint="Prevent edits after approval.">
+            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+          </SettingRow>
+          <SettingRow label="Require approval" hint="Managers approve tracked time.">
+            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+          </SettingRow>
+          <SettingRow label="Applies to spaces" hint="Choose which spaces follow these rules.">
+            <Select defaultValue="all">
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All spaces</SelectItem>
+                {spaces.map((space) => <SelectItem key={space.name} value={space.name}>{space.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="features-work-schedules" title="Work schedules" description="Working hours and availability.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Work week" hint="Days considered working days.">
+            <Select defaultValue="mon-fri">
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="mon-fri">Monday to Friday</SelectItem>
+                <SelectItem value="mon-sat">Monday to Saturday</SelectItem>
+                <SelectItem value="custom">Custom</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow label="Daily hours" hint="Expected hours per working day.">
+            <Input type="number" defaultValue="8" />
+          </SettingRow>
+        </div>
+      </SettingsCard>
+
+      <CategoryTitle>Integrations</CategoryTitle>
+
+      <SettingsCard id="integrations-apps" title="App center" description="Install and manage integrations.">
+        <div className="divide-y divide-border/60">
+          {connectedApps.map((app) => (
+            <div key={app} className="flex items-center justify-between px-5 py-3">
+              <p className="text-[13.5px] font-medium text-foreground">{app}</p>
+              <Button variant="outline" size="sm" className="rounded-lg bg-card">Configure</Button>
+            </div>
+          ))}
+          <div className="px-5 py-4">
+            <Button size="sm" className="rounded-lg">Browse apps</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="integrations-import-export" title="Imports & exports" description="Bring in tasks, docs and chats from another tool or a file.">
+        <div className="divide-y divide-border/60">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p className="text-[13.5px] font-medium text-foreground">Import data</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">Bring tasks, docs and chats from another tool or file.</p>
+            </div>
+            <Button size="sm" className="rounded-lg">Import</Button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p className="text-[13.5px] font-medium text-foreground">Export data</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">Download a snapshot of this workspace.</p>
+            </div>
+            <div className="flex gap-2">
+              <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><a href="/api/export?format=json" download>JSON</a></Button>
+              <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><a href="/api/export?format=csv" download>CSV</a></Button>
+            </div>
+          </div>
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Accounting export</p>
+            <p className="mb-3 mt-0.5 text-[12px] text-muted-foreground">Balanced double-entry journal for an accountant.</p>
+            <AccountingExport />
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="integrations-email" title="Email integration" description="Send and receive emails without leaving Bower.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Enable email integration" hint="Send and receive email in this workspace.">
+            <div className="flex sm:justify-end"><Switch defaultChecked={false} /></div>
+          </SettingRow>
+          <SettingRow label="Enabled in" hint="Choose which spaces can send and receive email.">
+            <Select defaultValue="maintenance">
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {spaces.map((space) => <SelectItem key={space.name} value={space.name.toLowerCase()}>{space.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow label="Post email replies as" hint="How replies are posted.">
+            <Select defaultValue="comments">
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="comments">Comments</SelectItem>
+                <SelectItem value="tasks">Tasks</SelectItem>
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <div className="px-5 py-4">
+            <p className="text-[13px] text-muted-foreground">No email accounts linked yet.</p>
+            <Button size="sm" className="mt-3 rounded-lg">Link email account</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <CategoryTitle>My settings</CategoryTitle>
+
+      <SettingsCard id="my-preferences" title="Preferences" description="Personal information, appearance, language and typing.">
+        <div className="divide-y divide-border/60">
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Profile</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Your personal information and account security settings.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label className="text-[12px]">Avatar</Label>
+                <div className="mt-1 grid size-12 place-items-center rounded-2xl bg-secondary text-[16px] font-semibold text-primary">{avatarInitial}</div>
+              </div>
+              <div>
+                <Label className="text-[12px]">Full name</Label>
+                <Input defaultValue={profile?.full_name || ""} className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-[12px]">Email</Label>
+                <Input defaultValue={user.email || ""} disabled className="mt-1 bg-muted" />
+              </div>
+              <div>
+                <Label className="text-[12px]">Password</Label>
+                <Button variant="outline" size="sm" className="mt-1 rounded-lg bg-card">Change password</Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Appearance</p>
+            <div className="mt-3 space-y-3">
+              <SettingRow label="Theme color" hint="Choose a preferred theme.">
+                <Select defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem></SelectContent></Select>
+              </SettingRow>
+              <SettingRow label="Color mode" hint="Light, dark or auto.">
+                <Select defaultValue="light"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="auto">Auto</SelectItem></SelectContent></Select>
+              </SettingRow>
+              <SettingRow label="High contrast mode" hint="High contrast for increased accessibility.">
+                <div className="flex sm:justify-end"><Switch /></div>
+              </SettingRow>
+              <SettingRow label="Brain" hint="Pick the look the mascot wears.">
+                <Select defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="classic">Classic</SelectItem><SelectItem value="pencil">Pencil</SelectItem><SelectItem value="headset">Headset</SelectItem><SelectItem value="coffee">Coffee mug</SelectItem></SelectContent></Select>
+              </SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Language & region</p>
+            <div className="mt-3 space-y-3">
+              <SettingRow label="Language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Timezone"><Select defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Time & date format</p>
+            <div className="mt-3 space-y-3">
+              <SettingRow label="Start of the calendar week"><Select defaultValue="monday"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sunday">Sunday</SelectItem><SelectItem value="monday">Monday</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Time format"><Select defaultValue="24"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">24 hour</SelectItem><SelectItem value="12">12 hour</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Date format"><Select defaultValue="DD/MM/YYYY"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem><SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem><SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem></SelectContent></Select></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Choose where Bower opens</p>
+            <div className="mt-3">
+              <SettingRow label="Opens to"><Select defaultValue="home"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="home">Home</SelectItem><SelectItem value="tasks">Tasks</SelectItem></SelectContent></Select></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Writing & shortcuts</p>
+            <div className="mt-3 space-y-2">
+              <SettingRow label="Don't post comments with Enter" hint="Use Control Enter to send comments."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Markdown" hint="Format as you type with Markdown."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Keyboard shortcuts" hint="Use keyboard shortcuts to navigate."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Block select all" hint="Press Control A to select all text."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Talk to text</p>
+            <div className="mt-3 space-y-3">
+              <SettingRow label="Writing style"><Select defaultValue="cleaned"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cleaned">Cleaned up and easy to read</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Dictation language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Voice commands" hint="Say commands while you talk."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Instructions" hint="Anything else to follow when dictating." align="start">
+                <Textarea defaultValue="Use British spelling. No emoji." />
+              </SettingRow>
+              <SettingRow label="Use what you're working on" hint="Names from the current item help spell words."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Learn from my corrections" hint="Add corrected terms to your dictionary."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Dictionary" hint="No words yet."><Button variant="outline" size="sm" className="rounded-lg bg-card">Manage</Button></SettingRow>
+              <SettingRow label="Microphone shortcut" hint="Hold to talk in a comment."><Input defaultValue="Alt V" /></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Feedback & delight</p>
+            <div className="mt-3 space-y-2">
+              <SettingRow label="Toast messages" hint="Show a short message after each action."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Inbox quotes" hint="Show celebratory quotes."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Celebrations" hint="Show confetti on completion."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Verified checkmark" hint="Show your verified checkmark."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Performance & desktop</p>
+            <div className="mt-3 space-y-2">
+              <SettingRow label="Performance mode" hint="Turn off non-essential features."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Detect desktop app"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Browser tab limits" hint="Set how many tabs stay active."><Input type="number" defaultValue="8" /></SettingRow>
+              <SettingRow label="Use cursor pointer" hint="Pointer cursor on interactive elements."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Link & mention display</p>
+            <div className="mt-3 space-y-2">
+              <SettingRow label="Rich link previews" hint="Paste a link and turn it into a preview card."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Ask to add task to priorities" hint="Prompt after assigning a task."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Show status in mentions"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Show assignee in mentions"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Show custom ID in mentions"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Show task IDs in mentions picker"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Marketing phone number</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">For sales outreach only. Separate from your 2FA number.</p>
+            <div className="mt-3">
+              <Input defaultValue="0712 123456" />
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">ClickUp support login permissions</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Allow support specialists to access your account to troubleshoot.</p>
+            <div className="mt-3 flex sm:justify-start">
+              <Switch />
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Sessions</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Log out of all sessions.</p>
+            <div className="mt-3">
               <SignOutAllDevicesButton />
             </div>
-          </Panel>
-        </TabsContent>
+          </div>
 
-        <TabsContent value="data" className="mt-0">
-          <Panel>
-            <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-background/60">
-              {workspaceCounts.map((item) => (
-                <div key={item.label} className="px-3 py-4 text-center">
-                  <p className="text-[22px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
-                    {item.value}
-                  </p>
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">{item.label}</p>
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground text-destructive">Danger zone</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Proceed with caution.</p>
+            <div className="mt-3">
+              <Button variant="destructive" size="sm" className="rounded-lg">Delete account</Button>
+            </div>
+          </div>
+        </div>
+        <CardFooter note="Personal preferences are saved to your account.">
+          <Button size="sm" className="rounded-lg">Save preferences</Button>
+        </CardFooter>
+      </SettingsCard>
+
+      <SettingsCard id="my-notifications" title="Notifications" description="Choose which inbox, email, browser and mobile notifications you receive.">
+        <form action={updateNotifications}>
+          <div className="divide-y divide-border/60">
+            {notificationRows.map((item) => (
+              <SettingRow key={item.name} label={item.title} hint={item.description} htmlFor={item.name}>
+                <div className="flex sm:justify-end">
+                  <Switch id={item.name} name={item.name} defaultChecked={item.enabled} />
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-foreground">Export data</p>
-                <p className="mt-0.5 max-w-lg text-xs leading-5 text-muted-foreground">
-                  A snapshot of properties, tenants, payments, expenses, maintenance, notes and documents.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
-                  <a href="/api/export?format=json" download>
-                    <Download className="size-3.5" />
-                    Download JSON
-                  </a>
-                </Button>
-                <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
-                  <a href="/api/export?format=csv" download>
-                    <Download className="size-3.5" />
-                    Download CSV
-                  </a>
-                </Button>
-              </div>
-            </div>
-
-            <div className="mt-5 border-t border-border/70 pt-4">
-              <p className="text-[13px] font-medium text-foreground">Accounting export</p>
-              <p className="mb-3 mt-0.5 max-w-lg text-xs leading-5 text-muted-foreground">
-                Balanced double-entry journal for an accountant, ready for Xero or QuickBooks.
-              </p>
-              <AccountingExport />
-            </div>
-          </Panel>
-        </TabsContent>
+              </SettingRow>
+            ))}
+          </div>
+          <CardFooter note={`Email delivery, sent to ${user.email}.`}>
+            <Button type="submit" size="sm" className="rounded-lg">Update notifications</Button>
+          </CardFooter>
+        </form>
+        <div className="border-t border-border/60 p-5">
+          <p className="text-[13.5px] font-medium text-foreground">SMS reminders</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">For tenants who have no email address.</p>
+          <div className="mt-3"><SmsSettingsCard /></div>
         </div>
-        </div>
-      </Tabs>
+      </SettingsCard>
 
-      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 text-[11px] text-muted-foreground">
+      <SettingsCard id="my-workspaces" title="Workspaces" description="Connected workspaces and creation.">
+        <div className="divide-y divide-border/60">
+          {workspaces.map((workspace) => (
+            <div key={workspace.name} className="flex items-center justify-between gap-3 px-5 py-3">
+              <div>
+                <p className="text-[13.5px] font-medium text-foreground">{workspace.name}</p>
+                <p className="text-[12px] text-muted-foreground">{workspace.people} people</p>
+              </div>
+              <Button variant="outline" size="sm" className="rounded-lg bg-card">Settings</Button>
+            </div>
+          ))}
+          <div className="px-5 py-4">
+            <Button size="sm" className="rounded-lg">Create workspace</Button>
+          </div>
+        </div>
+        <div id="workspace-settings" className="border-t border-border/60 px-5 py-4">
+          <p className="text-[13.5px] font-medium text-foreground">Workspace settings</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">General settings for the selected workspace.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label className="text-[12px]">Avatar</Label>
+              <div className="mt-1 grid size-10 place-items-center rounded-xl bg-[var(--brand-ink)] text-[13px] font-semibold text-white">{avatarInitial}</div>
+            </div>
+            <div>
+              <Label className="text-[12px]">Name</Label>
+              <Input defaultValue={workspaceName} className="mt-1" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
+            <span className="text-[13px]">Custom branding</span>
+            <Switch />
+          </div>
+          <div className="mt-2 flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
+            <span className="text-[13px]">Personal workspace layout</span>
+            <Switch />
+          </div>
+          <div className="mt-3">
+            <Button variant="destructive" size="sm" className="rounded-lg">Delete this workspace forever</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="my-chat" title="Chat" description="Chat and messaging preferences.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Enable chat" hint="Allow direct messages and channels."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+          <SettingRow label="Email notifications for chat" hint="Send chat mentions by email."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard id="my-backups" title="Backups" description="Backup and restore workspace data.">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Create a backup or restore from a previous one.</p>
+          <div className="flex gap-2">
+            <Button size="sm" className="rounded-lg">Create backup</Button>
+            <Button variant="outline" size="sm" className="rounded-lg bg-card">Restore</Button>
+          </div>
+        </div>
+      </SettingsCard>
+
+      <CategoryTitle>Help</CategoryTitle>
+
+      <SettingsCard id="help-center" title="Help center" description="Documentation and support.">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <p className="text-[13px] text-muted-foreground">Read guides and contact support.</p>
+          <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><Link href="/help">Open help center</Link></Button>
+        </div>
+      </SettingsCard>
+
+      <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[13.5px] font-medium text-foreground">Log out</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Sign out of this workspace.</p>
+          </div>
+          <Button variant="outline" size="sm" className="rounded-lg bg-card">Log out</Button>
+        </div>
+      </div>
+
+      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pb-4 text-[11px] text-muted-foreground">
         <span className="font-medium text-foreground/70">Bower</span>
         <span aria-hidden>·</span>
         <span>© {new Date().getFullYear()}</span>
-        <span aria-hidden>·</span>
-        <a
-          href="https://www.linkedin.com/in/brian-kiarie-00b3a3391"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline-offset-2 hover:text-primary hover:underline"
-        >
-          Brian Kiarie
-        </a>
-        <span aria-hidden>·</span>
-        <a
-          href="https://github.com/Knighty7-ciper"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline-offset-2 hover:text-primary hover:underline"
-        >
-          GitHub
-        </a>
       </footer>
     </div>
   )

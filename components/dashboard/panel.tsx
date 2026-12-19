@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils"
 /**
  * Section wrapper shared across workspace pages.
  *
- * Both variants are flat. `surface` is the default: a block that starts
- * with a hairline top rule and sits directly on the canvas — no box and
- * no shadow. `plain` is fully open: no rule and no padding, for layouts
+ * `surface` is the default: a modular card on the canvas — rounded, white,
+ * with a hairline border and a quiet shadow, and a header that stays separate
+ * from its body. `plain` is fully open: no card and no padding, for layouts
  * that supply their own spacing and dividers.
  */
 export function Panel({
@@ -41,7 +41,7 @@ export function Panel({
         "flex min-w-0 flex-col",
         plain
           ? "overflow-visible rounded-none border-0 bg-transparent shadow-none"
-          : "border-t-2 border-foreground/15",
+          : "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)]",
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function Panel({
           className={cn(
             plain
               ? "flex flex-wrap items-start justify-between gap-3 px-0 py-3"
-              : "flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-3",
+              : "flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-4",
             divided && "border-b border-border/70",
           )}
         >
@@ -69,7 +69,7 @@ export function Panel({
       ) : null}
       <div
         className={cn(
-          plain ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 py-4",
+          plain ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 pb-5 pt-1",
           bodyClassName,
           contentClassName,
         )}

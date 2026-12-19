@@ -2,7 +2,9 @@ import type React from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
-import { DashboardSidebar, SidebarMobileTrigger } from "@/components/dashboard-sidebar"
+import { ChevronDown, LifeBuoy } from "lucide-react"
+import { DashboardSidebar, SidebarMobileTrigger, SidebarToggle } from "@/components/dashboard-sidebar"
+import { IconRail } from "@/components/dashboard/icon-rail"
 import { SidebarProvider } from "@/components/dashboard/sidebar-state"
 import { NotificationsBell } from "@/components/notifications-bell"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
@@ -14,7 +16,6 @@ import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar"
 import { createClient } from "@/lib/supabase/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
-import { LifeBuoy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export const runtime = "nodejs"
@@ -22,6 +23,19 @@ export const runtime = "nodejs"
 export const metadata: Metadata = {
   title: { absolute: "Bower" },
   robots: { index: false, follow: false },
+}
+
+function initials(name?: string | null, email?: string): string {
+  const src = (name || email || "").trim()
+  if (!src) return "?"
+  return (
+    src
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() || "")
+      .join("") || "?"
+  )
 }
 
 export default async function DashboardLayout({
@@ -77,53 +91,65 @@ export default async function DashboardLayout({
 
   const userName = typeof profile?.full_name === "string" ? profile.full_name : undefined
   const companyName = company?.name || (typeof profile?.company_name === "string" ? profile.company_name : null)
+  const workspaceLabel = companyName || "Your workspace"
+  const email = user.email || "user@example.com"
 
   return (
     <SidebarProvider className="workspace-surface min-h-screen">
-      <DashboardSidebar
-        userEmail={user.email || "user@example.com"}
-        userName={userName}
-        companyName={companyName}
-      />
+      {/* Full-width top bar: workspace switcher on the left, search in the
+          middle, account tools on the right — the ClickUp frame. */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+        <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+          <div className="flex min-w-0 shrink items-center gap-1.5 transition-[width] duration-200 ease-effect md:w-[calc(var(--bower-rail-w,64px)+var(--bower-sidebar-w,248px)-12px)]">
+            <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} />
+            <Link
+              href="/dashboard/company"
+              title="Workspace"
+              className="group flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--brand-ink)] text-[11px] font-semibold text-white">
+                {initials(workspaceLabel, email)}
+              </span>
+              <span className="max-w-[110px] truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground sm:max-w-none">
+                {workspaceLabel}
+              </span>
+              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+            </Link>
+            <SidebarToggle />
+          </div>
 
-      <div className="flex min-h-screen flex-col transition-[padding-left] duration-200 ease-effect md:pl-[var(--bower-sidebar-w,264px)]">
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-background">
-          <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
-            <SidebarMobileTrigger
-              userEmail={user.email || "user@example.com"}
-              userName={userName}
-              companyName={companyName}
-            />
-            <div className="min-w-0 flex-1 sm:max-w-[420px]">
+          <div className="flex min-w-0 flex-1 justify-center px-1 sm:px-2">
+            <div className="min-w-0 flex-1 sm:max-w-[460px]">
               <CommandSearch />
             </div>
-
-            <div className="ml-auto flex items-center gap-1">
-              <PwaInstallPrompt />
-              <Button
-                asChild
-                variant="ghost"
-                size="icon"
-                className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
-              >
-                <Link href="/help" aria-label="Help and support">
-                  <LifeBuoy className="size-[18px]" />
-                </Link>
-              </Button>
-              <ThemeToggle />
-              <NotificationsBell />
-              <div className="mx-1.5 hidden h-6 w-px bg-border sm:block" />
-              <UserMenu
-                name={userName}
-                email={user.email}
-                workspace={companyName}
-              />
-            </div>
           </div>
-        </header>
 
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <PwaInstallPrompt />
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
+            >
+              <Link href="/help" aria-label="Help and support">
+                <LifeBuoy className="size-[18px]" />
+              </Link>
+            </Button>
+            <ThemeToggle />
+            <NotificationsBell />
+            <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
+            <UserMenu name={userName} email={email} workspace={companyName} />
+          </div>
+        </div>
+      </header>
+
+      <IconRail userEmail={email} userName={userName} companyName={companyName} />
+      <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} />
+
+      <div className="flex min-h-screen flex-col pt-14 transition-[padding-left] duration-200 ease-effect md:pl-[calc(var(--bower-rail-w,64px)+var(--bower-sidebar-w,248px))]">
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1440px] px-4 pb-20 pt-5 sm:px-6 lg:px-8 lg:py-6 md:pb-6">
+          <div className="mx-auto w-full max-w-[1520px] px-4 pb-24 pt-5 sm:px-6 md:pb-8 lg:px-10 lg:py-8">
             <TrialBanner />
             {children}
           </div>
