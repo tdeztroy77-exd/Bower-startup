@@ -82,7 +82,7 @@ export default function PropertiesPage() {
   const segment = (count: number) => (total > 0 ? `${(count / total) * 100}%` : "0%")
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 dashboard-page-enter">
       <PageHeader
         eyebrow="Portfolio"
         title="Properties"
@@ -104,49 +104,55 @@ export default function PropertiesPage() {
       />
 
       {error ? (
-        <div className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : null}
 
-      {/* Lead band: rent roll is the focal figure; occupancy supports it. */}
+      {/* Summary strip: rent roll is the focal figure; occupancy supports it. */}
       <section
         aria-label="Portfolio summary"
-        className="grid gap-8 border-t-2 border-foreground/15 pt-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
+        className="grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
       >
         {loading ? (
           <>
-            <div>
+            <div className="bg-card px-5 py-5">
               <div className="h-3 w-32 animate-pulse rounded-full bg-muted" />
-              <div className="mt-4 h-10 w-64 max-w-full animate-pulse rounded-lg bg-muted" />
-              <div className="mt-4 h-3 w-48 animate-pulse rounded-full bg-muted/70" />
+              <div className="mt-4 h-9 w-56 max-w-full animate-pulse rounded-lg bg-muted" />
+              <div className="mt-4 h-3 w-44 animate-pulse rounded-full bg-muted/70" />
             </div>
-            <div className="space-y-4 lg:border-l lg:border-border/70 lg:pl-8">
+            <div className="bg-card px-5 py-5">
               <div className="h-3 w-24 animate-pulse rounded-full bg-muted" />
-              <div className="h-2 w-full animate-pulse rounded-full bg-muted" />
-              <div className="h-14 w-full animate-pulse rounded-lg bg-muted/60" />
+              <div className="mt-4 h-2 w-full animate-pulse rounded-full bg-muted" />
+              <div className="mt-5 grid grid-cols-3 gap-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-8 animate-pulse rounded-lg bg-muted/60" />
+                ))}
+              </div>
             </div>
           </>
         ) : (
           <>
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="min-w-0 bg-card px-5 py-5">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                 Monthly rent roll
               </p>
-              <p className="mt-2 text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-none tracking-[-0.04em] text-foreground tabular">
+              <p className="mt-2 text-[clamp(1.75rem,3.4vw,2.4rem)] font-semibold leading-none tracking-[-0.04em] text-foreground tabular">
                 {formatKenyaCurrency(rentRoll)}
               </p>
-              <p className="mt-3 text-[13px] leading-5 text-muted-foreground">
+              <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">
                 Across recorded rents · {total} propert{total === 1 ? "y" : "ies"} in the portfolio
               </p>
             </div>
 
-            <div className="min-w-0 lg:border-l lg:border-border/70 lg:pl-8">
+            <div className="min-w-0 bg-card px-5 py-5 lg:border-l lg:border-border/70">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                   Occupancy
                 </p>
-                <p className="text-[13px] font-medium text-foreground tabular">{total > 0 ? `${occupancyLabel} occupied` : "No properties yet"}</p>
+                <p className="text-[12.5px] font-medium text-foreground tabular">
+                  {total > 0 ? `${occupancyLabel} occupied` : "No properties yet"}
+                </p>
               </div>
               <div
                 className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"
@@ -159,7 +165,7 @@ export default function PropertiesPage() {
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-4">
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                     Occupied
                   </dt>
                   <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">
@@ -167,7 +173,7 @@ export default function PropertiesPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                     Vacant
                   </dt>
                   <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">
@@ -175,7 +181,7 @@ export default function PropertiesPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                     Properties
                   </dt>
                   <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">

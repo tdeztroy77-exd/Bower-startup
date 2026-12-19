@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Plus, Users } from "lucide-react"
+import { Plus, Search, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
+import { Panel } from "@/components/dashboard/panel"
+import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { SearchInput } from "@/components/search-input"
 import { formatDate, formatKenyaCurrency, tenantName } from "@/lib/utils"
@@ -79,80 +81,201 @@ export default function TenantsPage() {
     })
   }, [tenants, query, status])
 
+  const total = tenants.length
+  const activeCount = tenants.filter((t) => !t.archived_at && t.status === "active").length
+  const pendingCount = tenants.filter((t) => !t.archived_at && t.status === "pending").length
+  const archivedCount = tenants.filter((t) => Boolean(t.archived_at)).length
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 dashboard-page-enter">
       <PageHeader
         eyebrow="People"
         title="Tenant directory"
         description="People connected to your rental portfolio, their current occupancy and contact details."
-        actions={<Button asChild size="sm"><Link href="/dashboard/tenants/new"><Plus className="mr-1 size-4"/>Add tenant</Link></Button>}
+        actions={
+          <Button asChild size="sm" className="rounded-lg">
+            <Link href="/dashboard/tenants/new">
+              <Plus className="mr-1 size-4" />
+              Add tenant
+            </Link>
+          </Button>
+        }
       />
 
-      {error ? <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div> : null}
+      {error ? (
+        <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      ) : null}
 
-      <div className="flex flex-col gap-3 border-y border-border/70 py-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Summary strip */}
+      <section
+        aria-label="Tenant summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)] sm:grid-cols-4"
+      >
+        {[
+          { label: "Total", value: total },
+          { label: "Active", value: activeCount },
+          { label: "Pending", value: pendingCount },
+          { label: "Archived", value: archivedCount },
+        ].map((metric) => (
+          <div key={metric.label} className="bg-card px-4 py-4">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+              {metric.label}
+            </p>
+            <p className="mt-2 text-[22px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
+              {loading ? "—" : metric.value}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      {/* Filter strip */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter tenants by status">
-          {filters.map((filter) => (
-            <button key={filter.value} type="button" aria-pressed={status === filter.value}
-              onClick={() => setStatus(filter.value)}
-              className={status === filter.value
-                ? "rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
-                : "rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}>
-              {filter.label}
-              <span className="ml-1.5 tabular-nums opacity-70">
-                {filter.value === "all" ? tenants.length : filter.value === "archived" ? tenants.filter((t) => Boolean(t.archived_at)).length : tenants.filter((t) => !t.archived_at && t.status === filter.value).length}
-              </span>
-            </button>
-          ))}
+          {filters.map((filter) => {
+            const count = filter.value === "all"
+              ? tenants.length
+              : filter.value === "archived"
+                ? tenants.filter((t) => Boolean(t.archived_at)).length
+                : tenants.filter((t) => !t.archived_at && t.status === filter.value).length
+            return (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={status === filter.value}
+                onClick={() => setStatus(filter.value)}
+                className={
+                  status === filter.value
+                    ? "rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+                    : "rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                }
+              >
+                {filter.label}
+                <span className="ml-1.5 tabular-nums opacity-70">{count}</span>
+              </button>
+            )
+          })}
         </div>
         <div className="flex items-center gap-3">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search people, contact, property or unit…" className="w-full sm:w-[310px]"/>
+          <SearchInput value={query} onChange={setQuery} placeholder="Search people, contact, property or unit…" className="w-full sm:w-[310px]" />
           <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{filtered.length} results</span>
         </div>
       </div>
 
       {loading ? (
-        <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading people…</p>
+        <Panel bodyClassName="p-0">
+          <div className="divide-y divide-border/60">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="flex items-center gap-4 px-5 py-4">
+                <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted/70" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-3 w-1/3 animate-pulse rounded-full bg-muted" />
+                  <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-muted/70" />
+                </div>
+                <div className="h-3 w-16 animate-pulse rounded-full bg-muted" />
+              </div>
+            ))}
+          </div>
+        </Panel>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center border-y border-border/70 py-16 text-center">
-          <Users className="mb-3 size-6 text-muted-foreground"/>
-          <p className="text-sm font-semibold">{tenants.length === 0 ? "No tenants on record" : "No matching people"}</p>
-          <p className="mt-1 max-w-md text-xs text-muted-foreground">{tenants.length === 0 ? "Add a tenant to begin building your people directory." : "Try another search or status filter."}</p>
-          {tenants.length === 0 ? <Button asChild size="sm" className="mt-4"><Link href="/dashboard/tenants/new"><Plus className="mr-1 size-4"/>Add tenant</Link></Button> : <Button variant="ghost" size="sm" className="mt-3" onClick={() => {setQuery("");setStatus("all")}}>Clear filters</Button>}
-        </div>
+        <Panel bodyClassName="p-0">
+          <EmptyBlock
+            icon={Users}
+            title={tenants.length === 0 ? "No tenants on record" : "No matching people"}
+            description={tenants.length === 0 ? "Add a tenant to begin building your people directory." : "Try another search or status filter."}
+            actionHref={tenants.length === 0 ? "/dashboard/tenants/new" : undefined}
+            actionLabel={tenants.length === 0 ? "Add your first tenant" : undefined}
+            action={tenants.length > 0 ? (
+              <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => { setQuery(""); setStatus("all") }}>
+                Clear filters
+              </Button>
+            ) : undefined}
+          />
+        </Panel>
       ) : (
-        <div className="overflow-x-auto border-b border-border/70">
-          <table className="w-full min-w-[790px] text-left">
-            <thead><tr className="border-b border-border/70 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              <th className="px-3 py-3">Person</th><th className="px-3 py-3">Property / unit</th><th className="px-3 py-3">Tenancy</th><th className="px-3 py-3">Lease ends</th><th className="px-3 py-3 text-right">Monthly rent</th><th className="px-3 py-3 text-right">Actions</th>
-            </tr></thead>
-            <tbody>
-              {filtered.map((tenant) => {
-                const name = tenantName(tenant)
-                return <tr key={tenant.id} className="border-b border-border/50 last:border-0 transition-colors hover:bg-muted/30">
-                  <td className="px-3 py-3.5">
-                    <Link href={`/dashboard/tenants/${tenant.id}`} className="font-medium text-[13px] text-foreground hover:text-primary">{name}</Link>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{tenant.email || tenant.phone || "No contact details"}</p>
-                  </td>
-                  <td className="px-3 py-3.5"><p className="text-[13px]">{tenant.properties?.name || "Not assigned"}</p><p className="mt-0.5 text-xs text-muted-foreground">{tenant.property_units?.unit_code ? `Unit ${tenant.property_units.unit_code}` : "Property-level record"}</p></td>
-                  <td className="px-3 py-3.5"><StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot>{tenant.archived_at ? "archived" : tenant.status || "unknown"}</StatusPill></td>
-                  <td className="px-3 py-3.5 text-xs tabular-nums text-muted-foreground">{formatDate(tenant.lease_end_date)}</td>
-                  <td className="px-3 py-3.5 text-right text-[13px] font-medium tabular-nums">{tenant.monthly_rent != null && tenant.monthly_rent !== "" ? formatKenyaCurrency(tenant.monthly_rent) : "—"}</td>
-                  <td className="px-3 py-3.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs"><Link href={`/dashboard/tenants/${tenant.id}`}>Open</Link></Button>
-                      {tenant.archived_at ? (
-                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, false)}>{archiveSavingId === tenant.id ? "Saving…" : "Restore"}</Button>
-                      ) : tenant.status === "inactive" ? (
-                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, true)}>{archiveSavingId === tenant.id ? "Saving…" : "Archive"}</Button>
-                      ) : null}
-                    </div>
-                  </td>
+        <Panel
+          title="All tenants"
+          description={`${filtered.length} of ${total} ${total === 1 ? "person" : "people"} shown`}
+          bodyClassName="p-0"
+        >
+          <div className="overflow-x-auto">
+            <table className="pd-table">
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  <th className="hidden md:table-cell">Property / unit</th>
+                  <th>Status</th>
+                  <th className="hidden lg:table-cell">Lease ends</th>
+                  <th className="text-right">Monthly rent</th>
+                  <th className="hidden text-right sm:table-cell">Actions</th>
                 </tr>
-              })}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtered.map((tenant) => {
+                  const name = tenantName(tenant)
+                  return (
+                    <tr key={tenant.id}>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-primary sm:size-10">
+                            <Users className="size-4" strokeWidth={1.9} />
+                          </span>
+                          <div className="min-w-0">
+                            <Link
+                              href={`/dashboard/tenants/${tenant.id}`}
+                              className="block truncate text-[13.5px] font-medium text-foreground hover:text-primary"
+                            >
+                              {name}
+                            </Link>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {tenant.email || tenant.phone || "No contact details"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hidden md:table-cell">
+                        <p className="text-[13px]">{tenant.properties?.name || "Not assigned"}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {tenant.property_units?.unit_code ? `Unit ${tenant.property_units.unit_code}` : "Property-level record"}
+                        </p>
+                      </td>
+                      <td>
+                        <StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot>
+                          {tenant.archived_at ? "archived" : tenant.status || "unknown"}
+                        </StatusPill>
+                      </td>
+                      <td className="hidden lg:table-cell text-xs tabular-nums text-muted-foreground">
+                        {formatDate(tenant.lease_end_date)}
+                      </td>
+                      <td className="text-right">
+                        <span className="text-[13.5px] font-semibold tabular text-foreground">
+                          {tenant.monthly_rent != null && tenant.monthly_rent !== "" ? formatKenyaCurrency(tenant.monthly_rent) : "—"}
+                        </span>
+                      </td>
+                      <td className="hidden text-right sm:table-cell">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
+                            <Link href={`/dashboard/tenants/${tenant.id}`}>Open</Link>
+                          </Button>
+                          {tenant.archived_at ? (
+                            <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, false)}>
+                              {archiveSavingId === tenant.id ? "Saving…" : "Restore"}
+                            </Button>
+                          ) : tenant.status === "inactive" ? (
+                            <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary" disabled={archiveSavingId === tenant.id} onClick={() => void setTenantArchived(tenant.id, true)}>
+                              {archiveSavingId === tenant.id ? "Saving…" : "Archive"}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       )}
     </div>
   )
