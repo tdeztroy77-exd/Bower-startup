@@ -20,6 +20,8 @@ import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { DeleteButton } from "@/components/delete-button"
 import { apiFetch } from "@/lib/api/client"
 import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
+
+type DeliveryRow = { id: string; recipient_email: string | null; channel: string; status: string; subject: string | null; failure_details: string | null; created_at: string; document_version_id: string }
 import { Input } from "@/components/ui/input"
 
 function fileIcon(mimeType?: string | null, className = "size-4") {
@@ -38,6 +40,7 @@ export default function DocumentDetailPage() {
   const [signatureBusy, setSignatureBusy] = useState(false)
   const [signatureError, setSignatureError] = useState<string | null>(null)
   const [signatureDeliveryMessage, setSignatureDeliveryMessage] = useState<string | null>(null)
+  const [deliveries, setDeliveries] = useState<DeliveryRow[]>([])
 
   useEffect(() => {
     if (!params?.id) return
@@ -45,7 +48,11 @@ export default function DocumentDetailPage() {
       try {
         const data = await apiFetch<any>(`/api/documents/${encodeURIComponent(params.id)}`)
         if (!data) setNotFound(true)
-        else setDocument(data)
+        else {
+          setDocument(data)
+          const history = await apiFetch<DeliveryRow[]>("/api/documents/" + encodeURIComponent(params.id) + "/deliveries").catch(() => [])
+          setDeliveries(Array.isArray(history) ? history : [])
+        }
       } catch (error) {
         console.error("[bower] fetch document error", error)
         setNotFound(true)
@@ -254,6 +261,27 @@ export default function DocumentDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {deliveries.length ? (
+        <Panel title="Delivery history" description="Recorded sends for saved document revisions.">
+          <div className="divide-y divide-border/70">
+            {deliveries.map((delivery) => (
+              <div key={delivery.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium">{delivery.recipient_email || "Recipient"}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {delivery.channel} · {formatDate(delivery.created_at)} · revision {delivery.document_version_id.slice(0, 8)}
+                  </p>
+                  {delivery.failure_details ? <p className="mt-1 text-[11px] text-destructive">{delivery.failure_details}</p> : null}
+                </div>
+                <StatusPill tone={delivery.status === "delivered" ? "success" : delivery.status === "failed" ? "danger" : "neutral"}>
+                  {delivery.status}
+                </StatusPill>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
 
       {document.mime_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" && document.current_version?.id ? (
         <Panel title="Electronic signature" description="Create a signing link for this exact saved revision.">
