@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { withAuth, dbError, errorResponse } from "@/lib/api"
+import { ACTIVE_WORKSPACE_COOKIE, WORKSPACE_COOKIE_MAX_AGE } from "@/lib/workspaces/context"
 import {
-  ACTIVE_WORKSPACE_COOKIE,
-  WORKSPACE_COOKIE_MAX_AGE,
   CompanyAuthError,
   listCompanyContexts,
   loadCompanyById,

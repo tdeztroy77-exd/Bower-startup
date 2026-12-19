@@ -1,6 +1,6 @@
 "use client"
 
-import useSWR from "swr"
+import { useCallback, useEffect, useState } from "react"
 
 async function fetchApiData<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" })
@@ -12,6 +12,36 @@ async function fetchApiData<T>(url: string): Promise<T> {
 }
 
 export function useApiData<T>(url: string | null) {
-  const { data, error, isLoading, mutate } = useSWR<T>(url, fetchApiData<T>)
+  const [data, setData] = useState<T | undefined>(undefined)
+  const [error, setError] = useState<Error | undefined>(undefined)
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(url))
+
+  const load = useCallback(async () => {
+    if (!url) {
+      setData(undefined)
+      setError(undefined)
+      setIsLoading(false)
+      return
+    }
+    setIsLoading(true)
+    setError(undefined)
+    try {
+      const result = await fetchApiData<T>(url)
+      setData(result)
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Unable to load data"))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [url])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const mutate = useCallback(() => {
+    void load()
+  }, [load])
+
   return { data, error, isLoading, mutate }
 }
