@@ -28,7 +28,8 @@ alter table public.esign_requests
   add column if not exists source_document_hash text,
   add column if not exists signed_document_hash text,
   add column if not exists electronic_consent_at timestamptz,
-  add column if not exists electronic_consent_version text;
+  add column if not exists electronic_consent_version text,
+  add column if not exists electronic_consent_text_hash text;
 
 alter table public.esign_requests
   add constraint esign_requests_fields_ciphertext_check
@@ -45,6 +46,8 @@ alter table public.esign_requests
     check (source_document_hash is null or (length(source_document_hash) = 64 and source_document_hash ~ '^[0-9a-f]{64}')),
   add constraint esign_requests_signed_hash_check
     check (signed_document_hash is null or (length(signed_document_hash) = 64 and signed_document_hash ~ '^[0-9a-f]{64}')),
+  add constraint esign_requests_consent_hash_check
+    check (electronic_consent_text_hash is null or (length(electronic_consent_text_hash) = 64 and electronic_consent_text_hash ~ '^[0-9a-f]{64}')),
   add constraint esign_requests_document_binding_check
     check (
       (workspace_id is null and document_id is null and document_version_id is null)
@@ -77,6 +80,7 @@ alter table public.esign_requests
         and source_document_hash is not null
         and signed_document_hash is not null
         and electronic_consent_at is not null
+        and electronic_consent_text_hash is not null
         and signed_at is not null
         and nullif(btrim(electronic_consent_version), '') is not null
       )
@@ -165,6 +169,8 @@ declare
   v_signed_number integer;
   v_signed_storage_path text;
   v_signed_checksum text;
+  v_current_consent_version text;
+  v_current_consent_hash text;
 begin
   if tg_op = 'UPDATE' then
     if old.user_id is distinct from new.user_id
@@ -189,6 +195,7 @@ begin
        or (old.signer_agent_ciphertext is not null and old.signer_agent_ciphertext is distinct from new.signer_agent_ciphertext)
        or (old.electronic_consent_at is not null and old.electronic_consent_at is distinct from new.electronic_consent_at)
        or (old.electronic_consent_version is not null and old.electronic_consent_version is distinct from new.electronic_consent_version)
+       or (old.electronic_consent_text_hash is not null and old.electronic_consent_text_hash is distinct from new.electronic_consent_text_hash)
        or (old.signed_at is not null and old.signed_at is distinct from new.signed_at) then
       raise exception 'esign_signer_identity_consent_and_hashes_are_immutable' using errcode = '42501';
     end if;
@@ -225,6 +232,20 @@ begin
        or v_signed_checksum is null
        or v_signed_checksum is distinct from new.signed_document_hash then
       raise exception 'esign_signed_version_must_be_a_later_version_of_same_document' using errcode = '23503';
+    end if;
+  end if;
+
+  if new.document_version_id is not null and new.status = 'signed' then
+    select s.esign_consent_version, s.esign_consent_text_sha256
+      into v_current_consent_version, v_current_consent_hash
+      from public.workspace_document_settings s
+     where s.workspace_id = new.workspace_id
+       and s.esign_consent_text_ciphertext is not null;
+
+    if not found
+       or v_current_consent_version is distinct from new.electronic_consent_version
+       or v_current_consent_hash is distinct from new.electronic_consent_text_hash then
+      raise exception 'esign_consent_must_match_current_workspace_policy' using errcode = '23514';
     end if;
   end if;
 
@@ -304,6 +325,8 @@ comment on column public.esign_requests.fields_ciphertext is
   'Encrypted signing field values; new requests must not write personal data to legacy JSON fields.';
 comment on column public.esign_requests.electronic_consent_at is
   'Timestamp at which the signer explicitly consented to electronic signing.';
+comment on column public.esign_requests.electronic_consent_text_hash is
+  'SHA-256 hash of the exact workspace-configured consent text accepted by the signer.';
 comment on column public.esign_events.name_ciphertext is
   'Encrypted signer name for new signature audit events.';
 comment on column public.esign_events.email_ciphertext is
