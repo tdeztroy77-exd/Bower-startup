@@ -5,6 +5,8 @@ import { createSignToken, SIGN_TOKEN_DAYS } from "@/lib/esign/signature"
 import { resolveDocumentWorkspaceForDocument, resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { encryptSignatureRequestField, decryptSignatureRequestField, decryptWorkspaceEsignConsentText } from "@/lib/documents/content-crypto"
 import { decryptRow } from "@/lib/crypto/pii-columns"
+import { sendEmail } from "@/lib/email/send"
+import { encryptDocumentDeliveryField } from "@/lib/documents/content-crypto"
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -83,15 +85,63 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     if (insertError) return dbError("esign version-bound request", insertError, 500)
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || request.headers.get("origin") || new URL(request.url).origin
+    const signingUrl = origin.replace(/\/$/, "") + "/sign/" + token.raw
     const safeDocument = decryptRow("documents", document as Record<string, any>)
+    const documentName = String(safeDocument.name || "Document")
+    const subject = "Signature requested: " + documentName
+    const html = "<p>A document is ready for your review and electronic signature.</p>" +
+      "<p><strong>" + documentName.replace(/[&<>"]/g, (value: string) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[value] || value)) + "</strong></p>" +
+      '<p><a href="' + signingUrl + '">Review and sign document</a></p>' +
+      "<p>This link expires in " + SIGN_TOKEN_DAYS + " days.</p>"
+    const text = "A document is ready for your review and electronic signature.\n\n" +
+      documentName + "\n\nReview and sign: " + signingUrl + "\n\nThis link expires in " + SIGN_TOKEN_DAYS + " days."
+    const { data: delivery, error: deliveryInsertError } = await service.from("document_deliveries").insert({
+      workspace_id: workspace.workspaceId,
+      document_id: document.id,
+      document_version_id: version.id,
+      created_by: userId,
+      recipient_email_ciphertext: encryptDocumentDeliveryField("recipient_email", recipientEmail),
+      channel: "email",
+      delivery_format: "text/html",
+      subject_ciphertext: encryptDocumentDeliveryField("subject", subject),
+      message_ciphertext: encryptDocumentDeliveryField("message", text),
+      status: "queued",
+      provider: "resend",
+      metadata: { esign_request_id: token.hash },
+    }).select("id").single()
+    const deliveryResult = await sendEmail({ to: recipientEmail, subject, html, text })
+    let deliveryStatus: "delivered" | "failed" = deliveryResult.delivered ? "delivered" : "failed"
+    if (delivery?.id) {
+      const now = new Date().toISOString()
+      const { error: deliveryUpdateError } = await service.from("document_deliveries").update({
+        status: deliveryStatus,
+        provider: "resend",
+        provider_message_id: deliveryResult.id || null,
+        failure_code: deliveryResult.delivered ? null : "email_not_delivered",
+        failure_details_ciphertext: deliveryResult.reason
+          ? encryptDocumentDeliveryField("failure_details", deliveryResult.reason)
+          : null,
+        sent_at: deliveryResult.ok ? now : null,
+        delivered_at: deliveryResult.delivered ? now : null,
+        failed_at: deliveryResult.delivered ? null : now,
+      }).eq("id", delivery.id)
+      if (deliveryUpdateError) console.error("[esign] delivery status update failed", deliveryUpdateError.message)
+    } else {
+      deliveryStatus = "failed"
+      console.error("[esign] could not record document delivery", deliveryInsertError?.message)
+    }
+
     return successResponse({
-      url: origin.replace(/\/$/, "") + "/sign/" + token.raw,
+      url: signingUrl,
       expires_at: token.expiresAt.toISOString(),
       days: SIGN_TOKEN_DAYS,
       document_id: document.id,
-      document_name: safeDocument.name,
+      document_name: documentName,
       document_version_id: version.id,
       version_number: version.version_number,
+      delivery_status: deliveryStatus,
+      delivered: deliveryResult.delivered,
+      delivery_reason: deliveryResult.delivered ? null : deliveryResult.reason || "Email was not delivered; copy the link to share it.",
     })
   } catch (error) {
     if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
