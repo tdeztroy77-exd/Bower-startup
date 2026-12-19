@@ -10,7 +10,7 @@ function safeFileName(value: string): string {
 
 export const POST = withAuth<{ id: string }>(async (req, { supabase, userId }, params) => {
   const body = await req.json().catch(() => ({}))
-  const requestedFormat = typeof body?.format === "string" ? body.format.trim().toLowerCase() : "docx"
+  const requestedFormat = typeof body?.format === "string" ? body.format.trim().toLowerCase() : ""
   if (requestedFormat !== "docx" && requestedFormat !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     throw new HttpError("This export route currently supports DOCX output", 415)
   }
@@ -27,7 +27,7 @@ export const POST = withAuth<{ id: string }>(async (req, { supabase, userId }, p
       .select("export_formats").eq("workspace_id", workspace.workspaceId).maybeSingle()
     if (settingsError) return dbError("template export settings", settingsError, 500)
     const enabledFormats = Array.isArray(settings?.export_formats) ? settings.export_formats : []
-    if (enabledFormats.length && !enabledFormats.includes("docx") &&
+    if (!enabledFormats.includes("docx") &&
         !enabledFormats.includes("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
       return errorResponse("DOCX export is not enabled in this workspace", 403)
     }
