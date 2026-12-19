@@ -62,7 +62,8 @@
     "test:pii-consumer-coverage": "node --test tests/pii-consumer-coverage.test.mjs",
     "test:workspace-foundation": "node --test tests/workspace-foundation-contract.test.mjs tests/workspace-property-portfolios-contract.test.mjs tests/workspace-ownership-lifecycle-contract.test.mjs tests/property-management-arrangements-contract.test.mjs tests/property-ownership-mutation-guard-contract.test.mjs tests/company-workspace-authorization-contract.test.mjs tests/company-workspace-selection-contract.test.mjs tests/payments-month-scope-contract.test.mjs tests/property-management-request-approval-contract.test.mjs",
     "test:document-workspace-foundation": "node --test tests/document-workspace-foundation-contract.test.mjs",
-    "test:document-signature-versioning": "node --test tests/document-signature-versioning-contract.test.mjs"
+    "test:document-signature-versioning": "node --test tests/document-signature-versioning-contract.test.mjs",
+    "test:document-content-crypto": "node --test tests/document-content-crypto-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

@@ -36,6 +36,7 @@ jobs:
       - run: pnpm test:workspace-foundation
       - run: pnpm test:document-workspace-foundation
       - run: pnpm test:document-signature-versioning
+      - run: pnpm test:document-content-crypto
       - run: pnpm test:dashboard-ui
       - run: pnpm test:backup-contract
       - run: pnpm test:image-upload-security
