@@ -40,13 +40,16 @@ test("document revisions are immutable, sequential and workspace-bound", () => {
   assert.match(migration, /set_document_current_version_after_insert/)
   assert.match(migration, /current_document_version_must_belong_to_document/)
   assert.match(migration, /checksum_sha256/)
+  assert.match(migration, /content_ciphertext/)
+  assert.match(migration, /content_schema_version/)
+  assert.match(migration, /document_versions_content_or_file_check/)
   assert.match(migration, /document_id::text \|\| '\/' \|\| id::text/)
 })
 
 test("customer-created templates have immutable saved revisions and no seeded content", () => {
   assert.match(migration, /create table if not exists public\.document_templates/)
   assert.match(migration, /create table if not exists public\.document_template_versions/)
-  assert.match(migration, /content jsonb not null/)
+  assert.match(migration, /content_ciphertext text not null/)
   assert.match(migration, /variable_schema jsonb/)
   assert.match(migration, /document_template_versions_immutable/)
   assert.match(migration, /guard_document_template_version_append_before_insert/)
@@ -61,6 +64,7 @@ test("delivery records bind to the exact document version sent", () => {
   assert.match(migration, /provider_message_id/)
   assert.match(migration, /delivered_at/)
   assert.match(migration, /failed_at/)
+  assert.match(migration, /delivery_format text/)
 })
 
 test("workspace document settings and Storage policies preserve existing objects", () => {

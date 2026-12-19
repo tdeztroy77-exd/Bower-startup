@@ -21,7 +21,7 @@ The migration fails closed if existing references conflict, a document cannot be
 - No Bower-provided templates or default document content are inserted.
 - A workspace starts with no reusable templates until its members create and save them.
 
-Template content is stored as structured JSON. Application code may render supported output formats, but it must not inject hidden business text or silently fall back to a Bower preset.
+Template content is stored as encrypted structured JSON using Bower's application-layer AES-256-GCM field-encryption envelope. The variable schema remains metadata-only. Application code may render supported output formats, but it must not inject hidden business text or silently fall back to a Bower preset. Editable document content is likewise encrypted before it is written to `document_versions`.
 
 ## Delivery and signing
 
