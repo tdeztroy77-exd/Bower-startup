@@ -79,6 +79,8 @@ export default function DocumentDetailPage() {
   }
 
   const isImage = document.mime_type?.startsWith("image/")
+  const editableContent = document.current_version?.content
+  const hasEditableContent = Boolean(document.current_version?.content_format)
 
   return (
     <div className="space-y-5">
@@ -93,6 +95,23 @@ export default function DocumentDetailPage() {
                 <ArrowLeft /> Documents
               </Link>
             </Button>
+            {document.current_version?.id ? (
+              <Button variant="outline" size="sm" className="rounded-lg bg-card" onClick={async () => {
+                try {
+                  const response = await fetch("/api/documents/" + document.id + "/export", { method: "POST", credentials: "same-origin" })
+                  if (!response.ok) throw new Error("DOCX export is not available for this workspace")
+                  const blob = await response.blob()
+                  const url = URL.createObjectURL(blob)
+                  const anchor = window.document.createElement("a")
+                  anchor.href = url
+                  anchor.download = (document.name || "document").replace(/[^a-zA-Z0-9._-]+/g, "_") + ".docx"
+                  anchor.click()
+                  URL.revokeObjectURL(url)
+                } catch (error) { console.error("[bower] document export failed", error) }
+              }}>
+                <Download /> Export DOCX
+              </Button>
+            ) : null}
             {document.file_url ? (
               <>
                 <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
@@ -134,6 +153,10 @@ export default function DocumentDetailPage() {
                 alt={document.name || "Document preview"}
                 className="mx-auto h-auto max-w-full rounded-lg"
               />
+            ) : hasEditableContent ? (
+              <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words text-left text-[12px] leading-6 text-foreground">
+                {typeof editableContent === "string" ? editableContent : JSON.stringify(editableContent, null, 2)}
+              </pre>
             ) : (
               <div className="flex flex-col items-center gap-3 py-4">
                 <span className="grid size-12 place-items-center rounded-2xl bg-card text-muted-foreground">
