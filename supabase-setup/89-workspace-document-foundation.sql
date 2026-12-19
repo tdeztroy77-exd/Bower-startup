@@ -54,6 +54,10 @@ begin
     raise exception 'Document tenant/property relationships conflict; reconcile them before migration';
   end if;
 
+  if exists (select 1 from public.documents where nullif(btrim(file_url), '') is null) then
+    raise exception 'A document has an empty Storage reference; reconcile it before migration';
+  end if;
+
   if exists (
     select 1
     from public.documents
@@ -171,7 +175,7 @@ create table if not exists public.document_versions (
   workspace_id uuid not null,
   document_id uuid not null,
   version_number integer not null check (version_number > 0),
-  storage_bucket text not null,
+  storage_bucket text not null check (storage_bucket = 'documents'),
   storage_path text not null check (
     storage_path <> ''
     and left(storage_path, 1) <> '/'
@@ -257,6 +261,7 @@ create table if not exists public.document_template_versions (
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   constraint document_template_versions_workspace_id_id_unique unique (workspace_id, id),
+  constraint document_template_versions_template_pointer_unique unique (workspace_id, template_id, id),
   constraint document_template_versions_number_unique unique (template_id, version_number),
   constraint document_template_versions_template_workspace_fk
     foreign key (workspace_id, template_id)
@@ -272,8 +277,8 @@ begin
   ) then
     alter table public.document_templates
       add constraint document_templates_current_version_workspace_fk
-      foreign key (workspace_id, current_version_id)
-      references public.document_template_versions(workspace_id, id)
+      foreign key (workspace_id, id, current_version_id)
+      references public.document_template_versions(workspace_id, template_id, id)
       on delete restrict;
   end if;
 end;
@@ -489,7 +494,7 @@ language plpgsql
 set search_path = pg_catalog
 as $function$
 begin
-  raise exception 'document_versions_are_immutable' using errcode = '42501';
+  raise exception 'document_revision_is_immutable' using errcode = '42501';
 end;
 $function$;
 
@@ -498,6 +503,136 @@ drop trigger if exists document_versions_immutable on public.document_versions;
 create trigger document_versions_immutable
   before update or delete on public.document_versions
   for each row execute function private.reject_document_revision_mutation();
+
+drop trigger if exists document_template_versions_immutable on public.document_template_versions;
+create trigger document_template_versions_immutable
+  before update or delete on public.document_template_versions
+  for each row execute function private.reject_document_revision_mutation();
+
+create or replace function private.guard_document_version_append()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare v_expected integer;
+begin
+  perform 1 from public.documents d
+   where d.id = new.document_id
+     and d.workspace_id = new.workspace_id
+     and d.deleted_at is null
+   for update;
+  if not found then
+    raise exception 'document_not_found_or_archived' using errcode = '23503';
+  end if;
+
+  select coalesce(max(v.version_number), 0) + 1 into v_expected
+    from public.document_versions v where v.document_id = new.document_id;
+  if new.version_number <> v_expected then
+    raise exception 'document_version_must_be_next_sequential_revision' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_document_version_append() from public, anon, authenticated;
+drop trigger if exists guard_document_version_append_before_insert on public.document_versions;
+create trigger guard_document_version_append_before_insert
+  before insert on public.document_versions
+  for each row execute function private.guard_document_version_append();
+
+create or replace function private.set_document_current_version()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  update public.documents
+     set current_version_id = new.id
+   where id = new.document_id and workspace_id = new.workspace_id;
+  return new;
+end;
+$function$;
+
+revoke all on function private.set_document_current_version() from public, anon, authenticated;
+drop trigger if exists set_document_current_version_after_insert on public.document_versions;
+create trigger set_document_current_version_after_insert
+  after insert on public.document_versions
+  for each row execute function private.set_document_current_version();
+
+create or replace function private.guard_document_template_version_append()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare v_expected integer;
+begin
+  perform 1 from public.document_templates t
+   where t.id = new.template_id
+     and t.workspace_id = new.workspace_id
+     and t.archived_at is null
+   for update;
+  if not found then
+    raise exception 'document_template_not_found_or_archived' using errcode = '23503';
+  end if;
+
+  select coalesce(max(v.version_number), 0) + 1 into v_expected
+    from public.document_template_versions v where v.template_id = new.template_id;
+  if new.version_number <> v_expected then
+    raise exception 'document_template_version_must_be_next_sequential_revision' using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_document_template_version_append() from public, anon, authenticated;
+drop trigger if exists guard_document_template_version_append_before_insert on public.document_template_versions;
+create trigger guard_document_template_version_append_before_insert
+  before insert on public.document_template_versions
+  for each row execute function private.guard_document_template_version_append();
+
+create or replace function private.set_document_template_current_version()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  update public.document_templates
+     set current_version_id = new.id, updated_at = now()
+   where id = new.template_id and workspace_id = new.workspace_id;
+  return new;
+end;
+$function$;
+
+revoke all on function private.set_document_template_current_version() from public, anon, authenticated;
+drop trigger if exists set_document_template_current_version_after_insert on public.document_template_versions;
+create trigger set_document_template_current_version_after_insert
+  after insert on public.document_template_versions
+  for each row execute function private.set_document_template_current_version();
+
+create or replace function private.guard_document_template_identity()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  if new.workspace_id is distinct from old.workspace_id
+     or new.created_by is distinct from old.created_by then
+    raise exception 'document_template_workspace_and_creator_are_immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_document_template_identity() from public, anon, authenticated;
+drop trigger if exists guard_document_template_identity_before_update on public.document_templates;
+create trigger guard_document_template_identity_before_update
+  before update on public.document_templates
+  for each row execute function private.guard_document_template_identity();
+
 
 drop policy if exists "Users can view their own documents" on public.documents;
 drop policy if exists "Users can insert their own documents" on public.documents;
@@ -562,6 +697,12 @@ create policy document_versions_insert_document_editor
   on public.document_versions for insert to authenticated
   with check (
     created_by = private.current_bower_user_id()
+    and storage_bucket = 'documents'
+    and storage_path like (
+      'workspaces/' || workspace_id::text ||
+      '/members/' || private.current_bower_user_id()::text ||
+      '/documents/' || document_id::text || '/%'
+    )
     and exists (
       select 1 from public.documents d
       where d.id = document_id
@@ -649,6 +790,58 @@ create policy workspace_document_settings_update_manager
   on public.workspace_document_settings for update to authenticated
   using (private.can_manage_workspace_properties(workspace_id))
   with check (private.can_manage_workspace_properties(workspace_id));
+
+-- Keep database-managed timestamps consistent for mutable configuration.
+create or replace function private.touch_workspace_document_configuration()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+revoke all on function private.touch_workspace_document_configuration() from public, anon, authenticated;
+drop trigger if exists touch_document_categories_updated_at on public.document_categories;
+create trigger touch_document_categories_updated_at
+  before update on public.document_categories
+  for each row execute function private.touch_workspace_document_configuration();
+drop trigger if exists touch_document_templates_updated_at on public.document_templates;
+create trigger touch_document_templates_updated_at
+  before update on public.document_templates
+  for each row execute function private.touch_workspace_document_configuration();
+drop trigger if exists touch_workspace_document_settings_updated_at on public.workspace_document_settings;
+create trigger touch_workspace_document_settings_updated_at
+  before update on public.workspace_document_settings
+  for each row execute function private.touch_workspace_document_configuration();
+
+create or replace function private.provision_workspace_document_settings()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  insert into public.workspace_document_settings (
+    workspace_id, max_upload_bytes, allowed_mime_types
+  )
+  select new.id,
+         coalesce(b.file_size_limit, 10485760),
+         coalesce(b.allowed_mime_types, '{}'::text[])
+  from (select 1) seed
+  left join storage.buckets b on b.id = 'documents'
+  on conflict (workspace_id) do nothing;
+  return new;
+end;
+$function$;
+
+revoke all on function private.provision_workspace_document_settings() from public, anon, authenticated;
+drop trigger if exists provision_workspace_document_settings_after_insert on public.workspaces;
+create trigger provision_workspace_document_settings_after_insert
+  after insert on public.workspaces
+  for each row execute function private.provision_workspace_document_settings();
 
 -- Immutable workspace paths:
 -- workspaces/{workspace_id}/members/{user_id}/documents/{document_id}/{version_id}/{file}
