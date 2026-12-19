@@ -54,6 +54,11 @@ alter table public.esign_requests
         and document_version_id is not null
         and fields_ciphertext is not null
         and signer_email_ciphertext is not null
+        and fields = '{}'::jsonb
+        and signer_name is null
+        and signer_email is null
+        and signer_ip is null
+        and signer_agent is null
       )
     ),
   add constraint esign_requests_signed_version_requires_source_check
@@ -179,7 +184,8 @@ begin
        or (old.signer_ip_ciphertext is not null and old.signer_ip_ciphertext is distinct from new.signer_ip_ciphertext)
        or (old.signer_agent_ciphertext is not null and old.signer_agent_ciphertext is distinct from new.signer_agent_ciphertext)
        or (old.electronic_consent_at is not null and old.electronic_consent_at is distinct from new.electronic_consent_at)
-       or (old.electronic_consent_version is not null and old.electronic_consent_version is distinct from new.electronic_consent_version) then
+       or (old.electronic_consent_version is not null and old.electronic_consent_version is distinct from new.electronic_consent_version)
+       or (old.signed_at is not null and old.signed_at is distinct from new.signed_at) then
       raise exception 'esign_signer_identity_consent_and_hashes_are_immutable' using errcode = '42501';
     end if;
   end if;
@@ -225,6 +231,35 @@ drop trigger if exists guard_esign_document_version_binding_before_write on publ
 create trigger guard_esign_document_version_binding_before_write
   before insert or update on public.esign_requests
   for each row execute function private.guard_esign_document_version_binding();
+
+create or replace function private.guard_esign_event_pii_storage()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_document_version_id uuid;
+begin
+  select r.document_version_id
+    into v_document_version_id
+    from public.esign_requests r
+   where r.id = new.request_id;
+
+  if v_document_version_id is not null
+     and (new.name is not null or new.email is not null or new.ip is not null or new.user_agent is not null) then
+    raise exception 'version_bound_esign_events_must_encrypt_signer_data' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_esign_event_pii_storage() from public, anon, authenticated;
+drop trigger if exists guard_esign_event_pii_storage_before_insert on public.esign_events;
+create trigger guard_esign_event_pii_storage_before_insert
+  before insert on public.esign_events
+  for each row execute function private.guard_esign_event_pii_storage();
 
 create or replace function private.reject_esign_event_mutation()
 returns trigger
