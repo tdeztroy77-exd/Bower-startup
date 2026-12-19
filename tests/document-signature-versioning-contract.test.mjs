@@ -15,6 +15,8 @@ test("new signing requests bind to an exact immutable source version", () => {
   assert.match(migration, /esign_requests_workspace_document_fk/)
   assert.match(migration, /esign_source_version_must_match_document_workspace/)
   assert.match(migration, /document_binding_check/)
+  assert.match(migration, /fields_ciphertext is not null/)
+  assert.match(migration, /signer_email_ciphertext is not null/)
 })
 
 test("signed output is a later immutable version of the same document", () => {
@@ -34,6 +36,7 @@ test("new signature evidence and consent are encrypted and retained", () => {
   assert.match(migration, /signer_agent_ciphertext text/)
   assert.match(migration, /electronic_consent_at timestamptz/)
   assert.match(migration, /electronic_consent_version text/)
+  assert.match(migration, /signed_at is not null/)
   assert.match(migration, /esign_requests_new_signed_record_check/)
 })
 
