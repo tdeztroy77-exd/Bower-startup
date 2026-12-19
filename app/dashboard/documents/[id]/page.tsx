@@ -23,6 +23,8 @@ import { formatDate, formatFileSize, tenantName } from "@/lib/utils"
 
 type DeliveryRow = { id: string; recipient_email: string | null; channel: string; status: string; subject: string | null; failure_details: string | null; created_at: string; document_version_id: string }
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 function fileIcon(mimeType?: string | null, className = "size-4") {
   if (mimeType?.startsWith("image/")) return <ImageIcon className={className} strokeWidth={1.9} />
@@ -41,6 +43,12 @@ export default function DocumentDetailPage() {
   const [signatureError, setSignatureError] = useState<string | null>(null)
   const [signatureDeliveryMessage, setSignatureDeliveryMessage] = useState<string | null>(null)
   const [deliveries, setDeliveries] = useState<DeliveryRow[]>([])
+  const [versions, setVersions] = useState<any[]>([])
+  const [editContent, setEditContent] = useState("")
+  const [editFormat, setEditFormat] = useState("text/plain")
+  const [savingRevision, setSavingRevision] = useState(false)
+  const [uploadingRevision, setUploadingRevision] = useState(false)
+  const [revisionError, setRevisionError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!params?.id) return
@@ -50,8 +58,15 @@ export default function DocumentDetailPage() {
         if (!data) setNotFound(true)
         else {
           setDocument(data)
-          const history = await apiFetch<DeliveryRow[]>("/api/documents/" + encodeURIComponent(params.id) + "/deliveries").catch(() => [])
+          const currentContent = data.current_version?.content
+          setEditContent(typeof currentContent === "string" ? currentContent : currentContent == null ? "" : JSON.stringify(currentContent, null, 2))
+          setEditFormat(data.current_version?.content_format || "text/plain")
+          const [history, revisions] = await Promise.all([
+            apiFetch<DeliveryRow[]>("/api/documents/" + encodeURIComponent(params.id) + "/deliveries").catch(() => []),
+            apiFetch<any[]>("/api/documents/" + encodeURIComponent(params.id) + "/versions").catch(() => []),
+          ])
           setDeliveries(Array.isArray(history) ? history : [])
+          setVersions(Array.isArray(revisions) ? revisions : [])
         }
       } catch (error) {
         console.error("[bower] fetch document error", error)
@@ -261,6 +276,118 @@ export default function DocumentDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {hasEditableContent ? (
+        <Panel title="Edit content" description="Saving creates a new immutable revision; earlier versions remain available.">
+          <div className="space-y-3">
+            {revisionError ? <p role="alert" className="text-xs text-destructive">{revisionError}</p> : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="document-content-format">Content format</Label>
+              <Select value={editFormat} onValueChange={setEditFormat}>
+                <SelectTrigger id="document-content-format"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="text/plain">Plain text</SelectItem>
+                  <SelectItem value="text/markdown">Markdown</SelectItem>
+                  <SelectItem value="application/json">Structured JSON</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Textarea value={editContent} onChange={(event) => setEditContent(event.target.value)}
+              rows={14} className="font-mono text-xs" aria-label="Document content" />
+            <div className="flex justify-end">
+              <Button disabled={savingRevision} onClick={async () => {
+                setSavingRevision(true)
+                setRevisionError(null)
+                try {
+                  let content: unknown = editContent
+                  if (editFormat === "application/json") {
+                    try { content = JSON.parse(editContent) }
+                    catch { throw new Error("The content is not valid JSON") }
+                  }
+                  await apiFetch("/api/documents/" + document.id + "/versions", {
+                    method: "POST",
+                    body: { content, content_format: editFormat },
+                  })
+                  const [freshDocument, freshVersions] = await Promise.all([
+                    apiFetch<any>("/api/documents/" + document.id),
+                    apiFetch<any[]>("/api/documents/" + document.id + "/versions"),
+                  ])
+                  setDocument(freshDocument)
+                  setVersions(Array.isArray(freshVersions) ? freshVersions : [])
+                  const nextContent = freshDocument.current_version?.content
+                  setEditContent(typeof nextContent === "string" ? nextContent : nextContent == null ? "" : JSON.stringify(nextContent, null, 2))
+                  setEditFormat(freshDocument.current_version?.content_format || editFormat)
+                } catch (cause) {
+                  setRevisionError(cause instanceof Error ? cause.message : "Could not save document revision")
+                } finally {
+                  setSavingRevision(false)
+                }
+              }}>
+                {savingRevision ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
+                Save new revision
+              </Button>
+            </div>
+          </div>
+        </Panel>
+      ) : null}
+
+      <Panel title="Version history" description="Immutable saved revisions for this document.">
+        <div className="flex items-center justify-between gap-3 pb-3">
+          <span className="text-xs text-muted-foreground">{versions.length} {versions.length === 1 ? "revision" : "revisions"}</span>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+            {uploadingRevision ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+            Upload new revision
+            <input type="file" className="sr-only" disabled={uploadingRevision} onChange={async (event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ""
+              if (!file) return
+              setUploadingRevision(true)
+              setRevisionError(null)
+              try {
+                const form = new FormData()
+                form.append("file", file)
+                form.append("document_id", document.id)
+                const response = await fetch("/api/documents/upload", { method: "POST", body: form, credentials: "same-origin" })
+                const result = await response.json().catch(() => ({}))
+                if (!response.ok) throw new Error(result.error || "Could not upload revision")
+                const [freshDocument, freshVersions] = await Promise.all([
+                  apiFetch<any>("/api/documents/" + document.id),
+                  apiFetch<any[]>("/api/documents/" + document.id + "/versions"),
+                ])
+                setDocument(freshDocument)
+                setVersions(Array.isArray(freshVersions) ? freshVersions : [])
+              } catch (cause) {
+                setRevisionError(cause instanceof Error ? cause.message : "Could not upload revision")
+              } finally {
+                setUploadingRevision(false)
+              }
+            }} />
+          </label>
+        </div>
+        {revisionError ? <p role="alert" className="mb-2 text-xs text-destructive">{revisionError}</p> : null}
+        {versions.length ? (
+          <div className="divide-y divide-border/70">
+            {versions.map((version) => (
+              <div key={version.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium">
+                    Revision {version.version_number}
+                    {version.is_current ? <span className="ml-2 text-[10px] text-primary">Current</span> : null}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                    {version.original_file_name || version.content_format || version.mime_type || "Saved content"} · {formatDate(version.created_at)}
+                  </p>
+                </div>
+                {version.file_url ? (
+                  <Button asChild size="sm" variant="ghost" className="h-8 rounded-lg">
+                    <a href={version.file_url} target="_blank" rel="noreferrer"><Download className="size-3.5" />Open</a>
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : <p className="py-4 text-xs text-muted-foreground">No revisions have been saved yet.</p>}
+      </Panel>
 
       {deliveries.length ? (
         <Panel title="Delivery history" description="Recorded sends for saved document revisions.">
