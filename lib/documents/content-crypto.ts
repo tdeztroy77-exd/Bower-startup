@@ -62,8 +62,11 @@ function encryptJson(value: unknown, context: string): {
   }
 }
 
-function decryptJson<T>(ciphertext: string, context: string): T {
+function decryptJson<T>(ciphertext: string, context: string, expectedSha256?: string): T {
   const plaintext = decryptText(ciphertext, context)
+  if (expectedSha256 && createHash("sha256").update(plaintext, "utf8").digest("hex") !== expectedSha256) {
+    throw new Error("Encrypted document content failed its integrity check")
+  }
   try {
     return JSON.parse(plaintext) as T
   } catch {
@@ -75,16 +78,16 @@ export function encryptDocumentContent(value: unknown) {
   return encryptJson(value, "document_versions.content")
 }
 
-export function decryptDocumentContent<T = unknown>(ciphertext: string): T {
-  return decryptJson<T>(ciphertext, "document_versions.content")
+export function decryptDocumentContent<T = unknown>(ciphertext: string, expectedSha256?: string): T {
+  return decryptJson<T>(ciphertext, "document_versions.content", expectedSha256)
 }
 
 export function encryptDocumentTemplateContent(value: unknown) {
   return encryptJson(value, "document_template_versions.content")
 }
 
-export function decryptDocumentTemplateContent<T = unknown>(ciphertext: string): T {
-  return decryptJson<T>(ciphertext, "document_template_versions.content")
+export function decryptDocumentTemplateContent<T = unknown>(ciphertext: string, expectedSha256?: string): T {
+  return decryptJson<T>(ciphertext, "document_template_versions.content", expectedSha256)
 }
 
 export function encryptDocumentOriginalFileName(value: string): string {
