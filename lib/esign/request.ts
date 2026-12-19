@@ -63,7 +63,7 @@ export async function loadSignRequest(raw: string, options: { recordView?: boole
         .eq("workspace_id", request.workspace_id).maybeSingle(),
     ])
 
-    if (!document || document.deleted_at || !version || version.document_id !== document.id ||
+    if (!document || (document.deleted_at && request.status !== "signed") || !version || version.document_id !== document.id ||
         !version.storage_path || version.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
         !settings?.esign_consent_text_ciphertext || !settings.esign_consent_version ||
         !settings.esign_consent_text_sha256) return null
