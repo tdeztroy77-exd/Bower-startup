@@ -26,7 +26,7 @@ Template and editable document content are stored as encrypted structured JSON u
 ## Delivery and signing
 
 - \`document_deliveries\` binds each send attempt to the exact immutable document version and records recipient, channel, provider and lifecycle timestamps.
-- E-signature requests will be migrated in the next slice to reference an immutable document version, while preserving legacy signed records and signing links.
+- New e-signature requests reference the exact immutable source document version. The signed output is saved as a later immutable version of the same document, and the request records both hashes, signer consent and encrypted signer evidence. Legacy signed records, template identifiers and token hashes remain intact.
 
 ## Storage
 
