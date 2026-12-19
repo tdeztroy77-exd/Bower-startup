@@ -7,7 +7,7 @@ function handleWorkspaceError(error: unknown) {
   if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
   throw error
 }
-export const GET = withAuth(async (_req, { supabase, userId }, params) => {
+export const GET = withAuth(async (_req, { supabase }, params) => {
   try {
     const workspace = await resolveDocumentWorkspace(supabase, userId)
     const { data, error } = await supabase.from("documents")
@@ -31,7 +31,7 @@ export const GET = withAuth(async (_req, { supabase, userId }, params) => {
       mime_type: version?.mime_type ?? safe.mime_type ?? null })
   } catch (error) { return handleWorkspaceError(error) }
 })
-export const PUT = withAuth(async (req, { supabase, userId }, params) => {
+export const PUT = withAuth(async (req, { supabase }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, FIELDS)
   if (!Object.keys(fields).length) throw new HttpError("No fields to update", 400)
@@ -51,7 +51,7 @@ export const PUT = withAuth(async (req, { supabase, userId }, params) => {
     return successResponse(decryptRow("documents", data as Record<string, any>))
   } catch (error) { return handleWorkspaceError(error) }
 })
-export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
+export const DELETE = withAuth(async (_req, { supabase }, params) => {
   try {
     const workspace = await resolveDocumentWorkspace(supabase, userId)
     const { data, error } = await supabase.from("documents").update({ deleted_at: new Date().toISOString() })
