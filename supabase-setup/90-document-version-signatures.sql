@@ -159,6 +159,7 @@ declare
   v_source_workspace uuid;
   v_source_document uuid;
   v_source_number integer;
+  v_source_hash text;
   v_signed_workspace uuid;
   v_signed_document uuid;
   v_signed_number integer;
@@ -194,8 +195,8 @@ begin
   end if;
 
   if new.document_version_id is not null then
-    select v.workspace_id, v.document_id, v.version_number
-      into v_source_workspace, v_source_document, v_source_number
+    select v.workspace_id, v.document_id, v.version_number, coalesce(v.checksum_sha256, v.content_sha256)
+      into v_source_workspace, v_source_document, v_source_number, v_source_hash
       from public.document_versions v
      where v.id = new.document_version_id;
 
@@ -203,6 +204,10 @@ begin
        or v_source_workspace is distinct from new.workspace_id
        or v_source_document is distinct from new.document_id then
       raise exception 'esign_source_version_must_match_document_workspace' using errcode = '23503';
+    end if;
+
+    if v_source_hash is not null and v_source_hash is distinct from new.source_document_hash then
+      raise exception 'esign_source_hash_must_match_immutable_document_version' using errcode = '23514';
     end if;
   end if;
 

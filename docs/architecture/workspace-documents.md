@@ -9,7 +9,7 @@ The migration fails closed if existing references conflict, a document cannot be
 ## Documents and revisions
 
 - \`documents\` is the stable record and carries workspace scope, context links, category and current-version pointer.
-- \`document_versions\` stores immutable file revisions, storage object references, original file metadata and optional SHA-256 integrity hashes.
+- \`document_versions\` stores immutable file revisions, storage object references, original file metadata and SHA-256 integrity hashes for both encrypted source content and uploaded files.
 - Version numbering is serialized per document and sequential. A new revision automatically becomes the current version.
 - Existing uploaded files are represented as version 1 without moving or deleting their Storage objects.
 - Documents are soft-deleted through \`deleted_at\`; authenticated users do not receive direct DELETE permission.

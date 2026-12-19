@@ -205,6 +205,10 @@ create table if not exists public.document_versions (
     checksum_sha256 is null
     or (length(checksum_sha256) = 64 and checksum_sha256 ~ '^[0-9a-f]{64}')
   ),
+  content_sha256 text check (
+    content_sha256 is null
+    or (length(content_sha256) = 64 and content_sha256 ~ '^[0-9a-f]{64}')
+  ),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   metadata jsonb not null default '{}'::jsonb,
@@ -220,6 +224,8 @@ create table if not exists public.document_versions (
     ),
   constraint document_versions_content_or_file_check
     check (content_ciphertext is not null or storage_path is not null),
+  constraint document_versions_content_hash_required
+    check (content_ciphertext is null or content_sha256 is not null),
   constraint document_versions_storage_object_unique unique (storage_bucket, storage_path)
 );
 
@@ -282,6 +288,7 @@ create table if not exists public.document_template_versions (
   version_number integer not null check (version_number > 0),
   content_format text not null check (char_length(btrim(content_format)) between 1 and 80),
   content_ciphertext text not null check (content_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  content_sha256 text not null check (length(content_sha256) = 64 and content_sha256 ~ '^[0-9a-f]{64}'),
   variable_schema jsonb not null default '[]'::jsonb,
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
