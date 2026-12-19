@@ -41,7 +41,6 @@ function decisionTone(decision: string) {
 export const runtime = "nodejs"
 
 export const dynamic = "force-dynamic"
-export const runtime = "nodejs"
 
 export default async function ReconciliationPage() {
   const supabase = await createClient()

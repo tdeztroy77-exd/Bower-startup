@@ -3,7 +3,6 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { createClient } from "@/lib/supabase/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 import { redirect } from "next/navigation"
-import { decryptRow } from "@/lib/crypto/pii-columns"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
