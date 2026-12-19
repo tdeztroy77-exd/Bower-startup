@@ -12,6 +12,8 @@ test("documents are assigned to a canonical workspace without inventing ownershi
   assert.match(migration, /add column if not exists workspace_id uuid/)
   assert.match(migration, /alter column workspace_id set not null/)
   assert.match(migration, /alter column file_url drop not null/)
+  assert.match(migration, /alter column reminder_days_before drop not null/)
+  assert.match(migration, /default_reminder_days_before integer/)
   assert.match(migration, /p\.workspace_id from public\.properties/)
   assert.match(migration, /public\.property_units/)
   assert.match(migration, /public\.property_management_arrangements/)
