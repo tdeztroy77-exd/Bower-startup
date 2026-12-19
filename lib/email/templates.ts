@@ -15,7 +15,7 @@ const BRAND = {
   inkSoft: "#123b2d",
   cream: "#f7f4ec",
   card: "#ffffff",
-  green: "#17624a",
+  green: "#111111",
   greenDark: "#0f4a37",
   text: "#151b17",
   muted: "#69736c",

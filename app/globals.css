@@ -36,7 +36,7 @@
 
   /* Sage surface for icon tiles and selected states. */
   --secondary: #e9f0e9;
-  --secondary-foreground: #1c4a39;
+  --secondary-foreground: #111111;
 
   --muted: #efebe1;
   --muted-foreground: #687069;
@@ -85,7 +85,7 @@
   --input: #ffffff;
   --ring: #111111;
 
-  --chart-1: #17624a;
+  --chart-1: #111111;
   --chart-2: #d9a36a;
   --chart-3: #7c9a8a;
   --chart-4: #c08552;
@@ -720,8 +720,8 @@
   --m-panel-2: #ece9e0;
   --m-panel-ink: #0c1411;
   --m-panel-muted: #5c6660;
-  --m-green: #146347;
-  --m-green-bright: #2fa37a;
+  --m-green: #111111;
+  --m-green-bright: #404040;
   --m-clay: #d9a36a;
   --m-clay-strong: #c08552;
   --m-clay-soft: #f2e6d7;
@@ -731,9 +731,9 @@
   --m-radius-outer: 24px;
   --m-radius-inner: 16px;
   --m-radius-sm: 8px;
-  --m-accent: #146347;
+  --m-accent: #111111;
   --m-accent-ink: #f7faf6;
-  --m-accent-soft: rgba(20, 99, 71, 0.1);
+  --m-accent-soft: rgba(0, 0, 0, 0.1);
 
   /* ---------------------------------------------------------------
      The theme tokens, re-pointed at the navy system.
@@ -760,11 +760,11 @@
   --popover: #ffffff;
   --popover-foreground: #0c1411;
 
-  --primary: #146347;
+  --primary: #111111;
   --primary-foreground: #f7faf6;
 
   --secondary: #e3efe8;
-  --secondary-foreground: #0e3b2c;
+  --secondary-foreground: #111111;
 
   --muted: #ece9e0;
   --muted-foreground: #5c6660;
@@ -786,12 +786,12 @@
 
   --border: #e3e0d9;
   --input: #ffffff;
-  --ring: #146347;
+  --ring: #111111;
 
   background-color: var(--m-bone);
   background-image:
     radial-gradient(60rem 34rem at 90% -8%, rgba(217, 163, 106, 0.16) 0%, transparent 62%),
-    radial-gradient(52rem 32rem at 0% 18%, rgba(20, 99, 71, 0.055) 0%, transparent 62%);
+    radial-gradient(52rem 32rem at 0% 18%, rgba(0, 0, 0, 0.055) 0%, transparent 62%);
   background-repeat: no-repeat;
   color: var(--m-ink);
   font-family: var(--font-bower-display-sans), var(--font-bower-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -820,7 +820,7 @@
   --primary-foreground: #fafafa;
 
   --secondary: #e9f0e9;
-  --secondary-foreground: #1c4a39;
+  --secondary-foreground: #111111;
 
   --muted: #efebe1;
   --muted-foreground: #687069;
@@ -1143,7 +1143,7 @@
    light. The page stays light; the colour is atmosphere, not paint. */
 .m-bloom {
   background:
-    radial-gradient(46rem 30rem at 10% 12%, rgba(20, 99, 71, 0.1) 0%, transparent 64%),
+    radial-gradient(46rem 30rem at 10% 12%, rgba(0, 0, 0, 0.1) 0%, transparent 64%),
     radial-gradient(44rem 30rem at 88% 4%, rgba(217, 163, 106, 0.38) 0%, transparent 66%),
     radial-gradient(44rem 28rem at 52% 100%, rgba(217, 163, 106, 0.18) 0%, transparent 70%);
 }

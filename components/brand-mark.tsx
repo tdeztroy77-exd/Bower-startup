@@ -28,7 +28,7 @@ export function BrandMark({ size = 32, className, tone = "default" }: MarkProps)
       <svg viewBox="0 0 40 40" className="h-full w-full" role="presentation">
         <defs>
           <linearGradient id="bower-mark-gradient" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor={tone === "onInk" ? "#FFFFFF" : "#226E53"} />
+            <stop offset="0%" stopColor={tone === "onInk" ? "#FFFFFF" : "#111111"} />
             <stop offset="100%" stopColor={tone === "onInk" ? "#E7E2D6" : "#0E4030"} />
           </linearGradient>
         </defs>
