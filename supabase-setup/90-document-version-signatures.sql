@@ -14,6 +14,7 @@ end;
 $preflight$;
 
 alter table public.esign_requests
+  alter column user_id drop not null,
   alter column tenant_id drop not null,
   alter column template_id drop not null,
   add column if not exists workspace_id uuid,
@@ -30,6 +31,16 @@ alter table public.esign_requests
   add column if not exists electronic_consent_at timestamptz,
   add column if not exists electronic_consent_version text,
   add column if not exists electronic_consent_text_hash text;
+
+alter table public.esign_requests
+  drop constraint if exists esign_requests_tenant_id_fkey,
+  drop constraint if exists esign_requests_user_id_fkey;
+
+alter table public.esign_requests
+  add constraint esign_requests_tenant_id_fkey
+    foreign key (tenant_id) references public.tenants(id) on delete set null,
+  add constraint esign_requests_user_id_fkey
+    foreign key (user_id) references auth.users(id) on delete set null;
 
 alter table public.esign_requests
   add constraint esign_requests_fields_ciphertext_check
@@ -173,7 +184,7 @@ declare
   v_current_consent_hash text;
 begin
   if tg_op = 'UPDATE' then
-    if old.user_id is distinct from new.user_id
+    if (old.user_id is distinct from new.user_id and new.user_id is not null)
        or old.workspace_id is distinct from new.workspace_id
        or old.document_id is distinct from new.document_id
        or old.document_version_id is distinct from new.document_version_id
@@ -199,6 +210,10 @@ begin
        or (old.signed_at is not null and old.signed_at is distinct from new.signed_at) then
       raise exception 'esign_signer_identity_consent_and_hashes_are_immutable' using errcode = '42501';
     end if;
+  end if;
+
+  if new.document_version_id is not null and new.user_id is null then
+    raise exception 'new_version_bound_esign_request_requires_creator' using errcode = '23502';
   end if;
 
   if new.document_version_id is not null then
@@ -263,6 +278,22 @@ drop trigger if exists guard_esign_document_version_binding_before_write on publ
 create trigger guard_esign_document_version_binding_before_write
   before insert or update on public.esign_requests
   for each row execute function private.guard_esign_document_version_binding();
+
+create or replace function private.reject_esign_request_delete()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  raise exception 'esign_requests_are_retained_and_must_be_voided_not_deleted' using errcode = '42501';
+end;
+$function$;
+
+revoke all on function private.reject_esign_request_delete() from public, anon, authenticated;
+drop trigger if exists esign_requests_reject_delete on public.esign_requests;
+create trigger esign_requests_reject_delete
+  before delete on public.esign_requests
+  for each row execute function private.reject_esign_request_delete();
 
 create or replace function private.guard_esign_event_pii_storage()
 returns trigger
