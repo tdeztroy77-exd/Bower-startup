@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -484,13 +484,32 @@ export function SidebarToggle() {
 /** Mobile-only nav trigger used inside the workspace top bar. */
 export function SidebarMobileTrigger({ userEmail, userName, companyName }: SidebarProps) {
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const pathname = usePathname()
+
+  // Close the sheet whenever the route changes (covers link clicks that
+  // navigate without firing onNavigate, e.g. browser back/forward).
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname])
+
+  // Return focus to the trigger when the sheet closes so keyboard users
+  // do not lose their place.
+  useEffect(() => {
+    if (!open) {
+      triggerRef.current?.focus()
+    }
+  }, [open])
+
   return (
     <>
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         size="icon"
         aria-label="Open navigation"
+        aria-expanded={open}
         className="size-8 shrink-0 md:hidden"
         onClick={() => setOpen(true)}
       >
