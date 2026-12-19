@@ -48,7 +48,13 @@ alter table public.esign_requests
   add constraint esign_requests_document_binding_check
     check (
       (workspace_id is null and document_id is null and document_version_id is null)
-      or (workspace_id is not null and document_id is not null and document_version_id is not null)
+      or (
+        workspace_id is not null
+        and document_id is not null
+        and document_version_id is not null
+        and fields_ciphertext is not null
+        and signer_email_ciphertext is not null
+      )
     ),
   add constraint esign_requests_signed_version_requires_source_check
     check (signed_document_version_id is null or document_version_id is not null),
