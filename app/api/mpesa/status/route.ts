@@ -41,7 +41,7 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
 
   const { data: updated, error: updateErr } = await supabase
     .from("mpesa_transactions")
-    .update({
+    .update(encryptRow("mpesa_transactions", {
       status: newStatus,
       result_code: resultCode == null ? null : String(resultCode),
       result_desc: (result as any).ResultDesc ?? null,
@@ -50,7 +50,7 @@ export const GET = withAuth(async (req, { supabase, userId }) => {
         ResultDesc: (result as any).ResultDesc ?? null,
       },
       completed_at: newStatus === "completed" ? new Date().toISOString() : null,
-    })
+    }))
     .eq("id", row.id)
     .eq("user_id", userId)
     .select("id, status, result_desc, checkout_request_id, payment_id, tenant_id, amount")

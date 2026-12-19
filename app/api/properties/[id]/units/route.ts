@@ -70,6 +70,9 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
 })
 
 export const POST = withAuth(async (req, { supabase, userId }, params) => {
+  const { data: canManage, error: manageError } = await supabase.rpc("can_manage_property", { target_property_id: params.id })
+  if (manageError) return dbError("app/api/properties/[id]/units/route.ts:manage-permission", manageError, 500)
+  if (canManage !== true) throw new HttpError("You cannot manage units for this property", 403)
   const body = await req.json()
   const fields = pickFields<Record<string, any>>(body, UNIT_FIELDS)
   const unit = buildUnit(fields)

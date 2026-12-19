@@ -83,7 +83,7 @@ export const POST = withAuth(async (req, { supabase, userId }, params) => {
 
   const { data, error } = await supabase
     .from("household_members")
-    .insert(insert)
+    .insert(encryptRow("household_members", insert))
     .select(MEMBER_SELECT)
     .single()
   if (error) return dbError("add household member", error, 400)

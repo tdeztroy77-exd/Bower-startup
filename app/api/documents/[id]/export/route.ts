@@ -1,4 +1,5 @@
 import { withAuth, errorResponse, dbError } from "@/lib/api"
+import { decryptRow } from "@/lib/crypto/pii-columns"
 import { resolveDocumentWorkspaceForDocument, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
 import { decryptDocumentContent } from "@/lib/documents/content-crypto"
 import { renderDocumentContentAsDocx } from "@/lib/documents/render"
@@ -15,6 +16,7 @@ export const POST = withAuth<{ id: string }>(async (_request, { supabase, userId
       .select("id, name, current_version_id, deleted_at")
       .eq("id", params.id).eq("workspace_id", workspace.workspaceId).is("deleted_at", null).maybeSingle()
     if (documentError) return dbError("document export lookup", documentError, 500)
+    if (document) decryptRow("documents", document as Record<string, any>)
     if (!document || !document.current_version_id) return errorResponse("Document has no saved revision to export", 404)
 
     const { data: settings, error: settingsError } = await supabase.from("workspace_document_settings")

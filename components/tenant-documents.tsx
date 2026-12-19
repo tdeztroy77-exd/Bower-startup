@@ -29,6 +29,21 @@ export function TenantDocuments({
   const [documents, setDocuments] = useState<TenantDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [nationalId, setNationalId] = useState("")
+
+  useEffect(() => {
+    if (!tenantId) return
+    let active = true
+    fetch(`/api/tenants/${tenantId}/personal-data`, { cache: "no-store" })
+      .then(async (response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        const data = payload?.data ?? payload
+        const identifier = data?.identifiers?.find((item: any) => item.identifier_type === "national_id" && item.value)
+        if (active) setNationalId(typeof identifier?.value === "string" ? identifier.value : "")
+      })
+      .catch(() => { if (active) setNationalId("") })
+    return () => { active = false }
+  }, [tenantId])
 
   const load = useCallback(async () => {
     if (!tenantId) {

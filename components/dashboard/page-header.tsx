@@ -29,21 +29,11 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        {eyebrow ? (
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {eyebrow}
-          </p>
-        ) : null}
-        {title ? (
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[30px]">
-            {title}
-          </h1>
-        ) : null}
         {description ? (
           <p
             className={cn(
               "max-w-2xl text-[13.5px] leading-6 text-muted-foreground",
-              title ? "mt-1.5" : "font-medium tracking-[-0.01em]",
+              "font-medium tracking-[-0.01em]",
             )}
           >
             {description}

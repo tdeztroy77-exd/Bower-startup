@@ -118,7 +118,7 @@ export const DELETE = withAuth(async (_req, { supabase, userId }, params) => {
   try {
     const workspace = await resolveDocumentWorkspaceForDocument(supabase, userId, params.id)
     const { data, error } = await supabase.from("documents")
-      .update({ deleted_at: new Date().toISOString() })
+      .update(encryptRow("documents", { deleted_at: new Date().toISOString() }))
       .eq("id", params.id).eq("workspace_id", workspace.workspaceId).is("deleted_at", null)
       .select("id").maybeSingle()
 

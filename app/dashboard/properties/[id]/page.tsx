@@ -47,6 +47,8 @@ export default function PropertyPage() {
   const [relationshipsError, setRelationshipsError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [canManageProperty, setCanManageProperty] = useState(false)
+  const [canManageOwnershipTransfer, setCanManageOwnershipTransfer] = useState(false)
 
   useEffect(() => {
     if (!params?.id) return

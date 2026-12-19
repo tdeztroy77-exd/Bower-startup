@@ -131,7 +131,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     if (Object.prototype.hasOwnProperty.call(body || {}, "content")) {
       const contentFormat = typeof body?.content_format === "string" ? body.content_format.trim() : ""
       if (!contentFormat || contentFormat.length > 80) {
-        await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", data.id)
+        await supabase.from("documents").update(encryptRow("documents", { deleted_at: new Date().toISOString() })).eq("id", data.id)
         throw new HttpError("A valid content format is required for editable document content", 400)
       }
       const encryptedContent = encryptDocumentContent(body.content)
@@ -145,7 +145,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
         created_by: userId,
       }).select("id, version_number, content_format, content_sha256, created_at").single()
       if (versionError || !version) {
-        await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", data.id)
+        await supabase.from("documents").update(encryptRow("documents", { deleted_at: new Date().toISOString() })).eq("id", data.id)
         return dbError("document content revision", versionError || { message: "Content revision insert returned no row" }, 500)
       }
       return successResponse({

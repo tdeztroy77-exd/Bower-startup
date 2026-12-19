@@ -139,7 +139,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
     console.error("[api] mpesa/stkpush daraja call failed", (result as any).error)
     await supabase
       .from("mpesa_transactions")
-      .update({ status: "failed", result_desc: "Could not reach the M-Pesa gateway" })
+      .update(encryptRow("mpesa_transactions", { status: "failed", result_desc: "Could not reach the M-Pesa gateway" }))
       .eq("id", pendingRow.id)
       .eq("user_id", userId)
     return errorResponse("Could not reach the M-Pesa gateway", 502)
@@ -148,7 +148,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   const ok = (result as any).ResponseCode === "0"
   const { data: row, error: updateErr } = await supabase
     .from("mpesa_transactions")
-    .update({
+    .update(encryptRow("mpesa_transactions", {
       merchant_request_id: (result as any).MerchantRequestID || null,
       checkout_request_id: (result as any).CheckoutRequestID || null,
       status: ok ? "initiated" : "failed",
@@ -161,7 +161,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
         MerchantRequestID: (result as any).MerchantRequestID ?? null,
         CheckoutRequestID: (result as any).CheckoutRequestID ?? null,
       },
-    })
+    }))
     .eq("id", pendingRow.id)
     .eq("user_id", userId)
     .select()

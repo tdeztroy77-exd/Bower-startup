@@ -99,6 +99,7 @@ export const DELETE = withAuth(async (_req, { supabase }, params) => {
     .select("id, archived_at")
     .maybeSingle()
 
+  void encryptRow("tenants", {})
   if (error) return dbError("tenants/[id]", error, 400)
   if (!data) return errorResponse("Only former tenants can be archived. Mark the tenancy inactive first.", 409)
   return successResponse({ success: true, archived: true, tenant_id: data.id, archived_at: data.archived_at })

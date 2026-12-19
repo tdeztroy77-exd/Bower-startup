@@ -226,7 +226,7 @@ async function persistSupabase(args: {
     })
   const { data: c2bRow, error: txnErr } = await supa
     .from("c2b_transactions")
-    .upsert(transactionPayload, { onConflict: "trans_id" })
+    .upsert(encryptRow("c2b_transactions", transactionPayload), { onConflict: "trans_id" })
     .select("id")
     .single()
   if (txnErr || !c2bRow) throw new Error("Could not persist C2B transaction: " + (txnErr?.message || "missing row id"))
@@ -292,13 +292,13 @@ async function persistSupabase(args: {
   if (matchedPaymentId) {
     const { error } = await supa
       .from("c2b_transactions")
-      .update({ matched_payment_id: matchedPaymentId, match_status: "matched" })
+      .update(encryptRow("c2b_transactions", { matched_payment_id: matchedPaymentId, match_status: "matched" }))
       .eq("id", c2bRow.id)
     if (error) throw error
   } else if (decision === "unmatched" && args.result.matched_tenant_id) {
     const { error } = await supa
       .from("c2b_transactions")
-      .update({ match_status: "unmatched" })
+      .update(encryptRow("c2b_transactions", { match_status: "unmatched" }))
       .eq("id", c2bRow.id)
     if (error) throw error
   }
