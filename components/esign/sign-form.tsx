@@ -7,9 +7,9 @@ import { CheckCircle2, Download, Loader2 } from "lucide-react"
  * Simple electronic signature: typed name + explicit consent. The server
  * records the time, IP and user agent and appends a certificate page.
  */
-export function SignForm({ token }: { token: string }) {
+export function SignForm({ token, consentText, recipientEmail }: { token: string; consentText?: string; recipientEmail?: string | null }) {
   const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
+  const [email, setEmail] = useState(recipientEmail || "")
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +84,7 @@ export function SignForm({ token }: { token: string }) {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          readOnly={Boolean(recipientEmail)}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </div>
@@ -95,8 +96,7 @@ export function SignForm({ token }: { token: string }) {
           className="mt-0.5 size-4 accent-[var(--primary)]"
         />
         <span className="text-[11.5px] leading-5 text-muted-foreground">
-          I agree that typing my name here is my electronic signature for this document, and that I have
-          had the chance to read it.
+          {consentText || "I agree that typing my name here is my electronic signature for this document, and that I have had the chance to read it."}
         </span>
       </label>
 

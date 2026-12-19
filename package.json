@@ -24,7 +24,6 @@
     "start": "next start",
     "db:encrypt-backfill": "tsx scripts/backfill-encryption.ts",
     "email:test": "tsx --env-file=.env.local scripts/email-test.ts",
-    "templates:prebuild": "tsx scripts/prebuild-templates.ts",
     "prebuild": "node scripts/check-use-client.js",
     "check:client": "node scripts/check-use-client.js",
     "electron:start": "electron electron/main.cjs",
@@ -60,7 +59,14 @@
     "db:pii-backfill": "tsx scripts/backfill-pii-columns.ts",
     "test:tenant-pii-route-contract": "node --test tests/tenant-pii-route-contract.test.mjs",
     "test:pii-consumer-coverage": "node --test tests/pii-consumer-coverage.test.mjs",
-    "test:workspace-foundation": "node --test tests/workspace-foundation-contract.test.mjs tests/workspace-property-portfolios-contract.test.mjs tests/workspace-ownership-lifecycle-contract.test.mjs tests/property-management-arrangements-contract.test.mjs tests/property-ownership-mutation-guard-contract.test.mjs tests/company-workspace-authorization-contract.test.mjs tests/company-workspace-selection-contract.test.mjs tests/payments-month-scope-contract.test.mjs tests/property-management-request-approval-contract.test.mjs"
+    "test:workspace-foundation": "node --test tests/workspace-foundation-contract.test.mjs tests/workspace-property-portfolios-contract.test.mjs tests/workspace-ownership-lifecycle-contract.test.mjs tests/property-management-arrangements-contract.test.mjs tests/property-ownership-mutation-guard-contract.test.mjs tests/company-workspace-authorization-contract.test.mjs tests/company-workspace-selection-contract.test.mjs tests/payments-month-scope-contract.test.mjs tests/property-management-request-approval-contract.test.mjs",
+    "test:document-workspace-foundation": "node --test tests/document-workspace-foundation-contract.test.mjs",
+    "test:document-signature-versioning": "node --test tests/document-signature-versioning-contract.test.mjs",
+    "test:document-content-crypto": "node --test tests/document-content-crypto-contract.test.mjs",
+    "test:document-workspace-api": "node --test tests/document-workspace-api-contract.test.mjs",
+    "test:document-workspace-context": "node --test tests/document-workspace-context-contract.test.mjs",
+    "test:document-upload-workspace": "node --test tests/document-upload-workspace-contract.test.mjs",
+    "test:document-version-api": "node --test tests/document-version-api-contract.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.0",

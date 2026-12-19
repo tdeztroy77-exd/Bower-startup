@@ -80,13 +80,16 @@ test("application routes and components encrypt writes to protected PII tables",
   const failures = []
   for (const path of files) {
     const source = await readFile(path, "utf8")
-    for (const rule of piiTables) {
-      const write = new RegExp(
-        "\\.from\\(\"" + rule.table + "\"\\)(?:(?!\\.from\\().){0,400}?\\.(?:insert|update|upsert)\\(",
-        "is",
-      )
-      if (write.test(source) && !source.includes('encryptRow("' + rule.table + '"')) {
-        failures.push(relative(repoRoot, path) + " writes " + rule.table + " without encryptRow")
+    const chunks = source.split(/\.from\("([^"]+)"\)/g)
+    for (let index = 1; index < chunks.length; index += 2) {
+      const table = chunks[index]
+      const queryChain = chunks[index + 1] || ""
+      const rule = piiTables.find((candidate) => candidate.table === table)
+      if (!rule) continue
+      const writes = /\.(?:insert|update|upsert)\(/.test(queryChain)
+      const encrypted = queryChain.includes('encryptRow("' + table + '"')
+      if (writes && !encrypted) {
+        failures.push(relative(repoRoot, path) + " writes " + table + " without encryptRow")
       }
     }
   }
