@@ -1,49 +1,59 @@
-import { errorResponse, HttpError, successResponse } from "@/lib/api"
-import { getTemplate, renderTemplate } from "@/lib/templates/templates"
-import type { DocxTemplateInput } from "@/lib/templates/types"
+import { withAuth, errorResponse, HttpError, dbError } from "@/lib/api"
+import { resolveDocumentWorkspace, DocumentWorkspaceError } from "@/lib/documents/workspace-context"
+import { decryptDocumentTemplateContent } from "@/lib/documents/content-crypto"
+import { renderDocumentContentAsDocx } from "@/lib/documents/render"
 
-/**
- * POST /api/templates/[id]/docx
- * Body: { fields: { ...DocxTemplateInput } }
- *
- * Generates a .docx file for the named template with the provided field
- * values and returns it as a downloadable attachment.
- */
-export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const { id } = await ctx.params
-  const meta = getTemplate(id)
-  if (!meta) throw new HttpError("Unknown template", 404)
+function safeFileName(value: string): string {
+  const cleaned = value.normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 100)
+  return cleaned || "document"
+}
 
-  let body: any = {}
-  try { body = await req.json() } catch {}
-  const input: DocxTemplateInput = body?.fields || {}
+export const POST = withAuth<{ id: string }>(async (req, { supabase, userId }, params) => {
+  const body = await req.json().catch(() => ({}))
+  const requestedFormat = typeof body?.format === "string" ? body.format.trim().toLowerCase() : "docx"
+  if (requestedFormat !== "docx" && requestedFormat !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    throw new HttpError("This export route currently supports DOCX output", 415)
+  }
 
   try {
-    const buf = await renderTemplate(id, input)
-    // Convert Node Buffer to a Uint8Array (Web Response compatible)
-    const bytes = new Uint8Array(buf)
+    const { data: template, error: templateError } = await supabase.from("document_templates")
+      .select("id, workspace_id, name, current_version_id")
+      .eq("id", params.id).is("archived_at", null).maybeSingle()
+    if (templateError) return dbError("template export lookup", templateError, 500)
+    if (!template) return errorResponse("Template not found", 404)
+    const workspace = await resolveDocumentWorkspace(supabase, userId, template.workspace_id)
+
+    const { data: settings, error: settingsError } = await supabase.from("workspace_document_settings")
+      .select("export_formats").eq("workspace_id", workspace.workspaceId).maybeSingle()
+    if (settingsError) return dbError("template export settings", settingsError, 500)
+    const enabledFormats = Array.isArray(settings?.export_formats) ? settings.export_formats : []
+    if (enabledFormats.length && !enabledFormats.includes("docx") &&
+        !enabledFormats.includes("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
+      return errorResponse("DOCX export is not enabled in this workspace", 403)
+    }
+
+    if (!template.current_version_id) return errorResponse("Template has no saved revision", 409)
+    const { data: version, error: versionError } = await supabase.from("document_template_versions")
+      .select("content_format, content_ciphertext, content_sha256")
+      .eq("id", template.current_version_id).eq("workspace_id", workspace.workspaceId).maybeSingle()
+    if (versionError) return dbError("template export revision", versionError, 500)
+    if (!version) return errorResponse("Template revision not found", 404)
+
+    const content = decryptDocumentTemplateContent(version.content_ciphertext, version.content_sha256)
+    const bytes = new Uint8Array(await renderDocumentContentAsDocx(content))
+    const filename = safeFileName(template.name)
     return new Response(bytes, {
       status: 200,
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "content-disposition": `attachment; filename="${id}-${new Date().toISOString().slice(0, 10)}.docx"`,
+        "content-disposition": "attachment; filename=\"" + filename + ".docx\"",
         "content-length": String(bytes.byteLength),
         "cache-control": "no-store",
       },
     })
-  } catch (e: any) {
-    console.error("[api] templates/docx render failed", e)
-    return errorResponse("Render failed", 500)
+  } catch (error) {
+    if (error instanceof DocumentWorkspaceError) return errorResponse(error.message, error.status)
+    console.error("[api/templates/docx] export failed", error)
+    return errorResponse("Template export failed", 500)
   }
-}
-
-/**
- * GET /api/templates/[id]/docx
- * Returns the template's metadata + default field values for the form.
- */
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const { id } = await ctx.params
-  const meta = getTemplate(id)
-  if (!meta) throw new HttpError("Unknown template", 404)
-  return successResponse(meta)
-}
+})
