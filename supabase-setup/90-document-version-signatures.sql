@@ -538,7 +538,7 @@ revoke all on function public.finalize_document_esign(
   uuid, uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
 ) from public, anon, authenticated;
 grant execute on function public.finalize_document_esign(
-  uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
+  uuid, uuid, text, bigint, text, text, text, text, text, text, text, text, text, timestamptz, text
 ) to service_role;
 
 commit;
