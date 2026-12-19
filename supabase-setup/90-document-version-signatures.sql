@@ -58,6 +58,10 @@ alter table public.esign_requests
       or status <> 'signed'
       or (
         signed_document_version_id is not null
+        and fields_ciphertext is not null
+        and signer_name_ciphertext is not null
+        and signer_email_ciphertext is not null
+        and signer_ip_ciphertext is not null
         and source_document_hash is not null
         and signed_document_hash is not null
         and electronic_consent_at is not null
@@ -160,6 +164,17 @@ begin
        and old.signed_document_version_id is distinct from new.signed_document_version_id then
       raise exception 'esign_signed_document_version_is_immutable' using errcode = '42501';
     end if;
+
+    if (old.source_document_hash is not null and old.source_document_hash is distinct from new.source_document_hash)
+       or (old.signed_document_hash is not null and old.signed_document_hash is distinct from new.signed_document_hash)
+       or (old.signer_name_ciphertext is not null and old.signer_name_ciphertext is distinct from new.signer_name_ciphertext)
+       or (old.signer_email_ciphertext is not null and old.signer_email_ciphertext is distinct from new.signer_email_ciphertext)
+       or (old.signer_ip_ciphertext is not null and old.signer_ip_ciphertext is distinct from new.signer_ip_ciphertext)
+       or (old.signer_agent_ciphertext is not null and old.signer_agent_ciphertext is distinct from new.signer_agent_ciphertext)
+       or (old.electronic_consent_at is not null and old.electronic_consent_at is distinct from new.electronic_consent_at)
+       or (old.electronic_consent_version is not null and old.electronic_consent_version is distinct from new.electronic_consent_version) then
+      raise exception 'esign_signer_identity_consent_and_hashes_are_immutable' using errcode = '42501';
+    end if;
   end if;
 
   if new.document_version_id is not null then
@@ -203,6 +218,22 @@ drop trigger if exists guard_esign_document_version_binding_before_write on publ
 create trigger guard_esign_document_version_binding_before_write
   before insert or update on public.esign_requests
   for each row execute function private.guard_esign_document_version_binding();
+
+create or replace function private.reject_esign_event_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $function$
+begin
+  raise exception 'esign_events_are_immutable' using errcode = '42501';
+end;
+$function$;
+
+revoke all on function private.reject_esign_event_mutation() from public, anon, authenticated;
+drop trigger if exists esign_events_immutable on public.esign_events;
+create trigger esign_events_immutable
+  before update or delete on public.esign_events
+  for each row execute function private.reject_esign_event_mutation();
 
 -- Signing requests and event logs are accessed by trusted server routes only.
 -- The public signing URL is resolved by token hash through the service role.
