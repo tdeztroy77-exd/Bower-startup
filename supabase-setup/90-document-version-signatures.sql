@@ -1,0 +1,234 @@
+-- 90-document-version-signatures.sql
+-- Bind every new signing request to one immutable document revision and store
+-- the signed output as a new immutable document version.
+
+begin;
+
+do $preflight$
+begin
+  if to_regclass('public.document_versions') is null
+     or to_regclass('public.documents') is null then
+    raise exception 'Document migration 89 must be applied before signature migration 90';
+  end if;
+end;
+$preflight$;
+
+alter table public.esign_requests
+  alter column tenant_id drop not null,
+  alter column template_id drop not null,
+  add column if not exists workspace_id uuid,
+  add column if not exists document_id uuid,
+  add column if not exists document_version_id uuid,
+  add column if not exists signed_document_version_id uuid,
+  add column if not exists fields_ciphertext text,
+  add column if not exists signer_name_ciphertext text,
+  add column if not exists signer_email_ciphertext text,
+  add column if not exists signer_ip_ciphertext text,
+  add column if not exists signer_agent_ciphertext text,
+  add column if not exists source_document_hash text,
+  add column if not exists signed_document_hash text,
+  add column if not exists electronic_consent_at timestamptz,
+  add column if not exists electronic_consent_version text;
+
+alter table public.esign_requests
+  add constraint esign_requests_fields_ciphertext_check
+    check (fields_ciphertext is null or fields_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_requests_signer_name_ciphertext_check
+    check (signer_name_ciphertext is null or signer_name_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_requests_signer_email_ciphertext_check
+    check (signer_email_ciphertext is null or signer_email_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_requests_signer_ip_ciphertext_check
+    check (signer_ip_ciphertext is null or signer_ip_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_requests_signer_agent_ciphertext_check
+    check (signer_agent_ciphertext is null or signer_agent_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_requests_source_hash_check
+    check (source_document_hash is null or (length(source_document_hash) = 64 and source_document_hash ~ '^[0-9a-f]{64}')),
+  add constraint esign_requests_signed_hash_check
+    check (signed_document_hash is null or (length(signed_document_hash) = 64 and signed_document_hash ~ '^[0-9a-f]{64}')),
+  add constraint esign_requests_document_binding_check
+    check (
+      (workspace_id is null and document_id is null and document_version_id is null)
+      or (workspace_id is not null and document_id is not null and document_version_id is not null)
+    ),
+  add constraint esign_requests_signed_version_requires_source_check
+    check (signed_document_version_id is null or document_version_id is not null),
+  add constraint esign_requests_new_signed_record_check
+    check (
+      document_version_id is null
+      or status <> 'signed'
+      or (
+        signed_document_version_id is not null
+        and source_document_hash is not null
+        and signed_document_hash is not null
+        and electronic_consent_at is not null
+        and nullif(btrim(electronic_consent_version), '') is not null
+      )
+    );
+
+do $foreign_keys$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.esign_requests'::regclass
+      and conname = 'esign_requests_workspace_document_fk'
+  ) then
+    alter table public.esign_requests
+      add constraint esign_requests_workspace_document_fk
+      foreign key (workspace_id, document_id)
+      references public.documents(workspace_id, id) on delete restrict;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.esign_requests'::regclass
+      and conname = 'esign_requests_source_version_fk'
+  ) then
+    alter table public.esign_requests
+      add constraint esign_requests_source_version_fk
+      foreign key (workspace_id, document_version_id)
+      references public.document_versions(workspace_id, id) on delete restrict;
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.esign_requests'::regclass
+      and conname = 'esign_requests_signed_version_fk'
+  ) then
+    alter table public.esign_requests
+      add constraint esign_requests_signed_version_fk
+      foreign key (workspace_id, signed_document_version_id)
+      references public.document_versions(workspace_id, id) on delete restrict;
+  end if;
+end;
+$foreign_keys$;
+
+create index if not exists esign_requests_workspace_document_created_idx
+  on public.esign_requests(workspace_id, document_id, created_at desc)
+  where workspace_id is not null;
+
+create index if not exists esign_requests_source_version_idx
+  on public.esign_requests(document_version_id)
+  where document_version_id is not null;
+
+create index if not exists esign_requests_signed_version_idx
+  on public.esign_requests(signed_document_version_id)
+  where signed_document_version_id is not null;
+
+-- Legacy name/email/IP/agent and JSON fields remain for old requests. New
+-- requests write only these authenticated-encryption envelope columns.
+alter table public.esign_events
+  add column if not exists name_ciphertext text,
+  add column if not exists email_ciphertext text,
+  add column if not exists ip_ciphertext text,
+  add column if not exists user_agent_ciphertext text;
+
+alter table public.esign_events
+  add constraint esign_events_name_ciphertext_check
+    check (name_ciphertext is null or name_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_events_email_ciphertext_check
+    check (email_ciphertext is null or email_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_events_ip_ciphertext_check
+    check (ip_ciphertext is null or ip_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
+  add constraint esign_events_user_agent_ciphertext_check
+    check (user_agent_ciphertext is null or user_agent_ciphertext ~ '^v[0-9A-Za-z_-]+:');
+
+create or replace function private.guard_esign_document_version_binding()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_source_workspace uuid;
+  v_source_document uuid;
+  v_source_number integer;
+  v_signed_workspace uuid;
+  v_signed_document uuid;
+  v_signed_number integer;
+begin
+  if tg_op = 'UPDATE' then
+    if old.user_id is distinct from new.user_id
+       or old.workspace_id is distinct from new.workspace_id
+       or old.document_id is distinct from new.document_id
+       or old.document_version_id is distinct from new.document_version_id
+       or old.token_hash is distinct from new.token_hash
+       or old.fields_ciphertext is distinct from new.fields_ciphertext then
+      raise exception 'esign_request_identity_and_source_version_are_immutable' using errcode = '42501';
+    end if;
+
+    if old.signed_document_version_id is not null
+       and old.signed_document_version_id is distinct from new.signed_document_version_id then
+      raise exception 'esign_signed_document_version_is_immutable' using errcode = '42501';
+    end if;
+  end if;
+
+  if new.document_version_id is not null then
+    select v.workspace_id, v.document_id, v.version_number
+      into v_source_workspace, v_source_document, v_source_number
+      from public.document_versions v
+     where v.id = new.document_version_id;
+
+    if not found
+       or v_source_workspace is distinct from new.workspace_id
+       or v_source_document is distinct from new.document_id then
+      raise exception 'esign_source_version_must_match_document_workspace' using errcode = '23503';
+    end if;
+  end if;
+
+  if new.signed_document_version_id is not null then
+    select v.workspace_id, v.document_id, v.version_number
+      into v_signed_workspace, v_signed_document, v_signed_number
+      from public.document_versions v
+     where v.id = new.signed_document_version_id;
+
+    if not found
+       or v_signed_workspace is distinct from new.workspace_id
+       or v_signed_document is distinct from new.document_id
+       or v_signed_number <= v_source_number then
+      raise exception 'esign_signed_version_must_be_a_later_version_of_same_document' using errcode = '23503';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE' and old.status in ('signed', 'void')
+     and new.status is distinct from old.status then
+    raise exception 'esign_terminal_status_is_immutable' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_esign_document_version_binding() from public, anon, authenticated;
+drop trigger if exists guard_esign_document_version_binding_before_write on public.esign_requests;
+create trigger guard_esign_document_version_binding_before_write
+  before insert or update on public.esign_requests
+  for each row execute function private.guard_esign_document_version_binding();
+
+-- Signing requests and event logs are accessed by trusted server routes only.
+-- The public signing URL is resolved by token hash through the service role.
+alter table public.esign_requests enable row level security;
+alter table public.esign_events enable row level security;
+
+revoke all on public.esign_requests, public.esign_events from public, anon, authenticated;
+grant all on public.esign_requests, public.esign_events to service_role;
+
+comment on column public.esign_requests.document_version_id is
+  'Exact immutable source document version presented for signature.';
+comment on column public.esign_requests.signed_document_version_id is
+  'Immutable signed output stored as a later document version of the same document.';
+comment on column public.esign_requests.fields_ciphertext is
+  'Encrypted signing field values; new requests must not write personal data to legacy JSON fields.';
+comment on column public.esign_requests.electronic_consent_at is
+  'Timestamp at which the signer explicitly consented to electronic signing.';
+comment on column public.esign_events.name_ciphertext is
+  'Encrypted signer name for new signature audit events.';
+comment on column public.esign_events.email_ciphertext is
+  'Encrypted signer email for new signature audit events.';
+comment on column public.esign_events.ip_ciphertext is
+  'Encrypted signer IP for new signature audit events.';
+comment on column public.esign_events.user_agent_ciphertext is
+  'Encrypted signer user agent for new signature audit events.';
+
+commit;
+
+notify pgrst, 'reload schema';
