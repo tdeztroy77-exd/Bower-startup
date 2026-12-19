@@ -66,6 +66,7 @@ export type SignatureCertificate = {
   ip?: string | null
   userAgent?: string | null
   originalHash: string
+  consentText?: string | null
 }
 
 /**
@@ -97,7 +98,7 @@ export async function appendSignatureCertificate(
     paragraph("SIGNED AT", { bold: true, size: 16, color: "64726D", after: 40 }),
     paragraph(new Date(certificate.signedAt).toUTCString(), { size: 18, after: 200 }),
     paragraph(
-      `By typing their name and selecting the consent box, the signer agreed that this typed name is their signature for this document, and that they had the opportunity to read it before signing.`,
+      `${certificate.consentText || "By typing their name and selecting the consent box, the signer agreed that this typed name is their signature for this document, and that they had the opportunity to read it before signing."}`,
       { size: 18, after: 160 },
     ),
     paragraph(`Original document SHA-256: ${certificate.originalHash}`, {
