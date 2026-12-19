@@ -31,6 +31,9 @@ export const GET = withAuth(async (req: NextRequest, { supabase, userId }) => {
     }
     const output = await Promise.all(rows.map(async (row) => {
       const safe = decryptRow("documents", row)
+      const relation = safe.tenants
+      if (Array.isArray(relation)) safe.tenants = relation.map((tenant: any) => tenant ? decryptRow("tenants", tenant) : tenant)
+      else if (relation && typeof relation === "object") safe.tenants = decryptRow("tenants", relation)
       const version = versions.get(String(row.current_version_id)) || null
       const path = version?.storage_path || toDocumentStoragePath(safe.file_url)
       return { ...safe, current_version: version, storage_path: path,

@@ -16,6 +16,9 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
     if (error) return dbError("document detail", error, 500)
     if (!data) return errorResponse("Document not found", 404)
     const safe = decryptRow("documents", data as Record<string, any>)
+    const relation = safe.tenants
+    if (Array.isArray(relation)) safe.tenants = relation.map((tenant: any) => tenant ? decryptRow("tenants", tenant) : tenant)
+    else if (relation && typeof relation === "object") safe.tenants = decryptRow("tenants", relation)
     let version: Record<string, any> | null = null
     if (data.current_version_id) {
       const result = await supabase.from("document_versions")

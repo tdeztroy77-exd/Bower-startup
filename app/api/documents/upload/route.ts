@@ -88,6 +88,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     const input = Buffer.from(await file.arrayBuffer())
     let storedBuffer = input
     let storedType = declaredType
+    let storedExtension = allowed.ext
     if (declaredType.startsWith("image/")) {
       let safeImage: Awaited<ReturnType<typeof sanitizeUploadedImage>>
       try { safeImage = await sanitizeUploadedImage(input) }
@@ -95,6 +96,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
       if (safeImage.inputMimeType !== declaredType) throw new HttpError("Image content does not match its declared type", 415)
       storedBuffer = safeImage.buffer
       storedType = "image/webp"
+      storedExtension = "webp"
     } else {
       const sniffed = sniffMime(input)
       if (sniffed && sniffed !== declaredType) throw new HttpError("File content does not match its declared type", 415)
@@ -113,8 +115,9 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     if (latestError) return dbError("document revision lookup", latestError, 500)
     const versionNumber = Number(latest?.[0]?.version_number || 0) + 1
     const versionId = randomUUID()
+    const baseName = sanitiseFileName(rawName.replace(/\\.[^.]*$/, ""))
     const path = "workspaces/" + workspace.workspaceId + "/members/" + userId +
-      "/documents/" + documentId + "/" + versionId + "/" + sanitiseFileName(rawName)
+      "/documents/" + documentId + "/" + versionId + "/" + baseName + "." + storedExtension
     if (!isSafeDocumentStoragePath(path)) throw new HttpError("Invalid storage path", 400)
 
     const { error: storageError } = await supabase.storage.from(DOCUMENT_STORAGE_BUCKET)
