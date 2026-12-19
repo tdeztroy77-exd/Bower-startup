@@ -25,6 +25,17 @@ Make workspace identity and membership the authoritative ownership and access bo
 - New Auth users and new companies are provisioned through database triggers.
 - No authorization decision is based on user-editable JWT metadata.
 
+## Property and management authority
+- A company-owned property's legacy `user_id` is not an access grant. Access is resolved from the property's company workspace, an explicit legal-owner relationship, an accepted managing-agent membership, or an active management arrangement.
+- A personal-workspace property remains directly accessible to its personal workspace owner.
+- Property metadata and unit records are distinct from tenant, rent, maintenance, expense, and other service data. Service data remains governed by active management-agreement service and unit scopes.
+- A management company without existing property access can submit a pending request using a property ID supplied by the property's workspace.
+- A pending request grants no property or unit access. The property workspace administrator/manager or a linked legal owner must approve or decline it.
+- Approval activates the scoped agreement; the active agreement then grants only its configured property/unit/service access. The property workspace can revoke an active arrangement, and the requesting company can withdraw its own pending request.
+- Property workspace administrators retain control of structural unit records. An active full-property management agreement can manage all units; a full-service unit-scoped agreement can manage only its assigned unit. Service-scoped agreements do not automatically grant unit-structure editing.
+- Unit IDs, property association, and creator identity are immutable. External managers may retire scoped units, but physical unit deletion remains a property-workspace operation.
+- Management-agreement overlap checks are serialized per property so concurrent requests cannot bypass unit/service/date scope rules.
+
 ## Migration sequence
 1. Create canonical workspace and membership tables with RLS.
 2. Backfill personal workspaces from Auth users and company workspaces from companies.
@@ -34,8 +45,10 @@ Make workspace identity and membership the authoritative ownership and access bo
 6. Keep legacy identity columns and existing business-record IDs intact while application routes are migrated.
 7. Reconcile portfolios, ownership history, and management agreements to use `workspace_id` and canonical memberships.
 8. Add validated active-company selection for users who belong to multiple company workspaces.
-9. Migrate remaining customer-owned tables and storage policies in separately reviewed slices.
-10. Add cross-workspace isolation tests before the document schema is introduced.
+9. Enforce legal-owner share integrity, append-only ownership transfers, and scoped management-request approval.
+10. Split property metadata/unit permissions from operational service permissions and remove legacy company-property creator bypasses.
+11. Migrate remaining customer-owned tables and storage policies in separately reviewed slices.
+12. Add cross-workspace isolation tests before the document schema is introduced.
 
 ## Explicitly deferred
 - No live database migration is applied by this change.
