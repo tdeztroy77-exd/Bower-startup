@@ -14,6 +14,9 @@ test("document workspace resolution is server-only and uses canonical membership
   assert.match(source, /status", "active"/)
   assert.match(source, /accepted_at/)
   assert.match(source, /resolveDocumentWorkspace/)
+  assert.match(source, /resolveDocumentWorkspaceForDocument/)
+  assert.match(source, /from\("documents"\)/)
+  assert.match(source, /is\("deleted_at", null\)/)
 })
 
 test("personal and selected company workspace scopes are resolved separately", () => {
