@@ -80,7 +80,7 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     if (!allowed.extensions.includes(clientExt)) throw new HttpError("File extension does not match its content type", 415)
 
     const input = Buffer.from(await file.arrayBuffer())
-    let storedBuffer = input
+    let storedBuffer: Uint8Array = input
     let storedType = declaredType
     let storedExtension = allowed.ext
     if (declaredType.startsWith("image/")) {
