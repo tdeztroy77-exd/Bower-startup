@@ -94,5 +94,6 @@ test("document tables expose only workspace-scoped operations", () => {
   assert.match(migration, /document_templates_select_workspace_member/)
   assert.match(migration, /document_deliveries_select_workspace_member/)
   assert.match(migration, /revoke all on public\.documents/)
+  assert.match(migration, /from public, anon, authenticated/)
   assert.doesNotMatch(migration, /grant .*delete on public\.documents/i)
 })

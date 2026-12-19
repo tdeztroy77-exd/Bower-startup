@@ -955,7 +955,7 @@ create policy workspace_documents_insert_member
 revoke all on public.documents, public.document_categories, public.document_versions,
   public.document_templates, public.document_template_versions,
   public.document_deliveries, public.workspace_document_settings
-  from public, anon;
+  from public, anon, authenticated;
 
 grant select, insert, update on public.documents to authenticated;
 grant select, insert, update on public.document_categories to authenticated;
