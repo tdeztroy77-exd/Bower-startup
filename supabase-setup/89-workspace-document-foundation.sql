@@ -359,14 +359,22 @@ create table if not exists public.workspace_document_settings (
     or esign_consent_text_ciphertext ~ '^v[0-9A-Za-z_-]+:'
   ),
   esign_consent_version text,
+  esign_consent_text_sha256 text check (
+    esign_consent_text_sha256 is null
+    or (length(esign_consent_text_sha256) = 64 and esign_consent_text_sha256 ~ '^[0-9a-f]{64}')
+  ),
   esign_consent_updated_at timestamptz,
   updated_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint workspace_document_settings_esign_consent_pair_check
     check (
-      (esign_consent_text_ciphertext is null and esign_consent_version is null)
-      or (esign_consent_text_ciphertext is not null and nullif(btrim(esign_consent_version), '') is not null)
+      (esign_consent_text_ciphertext is null and esign_consent_version is null and esign_consent_text_sha256 is null)
+      or (
+        esign_consent_text_ciphertext is not null
+        and nullif(btrim(esign_consent_version), '') is not null
+        and esign_consent_text_sha256 is not null
+      )
     )
 );
 
@@ -993,6 +1001,8 @@ comment on table public.workspace_document_settings is
   'Per-workspace upload, export and electronic-signing consent settings sourced from database configuration.';
 comment on column public.workspace_document_settings.esign_consent_text_ciphertext is
   'Encrypted workspace-configured electronic-signing consent text; no Bower default is seeded.';
+comment on column public.workspace_document_settings.esign_consent_text_sha256 is
+  'SHA-256 hash of the exact plaintext consent text shown to signers.';
 
 commit;
 
