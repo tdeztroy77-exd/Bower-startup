@@ -40,6 +40,7 @@ test("document revisions are immutable, sequential and workspace-bound", () => {
   assert.match(migration, /set_document_current_version_after_insert/)
   assert.match(migration, /current_document_version_must_belong_to_document/)
   assert.match(migration, /checksum_sha256/)
+  assert.match(migration, /original_file_name_ciphertext/)
   assert.match(migration, /content_ciphertext/)
   assert.match(migration, /content_schema_version/)
   assert.match(migration, /document_versions_content_or_file_check/)
@@ -65,6 +66,9 @@ test("delivery records bind to the exact document version sent", () => {
   assert.match(migration, /delivered_at/)
   assert.match(migration, /failed_at/)
   assert.match(migration, /delivery_format text/)
+  assert.match(migration, /recipient_email_ciphertext/)
+  assert.match(migration, /subject_ciphertext/)
+  assert.doesNotMatch(migration, /recipient_email text|recipient_name text|subject text|message text/i)
 })
 
 test("workspace document settings and Storage policies preserve existing objects", () => {

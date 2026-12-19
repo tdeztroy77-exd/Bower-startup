@@ -320,8 +320,6 @@ create table if not exists public.document_deliveries (
   message_ciphertext text check (message_ciphertext is null or message_ciphertext ~ '^v[0-9A-Za-z_-]+:'),
   status text not null default 'queued'
     check (status in ('queued', 'sending', 'sent', 'delivered', 'opened', 'failed', 'cancelled')),
-  subject text,
-  message text,
   provider text,
   provider_message_id text,
   failure_code text,
