@@ -16,7 +16,6 @@ import { createClient } from "@/lib/supabase/client"
 import { apiFetch, ApiError } from "@/lib/api/client"
 import { tenantName } from "@/lib/utils"
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 const ACCEPTED_TYPES = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif,.txt"
 
 export function DocumentUploadForm() {
@@ -30,10 +29,11 @@ export function DocumentUploadForm() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [uploadedFile, setUploadedFile] = useState<{ file_url: string; file_size: number; mime_type: string } | null>(null)
+  const [documentId, setDocumentId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     name: "",
-    type: "other",
+    type: "",
     property_id: "",
     tenant_id: "",
     unit_id: "",
@@ -96,12 +96,6 @@ export function DocumentUploadForm() {
       return
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      setError(`File is too large (max 10 MB). Your file is ${(file.size / 1024 / 1024).toFixed(2)} MB.`)
-      e.target.value = ""
-      return
-    }
-
     setSelectedFile(file)
     if (file.type.startsWith("image/")) {
       setPreviewUrl(URL.createObjectURL(file))
@@ -117,17 +111,34 @@ export function DocumentUploadForm() {
     setUploading(true)
     setError(null)
     try {
+      let currentDocumentId = documentId
+      if (!currentDocumentId) {
+        const draft = await apiFetch<{ id: string }>("/api/documents", {
+          method: "POST",
+          body: {
+            name: formData.name || selectedFile.name.replace(/\\.[^/.]+$/, ""),
+            type: formData.type || null,
+            property_id: formData.property_id && formData.property_id !== "none" ? formData.property_id : null,
+            unit_id: formData.unit_id || null,
+            tenant_id: formData.tenant_id || null,
+            notes: formData.notes || null,
+            expiry_date: formData.expiry_date || null,
+            reminder_days_before: formData.reminder_days_before,
+          },
+        })
+        currentDocumentId = draft.id
+        setDocumentId(draft.id)
+      }
       const fd = new FormData()
       fd.append("file", selectedFile)
+      fd.append("document_id", currentDocumentId)
       const res = await fetch("/api/documents/upload", { method: "POST", body: fd, credentials: "same-origin" })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        throw new Error(data.error || `Upload failed (${res.status})`)
-      }
+      if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`)
       setUploadedFile({
-        file_url: data.file_url,
-        file_size: data.file_size,
-        mime_type: data.mime_type,
+        file_url: data.storage_path,
+        file_size: data.version?.file_size,
+        mime_type: data.version?.mime_type,
       })
     } catch (e: any) {
       setError(e.message || "Upload failed")
@@ -147,23 +158,17 @@ export function DocumentUploadForm() {
       setError("Document name is required")
       return
     }
-    if (!formData.type) {
-      setError("Document type is required")
-      return
-    }
 
     setLoading(true)
     setError(null)
 
     try {
-      await apiFetch("/api/documents", {
-        method: "POST",
+      if (!documentId) throw new Error("The document draft is missing. Upload the file again.")
+      await apiFetch("/api/documents/" + documentId, {
+        method: "PUT",
         body: {
           name: formData.name,
-          type: formData.type,
-          file_url: uploadedFile.file_url,
-          file_size: uploadedFile.file_size,
-          mime_type: uploadedFile.mime_type,
+          type: formData.type || null,
           property_id: formData.property_id && formData.property_id !== "none" ? formData.property_id : null,
           unit_id: formData.unit_id || null,
           tenant_id: formData.tenant_id || null,
@@ -193,18 +198,6 @@ export function DocumentUploadForm() {
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
-
-  const documentTypes = [
-    { value: "lease", label: "Lease Agreement" },
-    { value: "insurance", label: "Insurance Document" },
-    { value: "inspection", label: "Inspection Report" },
-    { value: "photo", label: "Property Photo" },
-    { value: "receipt", label: "Receipt/Invoice" },
-    { value: "contract", label: "Contract" },
-    { value: "certificate", label: "Certificate" },
-    { value: "legal", label: "Legal" },
-    { value: "other", label: "Other" },
-  ]
 
   return (
     <Card className="max-w-2xl">
@@ -262,7 +255,7 @@ export function DocumentUploadForm() {
                     <>
                       <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
                       <div className="text-sm font-medium">Click to select a file</div>
-                      <div className="text-xs text-muted-foreground">PDF, DOC, DOCX, JPG, PNG, GIF, TXT (Max 10MB)</div>
+                      <div className="text-xs text-muted-foreground">Supported formats and size limits are controlled by your workspace settings.</div>
                     </>
                   )}
                 </div>
@@ -303,19 +296,14 @@ export function DocumentUploadForm() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="type">Document Type *</Label>
-              <Select value={formData.type} onValueChange={(value) => handleChange("type", value)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {documentTypes.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="type">Custom label (optional)</Label>
+              <Input
+                id="type"
+                value={formData.type}
+                onChange={(event) => handleChange("type", event.target.value)}
+                placeholder="Add your own label"
+                maxLength={80}
+              />
             </div>
           </div>
 
