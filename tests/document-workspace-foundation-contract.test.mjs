@@ -25,6 +25,7 @@ test("documents are assigned to a canonical workspace without inventing ownershi
 test("document categories are workspace data, not a Bower preset catalogue", () => {
   assert.match(migration, /create table if not exists public\.document_categories/)
   assert.match(migration, /document_categories_workspace_name_uidx/)
+  assert.doesNotMatch(migration, /documents_category_or_legacy_type_check/)
   assert.match(migration, /drop constraint if exists documents_type_check/)
   assert.match(migration, /Retain customer-defined legacy labels/)
   assert.doesNotMatch(migration, /insert into public\.document_categories\s*\([^;]*values\s*\(/i)

@@ -2,7 +2,7 @@
 
 ## Ownership
 
-Documents, categories, reusable templates, revisions, delivery records and document settings are owned by one canonical Bower workspace. A document linked to a property, unit, tenant or management arrangement must resolve to that property's workspace. An unattached document belongs to its creator's personal workspace.
+Documents, optional user-created categories, reusable templates, revisions, delivery records and document settings are owned by one canonical Bower workspace. A document linked to a property, unit, tenant or management arrangement must resolve to that property's workspace. An unattached document belongs to its creator's personal workspace.
 
 The migration fails closed if existing references conflict, a document cannot be mapped, or its creator is not an accepted active member of the resolved workspace. It does not infer ownership from a portfolio and does not delete customer data.
 
