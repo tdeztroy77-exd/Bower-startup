@@ -182,6 +182,10 @@ export default async function SettingsPage({
     supabase.from("rent_payments").select("id", { count: "exact", head: true }).eq("user_id", user.id),
   ])
 
+  const { data: auditLogs } = section === "admin-audit"
+    ? await supabase.from("audit_log").select("action, target_type, target_id, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20)
+    : { data: [] }
+
   const notificationRows = [
     { name: "rent_alerts", title: "Rent payment alerts", description: "When rent falls due or a payment is received.", enabled: notificationPreferences.rent_alerts ?? true },
     { name: "maintenance_alerts", title: "Maintenance requests", description: "New work orders raised by tenants.", enabled: notificationPreferences.maintenance_alerts ?? true },
@@ -288,8 +292,22 @@ export default async function SettingsPage({
 
       {section === "admin-audit" && (
 <SettingsCard id="admin-audit" title="Audit logs" description="Track changes made in the workspace.">
-        <div className="px-5 py-4">
-          <p className="text-[13px] text-muted-foreground">Recent admin actions will appear here.</p>
+        <div className="divide-y divide-border/60">
+          {(auditLogs || []).length === 0 ? (
+            <div className="px-5 py-4">
+              <p className="text-[13px] text-muted-foreground">No admin actions recorded yet.</p>
+            </div>
+          ) : (
+            (auditLogs || []).map((log: any, i: number) => (
+              <div key={i} className="flex items-center justify-between px-5 py-3">
+                <div>
+                  <p className="text-[13.5px] font-medium text-foreground">{log.action}</p>
+                  <p className="text-[12px] text-muted-foreground">{log.target_type || ""}{log.target_id ? ` · ${log.target_id}` : ""}</p>
+                </div>
+                <span className="text-[11px] text-muted-foreground">{new Date(log.created_at).toLocaleString()}</span>
+              </div>
+            ))
+          )}
         </div>
       </SettingsCard>
 )}

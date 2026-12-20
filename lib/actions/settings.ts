@@ -126,6 +126,8 @@ export async function updateProfile(formData: FormData) {
     }
   }
 
+  await supabase.from("audit_log").insert({ user_id: user.id, action: "profile.update", target_type: "user_profile", target_id: user.id })
+
   revalidatePath("/dashboard/settings")
   revalidatePath("/dashboard/company")
   revalidatePath("/dashboard")
