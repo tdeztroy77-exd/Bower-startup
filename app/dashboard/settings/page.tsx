@@ -392,15 +392,15 @@ export default async function SettingsPage({
 
       {section === "features-automations" && (
 <SettingsCard id="features-automations" title="Automations" description="Rules that run when work changes.">
-        <div className="divide-y divide-border/60">
+        <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Enable automations" hint="Run automated actions on task changes.">
-            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+            <div className="flex sm:justify-end"><Switch name="automations_enabled" defaultChecked /></div>
           </SettingRow>
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <p className="text-[13px] text-muted-foreground">Create and manage automation rules.</p>
-            <Button size="sm" className="rounded-lg">Open automations manager</Button>
+            <Button type="submit" size="sm" className="rounded-lg">Save</Button>
           </div>
-        </div>
+        </form>
       </SettingsCard>
 )}
 
@@ -418,12 +418,12 @@ export default async function SettingsPage({
 
       {section === "features-time-tracking" && (
 <SettingsCard id="features-time-tracking" title="Time tracking" description="Set workspace-wide rules for how time is tracked, rounded, locked and approved.">
-        <div className="divide-y divide-border/60">
+        <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Enable time tracking" hint="Allow time entries on tasks.">
-            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+            <div className="flex sm:justify-end"><Switch name="time_tracking_enabled" defaultChecked /></div>
           </SettingRow>
           <SettingRow label="Rounding" hint="Round tracked time to the nearest increment.">
-            <Select defaultValue="15">
+            <Select name="time_tracking_rounding" defaultValue="15">
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">1 minute</SelectItem>
@@ -434,29 +434,23 @@ export default async function SettingsPage({
             </Select>
           </SettingRow>
           <SettingRow label="Lock time entries" hint="Prevent edits after approval.">
-            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+            <div className="flex sm:justify-end"><Switch name="time_tracking_lock" defaultChecked /></div>
           </SettingRow>
           <SettingRow label="Require approval" hint="Managers approve tracked time.">
-            <div className="flex sm:justify-end"><Switch defaultChecked /></div>
+            <div className="flex sm:justify-end"><Switch name="time_tracking_approval" defaultChecked /></div>
           </SettingRow>
-          <SettingRow label="Applies to spaces" hint="Choose which spaces follow these rules.">
-            <Select defaultValue="all">
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All spaces</SelectItem>
-                {(spaces || []).map((space: any) => <SelectItem key={space.name} value={space.name}>{space.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </SettingRow>
-        </div>
+          <div className="px-5 py-4">
+            <Button type="submit" size="sm" className="rounded-lg">Save</Button>
+          </div>
+        </form>
       </SettingsCard>
 )}
 
       {section === "features-work-schedules" && (
 <SettingsCard id="features-work-schedules" title="Work schedules" description="Working hours and availability.">
-        <div className="divide-y divide-border/60">
+        <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Work week" hint="Days considered working days.">
-            <Select defaultValue="mon-fri">
+            <Select name="work_week" defaultValue="mon-fri">
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="mon-fri">Monday to Friday</SelectItem>
@@ -466,9 +460,12 @@ export default async function SettingsPage({
             </Select>
           </SettingRow>
           <SettingRow label="Daily hours" hint="Expected hours per working day.">
-            <Input type="number" defaultValue="8" />
+            <Input name="daily_hours" type="number" defaultValue="8" />
           </SettingRow>
-        </div>
+          <div className="px-5 py-4">
+            <Button type="submit" size="sm" className="rounded-lg">Save</Button>
+          </div>
+        </form>
       </SettingsCard>
 )}
 
@@ -508,7 +505,7 @@ export default async function SettingsPage({
               <p className="text-[13.5px] font-medium text-foreground">Import data</p>
               <p className="mt-0.5 text-[12px] text-muted-foreground">Bring tasks, docs and chats from another tool or file.</p>
             </div>
-            <Button size="sm" className="rounded-lg">Import</Button>
+            <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/settings/backup">Import</Link></Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div>
