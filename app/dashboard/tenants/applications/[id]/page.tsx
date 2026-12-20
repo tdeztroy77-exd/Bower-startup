@@ -282,17 +282,32 @@ export default function ApplicationWorkspacePage() {
 
   return (
     <div className="space-y-7">
-      <PageHeader
-        description={[application.property?.name, application.unit?.unit_code ? `Unit ${application.unit.unit_code}` : null].filter(Boolean).join(" · ")}
-        actions={<Button asChild variant="outline" size="sm"><Link href="/dashboard/tenants/applications"><ArrowLeft className="size-4" />Applications</Link></Button>}
-      />
+      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
+        <div className="relative flex flex-col gap-4 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-xl">
+            <Link href="/dashboard/tenants/applications" className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white">
+              <ArrowLeft className="size-3.5" /> Applications
+            </Link>
+            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Application</p>
+            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]">{application.application_reference}</h1>
+            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
+              {[application.property?.name, application.unit?.unit_code ? `Unit ${application.unit.unit_code}` : null].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <StatusPill tone={tone(application.status)} dot className="bg-white/10 text-white border-white/20">
+              {label(application.status)}
+            </StatusPill>
+          </div>
+        </div>
+      </section>
 
-      {error ? <div role="alert" className="border-y border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div> : null}
+      {error ? <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div> : null}
 
       <section className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">{application.application_reference}</h1>
+            <span className="text-xl font-semibold tracking-tight">{application.application_reference}</span>
             <StatusPill tone={tone(application.status)} dot>{label(application.status)}</StatusPill>
           </div>
           <p className="mt-2 text-sm text-muted-foreground">{propertyLocation || "Property address unavailable"}</p>

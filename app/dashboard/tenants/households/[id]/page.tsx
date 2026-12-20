@@ -172,13 +172,28 @@ export default function HouseholdDetailPage() {
   if (!household) return <div className="py-10 text-sm text-muted-foreground">Household not found. <Link className="text-primary" href="/dashboard/tenants/households">Back to households</Link></div>
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        eyebrow="Household"
-        title={household.household_name}
-        description={household.properties?.name || "Property not assigned"}
-        actions={<div className="flex items-center gap-2">{canManage ? <Button size="sm" variant="outline" onClick={() => setEditingHousehold(value => !value)}> {editingHousehold ? "Close edit" : "Edit household"} </Button> : null}<Button asChild size="sm" variant="outline"><Link href="/dashboard/tenants/households"><ArrowLeft className="mr-2 size-4" />Households</Link></Button></div>}
-      />
+    <div className="dashboard-page-enter space-y-5">
+      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
+        <div className="relative flex flex-col gap-4 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Household</p>
+            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]">{household.household_name}</h1>
+            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
+              {household.properties?.name || "Property not assigned"}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {canManage ? (
+              <Button size="sm" variant="outline" className="rounded-lg border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setEditingHousehold((value) => !value)}>
+                {editingHousehold ? "Close edit" : "Edit household"}
+              </Button>
+            ) : null}
+            <Button asChild size="sm" variant="outline" className="rounded-lg border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link href="/dashboard/tenants/households"><ArrowLeft className="mr-1.5 size-4" />Households</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
       {editingHousehold ? (
         <form onSubmit={saveHousehold} className="grid gap-3 border-y border-border/70 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div className="space-y-1.5"><Label htmlFor="household-edit-name">Household name</Label><Input id="household-edit-name" value={householdName} onChange={event => setHouseholdName(event.target.value)} required /></div>
