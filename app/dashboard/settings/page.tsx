@@ -2,6 +2,7 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
 import { Button } from "@/components/ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -191,7 +192,7 @@ export default async function SettingsPage({
     : { data: [] }
 
   const { data: teamMembers } = section === "admin-roles"
-    ? await supabase.from("team_members").select("id, name, email, role, status, job_title").order("name")
+    ? await supabase.from("team_members").select("id, name, email, role, status, job_title, avatar_url").order("name")
     : { data: [] }
 
   const { data: dbSpaces } = section === "features-spaces"
@@ -300,9 +301,17 @@ export default async function SettingsPage({
           ) : (
             (teamMembers || []).map((m: any) => (
               <div key={m.id} className="flex items-center justify-between px-5 py-3">
-                <div className="min-w-0">
-                  <p className="text-[13.5px] font-medium text-foreground">{m.name || m.email}</p>
-                  <p className="text-[12px] text-muted-foreground">{m.job_title || m.role} · {m.status || "active"}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar className="size-8 shrink-0">
+                    {m.avatar_url ? <AvatarImage src={m.avatar_url} alt="" /> : null}
+                    <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
+                      {(m.name || m.email || "?").trim().charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-medium text-foreground">{m.name || m.email}</p>
+                    <p className="text-[12px] text-muted-foreground">{m.job_title || m.role} · {m.status || "active"}</p>
+                  </div>
                 </div>
                 <span className="text-[12px] font-medium text-muted-foreground">{m.role}</span>
               </div>
@@ -529,12 +538,12 @@ export default async function SettingsPage({
 
       {section === "integrations-email" && (
 <SettingsCard id="integrations-email" title="Email integration" description="Send and receive emails without leaving Bower.">
-        <div className="divide-y divide-border/60">
+        <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Enable email integration" hint="Send and receive email in this workspace.">
-            <div className="flex sm:justify-end"><Switch defaultChecked={false} /></div>
+            <div className="flex sm:justify-end"><input type="hidden" name="email_integration_enabled" value="off" /><Switch name="email_integration_enabled" defaultChecked={savedPrefs.email_integration_enabled !== "off"} /></div>
           </SettingRow>
           <SettingRow label="Enabled in" hint="Choose which spaces can send and receive email.">
-            <Select defaultValue="maintenance">
+            <Select name="email_integration_space" defaultValue={savedPrefs.email_integration_space || "maintenance"}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(spaces || []).map((space: any) => <SelectItem key={space.name} value={space.name.toLowerCase()}>{space.name}</SelectItem>)}
@@ -542,7 +551,7 @@ export default async function SettingsPage({
             </Select>
           </SettingRow>
           <SettingRow label="Post email replies as" hint="How replies are posted.">
-            <Select defaultValue="comments">
+            <Select name="email_reply_mode" defaultValue={savedPrefs.email_reply_mode || "comments"}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="comments">Comments</SelectItem>
@@ -552,9 +561,9 @@ export default async function SettingsPage({
           </SettingRow>
           <div className="px-5 py-4">
             <p className="text-[13px] text-muted-foreground">No email accounts linked yet.</p>
-            <Button size="sm" className="mt-3 rounded-lg">Link email account</Button>
+            <Button type="submit" size="sm" className="mt-3 rounded-lg">Save</Button>
           </div>
-        </div>
+        </form>
       </SettingsCard>
 )}
 

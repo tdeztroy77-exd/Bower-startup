@@ -50,6 +50,16 @@ export function ProfileSheet({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [choosingPreset, setChoosingPreset] = useState(false)
+
+  const PRESET_AVATARS = [
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Felix",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Aneka",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Jasper",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Luna",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Milo",
+    "https://api.dicebear.com/9.x/adventurer/svg?seed=Sasha",
+  ]
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -131,6 +141,29 @@ export function ProfileSheet({
     }
   }
 
+  async function choosePreset(url: string) {
+    setChoosingPreset(true)
+    setError(null)
+    try {
+      const response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_url: url }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data?.error ?? "Could not set that avatar")
+        return
+      }
+      setAvatarUrl(url)
+      void load()
+    } catch {
+      setError("Could not reach the server")
+    } finally {
+      setChoosingPreset(false)
+    }
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md">
@@ -201,6 +234,24 @@ export function ProfileSheet({
                   {profile.company_name ? ` · ${profile.company_name}` : ""}
                 </p>
               ) : null}
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <p className="mb-2 text-[12px] font-medium text-muted-foreground">Preset avatars</p>
+            <div className="flex flex-wrap gap-2">
+              {PRESET_AVATARS.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  onClick={() => void choosePreset(url)}
+                  disabled={choosingPreset}
+                  className="grid size-10 place-items-center overflow-hidden rounded-full border border-border/70 transition-transform hover:scale-105 disabled:opacity-60"
+                  aria-label="Use this avatar"
+                >
+                  <img src={url} alt="" className="size-full object-cover" />
+                </button>
+              ))}
             </div>
           </div>
 
