@@ -52,12 +52,12 @@ export function ProfileSheet({
   const [uploading, setUploading] = useState(false)
 
   const PRESET_AVATARS = [
-    "/avatars/presets/1.svg",
-    "/avatars/presets/2.svg",
-    "/avatars/presets/3.svg",
-    "/avatars/presets/4.svg",
-    "/avatars/presets/5.svg",
-    "/avatars/presets/6.svg",
+    "/avatars/presets/1.png",
+    "/avatars/presets/2.png",
+    "/avatars/presets/3.png",
+    "/avatars/presets/4.png",
+    "/avatars/presets/5.png",
+    "/avatars/presets/6.png",
   ]
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -144,18 +144,14 @@ export function ProfileSheet({
     setUploading(true)
     setError(null)
     try {
-      const response = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ avatar_url: url }),
-      })
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}))
-        setError(data?.error ?? "Could not set that avatar")
+      const res = await fetch(url)
+      if (!res.ok) {
+        setError("Could not load that avatar")
         return
       }
-      setAvatarUrl(url)
-      void load()
+      const blob = await res.blob()
+      const file = new File([blob], "preset.png", { type: blob.type || "image/png" })
+      await upload(file)
     } catch {
       setError("Could not reach the server")
     } finally {
