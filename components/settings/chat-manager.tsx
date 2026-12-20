@@ -112,6 +112,10 @@ export function ChatManager({ initial, initialHasMore = false }: { initial: Chat
           Send
         </Button>
       </div>
+      <div className="flex gap-2 px-5 py-2">
+        <a href="/api/chat-messages/export?format=csv" className="text-[12px] text-muted-foreground underline">Export CSV</a>
+        <a href="/api/chat-messages/export?format=json" className="text-[12px] text-muted-foreground underline">Export JSON</a>
+      </div>
       {messages.length === 0 ? (
         <div className="px-5 py-4">
           <EmptyBlock icon={MessageSquare} title="No messages yet" description="Send your first message." />

@@ -26,12 +26,21 @@ export function AuditLogsManager({ initial, initialHasMore = false }: { initial:
     setLoadingMore(false)
   }
 
+  const exportBar = (
+    <div className="flex gap-2 px-5 py-3">
+      <a href="/api/audit-logs/export?format=csv" className="text-[12px] text-muted-foreground underline">Export CSV</a>
+      <a href="/api/audit-logs/export?format=json" className="text-[12px] text-muted-foreground underline">Export JSON</a>
+    </div>
+  )
+
   if (logs.length === 0) {
-    return <div className="px-5 py-4"><EmptyBlock icon={ClipboardList} title="No admin actions recorded yet" description="Actions will appear here." /></div>
+    return <div><div className="px-5 py-3 flex gap-2"><a href="/api/audit-logs/export?format=csv" className="text-[12px] text-muted-foreground underline">Export CSV</a><a href="/api/audit-logs/export?format=json" className="text-[12px] text-muted-foreground underline">Export JSON</a></div><div className="px-5 py-4"><EmptyBlock icon={ClipboardList} title="No admin actions recorded yet" description="Actions will appear here." /></div></div>
   }
 
   return (
-    <div className="divide-y divide-border/60">
+    <div>
+      {exportBar}
+      <div className="divide-y divide-border/60">
       {logs.map((log, i) => (
         <div key={i} className="flex items-center justify-between px-5 py-3">
           <div>
@@ -48,6 +57,7 @@ export function AuditLogsManager({ initial, initialHasMore = false }: { initial:
           </Button>
         </div>
       ) : null}
+      </div>
     </div>
   )
 }
