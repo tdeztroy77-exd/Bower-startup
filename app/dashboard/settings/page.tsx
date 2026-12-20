@@ -613,7 +613,7 @@ export default async function SettingsPage({
                 <Select name="color_mode" defaultValue="light"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="auto">Auto</SelectItem></SelectContent></Select>
               </SettingRow>
               <SettingRow label="High contrast mode" hint="High contrast for increased accessibility.">
-                <div className="flex sm:justify-end"><Switch /></div>
+                <div className="flex sm:justify-end"><input type="hidden" name="high_contrast_mode" value="off" /><Switch name="high_contrast_mode" defaultChecked={savedPrefs.high_contrast_mode === "on"} /></div>
               </SettingRow>
               <SettingRow label="Brain" hint="Pick the look the mascot wears.">
                 <Select name="brain" defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="classic">Classic</SelectItem><SelectItem value="pencil">Pencil</SelectItem><SelectItem value="headset">Headset</SelectItem><SelectItem value="coffee">Coffee mug</SelectItem></SelectContent></Select>
@@ -626,7 +626,7 @@ export default async function SettingsPage({
             <div className="mt-3 space-y-3">
               <SettingRow label="Language"><Select name="language" defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Timezone"><Select name="timezone" defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><input type="hidden" name="notify_timezone_changes" value="off" /><Switch name="notify_timezone_changes" defaultChecked={savedPrefs.notify_timezone_changes !== "off"} /></div></SettingRow>
             </div>
           </div>
 
@@ -649,10 +649,10 @@ export default async function SettingsPage({
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Writing & shortcuts</p>
             <div className="mt-3 space-y-2">
-              <SettingRow label="Don't post comments with Enter" hint="Use Control Enter to send comments."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Markdown" hint="Format as you type with Markdown."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Keyboard shortcuts" hint="Use keyboard shortcuts to navigate."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Block select all" hint="Press Control A to select all text."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Don't post comments with Enter" hint="Use Control Enter to send comments."><div className="flex sm:justify-end"><input type="hidden" name="comments_enter_to_send" value="off" /><Switch name="comments_enter_to_send" defaultChecked={savedPrefs.comments_enter_to_send === "on"} /></div></SettingRow>
+              <SettingRow label="Markdown" hint="Format as you type with Markdown."><div className="flex sm:justify-end"><input type="hidden" name="markdown_enabled" value="off" /><Switch name="markdown_enabled" defaultChecked={savedPrefs.markdown_enabled !== "off"} /></div></SettingRow>
+              <SettingRow label="Keyboard shortcuts" hint="Use keyboard shortcuts to navigate."><div className="flex sm:justify-end"><input type="hidden" name="keyboard_shortcuts" value="off" /><Switch name="keyboard_shortcuts" defaultChecked={savedPrefs.keyboard_shortcuts !== "off"} /></div></SettingRow>
+              <SettingRow label="Block select all" hint="Press Control A to select all text."><div className="flex sm:justify-end"><input type="hidden" name="block_select_all" value="off" /><Switch name="block_select_all" defaultChecked={savedPrefs.block_select_all !== "off"} /></div></SettingRow>
             </div>
           </div>
 
@@ -661,12 +661,12 @@ export default async function SettingsPage({
             <div className="mt-3 space-y-3">
               <SettingRow label="Writing style"><Select defaultValue="cleaned"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cleaned">Cleaned up and easy to read</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Dictation language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Voice commands" hint="Say commands while you talk."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Voice commands" hint="Say commands while you talk."><div className="flex sm:justify-end"><input type="hidden" name="voice_commands" value="off" /><Switch name="voice_commands" defaultChecked={savedPrefs.voice_commands !== "off"} /></div></SettingRow>
               <SettingRow label="Instructions" hint="Anything else to follow when dictating." align="start">
                 <Textarea defaultValue="Use British spelling. No emoji." />
               </SettingRow>
-              <SettingRow label="Use what you're working on" hint="Names from the current item help spell words."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Learn from my corrections" hint="Add corrected terms to your dictionary."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Use what you're working on" hint="Names from the current item help spell words."><div className="flex sm:justify-end"><input type="hidden" name="use_working_context" value="off" /><Switch name="use_working_context" defaultChecked={savedPrefs.use_working_context !== "off"} /></div></SettingRow>
+              <SettingRow label="Learn from my corrections" hint="Add corrected terms to your dictionary."><div className="flex sm:justify-end"><input type="hidden" name="learn_from_corrections" value="off" /><Switch name="learn_from_corrections" defaultChecked={savedPrefs.learn_from_corrections !== "off"} /></div></SettingRow>
               <SettingRow label="Dictionary" hint="No words yet."><Button variant="outline" size="sm" className="rounded-lg bg-card">Manage</Button></SettingRow>
               <SettingRow label="Microphone shortcut" hint="Hold to talk in a comment."><Input defaultValue="Alt V" /></SettingRow>
             </div>
@@ -675,32 +675,32 @@ export default async function SettingsPage({
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Feedback & delight</p>
             <div className="mt-3 space-y-2">
-              <SettingRow label="Toast messages" hint="Show a short message after each action."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Inbox quotes" hint="Show celebratory quotes."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Celebrations" hint="Show confetti on completion."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Verified checkmark" hint="Show your verified checkmark."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Toast messages" hint="Show a short message after each action."><div className="flex sm:justify-end"><input type="hidden" name="toast_messages" value="off" /><Switch name="toast_messages" defaultChecked={savedPrefs.toast_messages !== "off"} /></div></SettingRow>
+              <SettingRow label="Inbox quotes" hint="Show celebratory quotes."><div className="flex sm:justify-end"><input type="hidden" name="inbox_quotes" value="off" /><Switch name="inbox_quotes" defaultChecked={savedPrefs.inbox_quotes === "on"} /></div></SettingRow>
+              <SettingRow label="Celebrations" hint="Show confetti on completion."><div className="flex sm:justify-end"><input type="hidden" name="celebrations" value="off" /><Switch name="celebrations" defaultChecked={savedPrefs.celebrations === "on"} /></div></SettingRow>
+              <SettingRow label="Verified checkmark" hint="Show your verified checkmark."><div className="flex sm:justify-end"><input type="hidden" name="verified_checkmark" value="off" /><Switch name="verified_checkmark" defaultChecked={savedPrefs.verified_checkmark === "on"} /></div></SettingRow>
             </div>
           </div>
 
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Performance & desktop</p>
             <div className="mt-3 space-y-2">
-              <SettingRow label="Performance mode" hint="Turn off non-essential features."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Detect desktop app"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
+              <SettingRow label="Performance mode" hint="Turn off non-essential features."><div className="flex sm:justify-end"><input type="hidden" name="performance_mode" value="off" /><Switch name="performance_mode" defaultChecked={savedPrefs.performance_mode === "on"} /></div></SettingRow>
+              <SettingRow label="Detect desktop app"><div className="flex sm:justify-end"><input type="hidden" name="detect_desktop_app" value="off" /><Switch name="detect_desktop_app" defaultChecked={savedPrefs.detect_desktop_app !== "off"} /></div></SettingRow>
               <SettingRow label="Browser tab limits" hint="Set how many tabs stay active."><Input type="number" defaultValue="8" /></SettingRow>
-              <SettingRow label="Use cursor pointer" hint="Pointer cursor on interactive elements."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Use cursor pointer" hint="Pointer cursor on interactive elements."><div className="flex sm:justify-end"><input type="hidden" name="use_cursor_pointer" value="off" /><Switch name="use_cursor_pointer" defaultChecked={savedPrefs.use_cursor_pointer === "on"} /></div></SettingRow>
             </div>
           </div>
 
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Link & mention display</p>
             <div className="mt-3 space-y-2">
-              <SettingRow label="Rich link previews" hint="Paste a link and turn it into a preview card."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Ask to add task to priorities" hint="Prompt after assigning a task."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Show status in mentions"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-              <SettingRow label="Show assignee in mentions"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Show custom ID in mentions"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-              <SettingRow label="Show task IDs in mentions picker"><div className="flex sm:justify-end"><Switch /></div></SettingRow>
+              <SettingRow label="Rich link previews" hint="Paste a link and turn it into a preview card."><div className="flex sm:justify-end"><input type="hidden" name="rich_link_previews" value="off" /><Switch name="rich_link_previews" defaultChecked={savedPrefs.rich_link_previews !== "off"} /></div></SettingRow>
+              <SettingRow label="Ask to add task to priorities" hint="Prompt after assigning a task."><div className="flex sm:justify-end"><input type="hidden" name="ask_add_task_priorities" value="off" /><Switch name="ask_add_task_priorities" defaultChecked={savedPrefs.ask_add_task_priorities === "on"} /></div></SettingRow>
+              <SettingRow label="Show status in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_status_in_mentions" value="off" /><Switch name="show_status_in_mentions" defaultChecked={savedPrefs.show_status_in_mentions !== "off"} /></div></SettingRow>
+              <SettingRow label="Show assignee in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_assignee_in_mentions" value="off" /><Switch name="show_assignee_in_mentions" defaultChecked={savedPrefs.show_assignee_in_mentions === "on"} /></div></SettingRow>
+              <SettingRow label="Show custom ID in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_custom_id_in_mentions" value="off" /><Switch name="show_custom_id_in_mentions" defaultChecked={savedPrefs.show_custom_id_in_mentions === "on"} /></div></SettingRow>
+              <SettingRow label="Show task IDs in mentions picker"><div className="flex sm:justify-end"><input type="hidden" name="show_task_ids_in_mentions_picker" value="off" /><Switch name="show_task_ids_in_mentions_picker" defaultChecked={savedPrefs.show_task_ids_in_mentions_picker === "on"} /></div></SettingRow>
             </div>
           </div>
 
@@ -716,7 +716,7 @@ export default async function SettingsPage({
             <p className="text-[13.5px] font-medium text-foreground">ClickUp support login permissions</p>
             <p className="mt-0.5 text-[12px] text-muted-foreground">Allow support specialists to access your account to troubleshoot.</p>
             <div className="mt-3 flex sm:justify-start">
-              <Switch />
+              <input type="hidden" name="support_login_permissions" value="off" /><Switch name="support_login_permissions" defaultChecked={savedPrefs.support_login_permissions === "on"} />
             </div>
           </div>
 
