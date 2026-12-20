@@ -43,16 +43,16 @@ export function ThemeToggle() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           aria-label="Change theme"
           className="text-muted-foreground hover:text-foreground"
         >
           {mounted && theme === "dark" ? (
-            <Moon className="size-[18px]" />
+            <Moon className="size-[18px]" strokeWidth={1.9} />
           ) : mounted && theme === "light" ? (
-            <Sun className="size-[18px]" />
+            <Sun className="size-[18px]" strokeWidth={1.9} />
           ) : (
-            <Monitor className="size-[18px]" />
+            <Monitor className="size-[18px]" strokeWidth={1.9} />
           )}
         </Button>
       </DropdownMenuTrigger>

@@ -271,11 +271,14 @@ begin
        or new.user_id is distinct from old.user_id
        or new.status is distinct from 'active'
        or new.accepted_at is null
-       or new.role is distinct from case
-          when exists (
-            select 1 from public.workspaces w
-            where w.id = old.workspace_id and w.workspace_type = 'personal'
-          ) then 'owner' else 'admin' end then
+       or new.role is distinct from (
+          case
+            when exists (
+              select 1 from public.workspaces w
+              where w.id = old.workspace_id and w.workspace_type = 'personal'
+            ) then 'owner' else 'admin'
+          end
+       ) then
       raise exception 'Workspace owner membership cannot be removed or downgraded';
     end if;
   end if;
@@ -353,8 +356,11 @@ begin
   if new.user_id = v_owner_user_id then
     if new.status is distinct from 'active'
        or new.accepted_at is null
-       or new.role is distinct from case
-          when v_workspace_type = 'personal' then 'owner' else 'admin' end then
+       or new.role is distinct from (
+          case
+            when v_workspace_type = 'personal' then 'owner' else 'admin'
+          end
+       ) then
       raise exception 'Workspace owner membership cannot be removed or downgraded';
     end if;
   end if;
@@ -1063,6 +1069,12 @@ begin
   end if;
 end;
 $block$;
+
+-- The property backfill queues foreign-key trigger events, and PostgreSQL does
+-- not allow ALTER TABLE in the same transaction as pending trigger events.
+-- Commit the validated backfill, then tighten the constraint in a fresh transaction.
+commit;
+begin;
 
 alter table public.properties
   alter column workspace_id set not null;

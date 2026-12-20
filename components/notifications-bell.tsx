@@ -129,12 +129,12 @@ export function NotificationsBell() {
     <div className="relative" ref={wrapperRef}>
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
-        className="relative"
+        className="relative text-muted-foreground hover:text-foreground"
         onClick={() => setOpen((o) => !o)}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="size-[18px]" strokeWidth={1.9} />
         {unread > 0 && (
           <span className="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-medium rounded-full bg-destructive text-destructive-foreground">
             {unread > 9 ? "9+" : unread}

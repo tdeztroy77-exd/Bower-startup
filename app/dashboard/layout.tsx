@@ -2,8 +2,8 @@ import type React from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
-import { ChevronDown, LifeBuoy } from "lucide-react"
-import { DashboardSidebar, SidebarMobileTrigger, SidebarToggle } from "@/components/dashboard-sidebar"
+import { LifeBuoy } from "lucide-react"
+import { DashboardSidebar, SidebarMobileTrigger } from "@/components/dashboard-sidebar"
 import { IconRail } from "@/components/dashboard/icon-rail"
 import { SidebarProvider } from "@/components/dashboard/sidebar-state"
 import { NotificationsBell } from "@/components/notifications-bell"
@@ -12,6 +12,8 @@ import { TrialBanner } from "@/components/trial-banner"
 import { CommandSearch } from "@/components/dashboard/command-search"
 import { ThemeToggle } from "@/components/dashboard/theme-toggle"
 import { UserMenu } from "@/components/dashboard/user-menu"
+import { WorkspaceSwitcher, type WorkspaceOption } from "@/components/dashboard/workspace-switcher"
+import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/context"
 import { MobileTabBar } from "@/components/dashboard/mobile-tab-bar"
 import { createClient } from "@/lib/supabase/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
@@ -89,8 +91,34 @@ export default async function DashboardLayout({
   const profile = profileResult.data ? decryptRow("user_profiles", profileResult.data as Record<string, unknown>) : null
   const company = companyResult.data
 
+  // Canonical workspaces: the personal workspace plus every company workspace
+  // the account owns or has accepted membership in. If the workspace tables
+  // are not ready yet, fall back to the owned company name.
+  let workspaceOptions: WorkspaceOption[] = []
+  let activeWorkspaceId: string | null = null
+  let activeWorkspaceName: string | null = null
+  try {
+    const [workspaces, active] = await Promise.all([
+      listUserWorkspaces(supabase, user.id),
+      resolveActiveWorkspace(supabase, user.id),
+    ])
+    workspaceOptions = workspaces.map((workspace) => ({
+      id: workspace.id,
+      name: workspace.name,
+      type: workspace.workspace_type,
+      role: workspace.role,
+    }))
+    activeWorkspaceId = active.id
+    activeWorkspaceName = active.name
+  } catch (workspaceError) {
+    console.error("[dashboard] could not load workspaces", workspaceError)
+  }
+
   const userName = typeof profile?.full_name === "string" ? profile.full_name : undefined
-  const companyName = company?.name || (typeof profile?.company_name === "string" ? profile.company_name : null)
+  const companyName =
+    activeWorkspaceName ||
+    company?.name ||
+    (typeof profile?.company_name === "string" ? profile.company_name : null)
   const workspaceLabel = companyName || "Your workspace"
   const email = user.email || "user@example.com"
 
@@ -99,26 +127,18 @@ export default async function DashboardLayout({
       {/* Full-width top bar: workspace switcher on the left, search in the
           middle, account tools on the right — the ClickUp frame. */}
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-card/95 supports-[backdrop-filter]:bg-card/85">
-        <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-4">
-          <div className="flex min-w-0 shrink items-center gap-1.5 transition-[width] duration-200 ease-effect md:w-[calc(var(--bower-rail-w,64px)+var(--bower-sidebar-w,248px)-12px)]">
+        <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+          <div className="flex min-w-0 shrink items-center gap-1.5 transition-[width] duration-200 ease-effect md:w-[calc(var(--bower-rail-w,72px)+var(--bower-sidebar-w,264px)-12px)]">
             <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} />
-            <Link
-              href="/dashboard/company"
-              title="Workspace"
-              className="group flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--brand-ink)] text-[11px] font-semibold text-white">
-                {initials(workspaceLabel, email)}
-              </span>
-              <span className="max-w-[110px] truncate text-[14px] font-semibold tracking-[-0.01em] text-foreground sm:max-w-none">
-                {workspaceLabel}
-              </span>
-              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-            </Link>
-            <SidebarToggle />
+            <WorkspaceSwitcher
+              workspaces={workspaceOptions}
+              activeWorkspaceId={activeWorkspaceId}
+              label={workspaceLabel}
+              initials={initials(workspaceLabel, email)}
+            />
           </div>
 
-          <div className="flex min-w-0 flex-1 justify-center px-1 sm:px-2">
+          <div className="hidden min-w-0 flex-1 justify-center px-2 sm:flex">
             <div className="min-w-0 flex-1 sm:max-w-[460px]">
               <CommandSearch />
             </div>
@@ -129,16 +149,18 @@ export default async function DashboardLayout({
             <Button
               asChild
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
             >
               <Link href="/help" aria-label="Help and support">
-                <LifeBuoy className="size-[18px]" />
+                <LifeBuoy className="size-[18px]" strokeWidth={1.9} />
               </Link>
             </Button>
-            <ThemeToggle />
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             <NotificationsBell />
-            <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
+            <div className="mx-1 hidden h-5 w-px bg-border sm:block" />
             <UserMenu name={userName} email={email} workspace={companyName} />
           </div>
         </div>
@@ -147,7 +169,7 @@ export default async function DashboardLayout({
       <IconRail userEmail={email} userName={userName} companyName={companyName} />
       <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} />
 
-      <div className="flex min-h-screen flex-col pt-14 transition-[padding-left] duration-200 ease-effect md:pl-[calc(var(--bower-rail-w,64px)+var(--bower-sidebar-w,248px))]">
+      <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-200 ease-effect md:pl-[calc(var(--bower-rail-w,72px)+var(--bower-sidebar-w,264px))]">
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[1520px] px-4 pb-24 pt-5 sm:px-6 md:pb-8 lg:px-10 lg:py-8">
             <TrialBanner />

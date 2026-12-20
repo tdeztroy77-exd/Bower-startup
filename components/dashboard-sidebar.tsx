@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import {
   Archive,
   ArrowDownUp,
@@ -16,10 +16,10 @@ import {
   Building2,
   CalendarDays,
   ChevronDown,
+  ChevronsLeft,
   ClipboardList,
   Contact,
   CreditCard,
-  Database,
   FileStack,
   FileText,
   GitMerge,
@@ -29,28 +29,29 @@ import {
   Layers,
   LifeBuoy,
   Mail,
-  MessageSquare,
-  Plug,
-  Sparkles,
-  Tag,
-  Timer,
-  Zap,
-  LogOut,
-  Map,
   Menu,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  Plug,
   Plus,
   Scale,
+  Search,
   Settings,
   Shield,
   ShieldAlert,
   SlidersHorizontal,
   Smartphone,
+  Sparkles,
   StickyNote,
+  Tag,
+  Timer,
   Users,
   Wallet,
   Wrench,
+  Zap,
+  LogOut,
+  Map,
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -232,15 +233,60 @@ function SidebarContent({
   userName,
   companyName,
   collapsed = false,
+  railCollapsed = false,
   onNavigate,
+  preview = null,
+  searchable = false,
+  onCollapse,
+  collapseLabel = "Hide sidebar",
+  collapseIcon = "panel",
 }: SidebarProps & {
   collapsed?: boolean
+  /** True while the rail is collapsed, including when a hover preview is open. */
+  railCollapsed?: boolean
   onNavigate?: () => void
- }) {
+  preview?: { key: string; group: string; title: string } | null
+  searchable?: boolean
+  onCollapse?: () => void
+  collapseLabel?: string
+  collapseIcon?: "panel" | "chevrons"
+}) {
   const pathname = usePathname() || "/dashboard"
   const settingsMode = pathname.startsWith("/dashboard/settings")
-  const groups = settingsMode ? settingsGroups : navGroups
+  const previewSettings = preview?.group === "Settings"
+  const previewNavGroup =
+    preview && !previewSettings ? navGroups.find((group) => group.label === preview.group) : null
+  const settingsLayout = settingsMode || previewSettings
+  const groups = previewSettings
+    ? settingsGroups
+    : previewNavGroup
+      ? [previewNavGroup]
+      : settingsMode
+        ? settingsGroups
+        : navGroups
+  const title = preview ? preview.title : settingsMode ? "All settings" : sectionTitleFor(pathname)
   const [openGroups, setOpenGroups] = useState<string[]>(ALL_GROUPS)
+  const [query, setQuery] = useState("")
+
+  const normalisedQuery = query.trim().toLowerCase()
+  const visibleGroups = useMemo(() => {
+    if (!normalisedQuery) return groups
+    return groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) =>
+            item.name.toLowerCase().includes(normalisedQuery) ||
+            group.label.toLowerCase().includes(normalisedQuery),
+        ),
+      }))
+      .filter((group) => group.items.length > 0)
+  }, [groups, normalisedQuery])
+
+  // Clear the filter when the sidebar switches section.
+  useEffect(() => {
+    setQuery("")
+  }, [title])
 
   // Keep the section that owns the current page open as the route changes.
   useEffect(() => {
@@ -257,28 +303,67 @@ function SidebarContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar">
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
-        <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-foreground">
-          {settingsMode ? "All settings" : sectionTitleFor(pathname)}
+      <div className="flex h-12 shrink-0 items-center gap-1.5 px-3.5">
+        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+          {title}
         </h2>
-        {settingsMode ? null : (
+        {settingsLayout ? null : (
           <Link
             href="/dashboard/properties/new"
             onClick={onNavigate}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-semibold text-background transition-opacity hover:opacity-85"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="size-3.5" strokeWidth={2.4} />
             Create
           </Link>
         )}
+        {onCollapse ? (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title={collapseLabel}
+            aria-label={collapseLabel}
+            className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+          >
+            {collapsed || railCollapsed ? (
+              <PanelLeftOpen className="size-4" strokeWidth={1.9} />
+            ) : collapseIcon === "chevrons" ? (
+              <ChevronsLeft className="size-[18px]" strokeWidth={1.9} />
+            ) : (
+              <PanelLeftClose className="size-4" strokeWidth={1.9} />
+            )}
+          </button>
+        ) : null}
       </div>
 
+      {searchable ? (
+        <div className="px-3.5 pb-2 pt-0.5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search pages"
+              aria-label="Search navigation"
+              className="h-9 w-full rounded-xl border border-border/70 bg-background pl-9 pr-3 text-[13px] outline-none placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/30"
+            />
+          </div>
+        </div>
+      ) : null}
+
       <ScrollArea className="min-h-0 flex-1 px-2.5 pb-2">
-        <nav aria-label="Dashboard navigation" className="flex flex-col pb-2 pt-1">
-          {groups.map((group) => {
-            const open = settingsMode || collapsed || openGroups.includes(group.label)
+        <nav aria-label="Dashboard navigation" className="flex flex-col pb-2 pt-0.5">
+          {visibleGroups.length === 0 ? (
+            <p className="px-2.5 py-6 text-[12.5px] leading-5 text-muted-foreground">
+              No page matches “{query.trim()}”.
+            </p>
+          ) : null}
+          {visibleGroups.map((group) => {
+            const open =
+              settingsLayout || collapsed || Boolean(normalisedQuery) || openGroups.includes(group.label)
             return (
-              <div key={group.label} className="pb-1">
+              <div key={group.label} className="pb-1.5">
                 {collapsed ? (
                   <span className="sr-only">{group.label}</span>
                 ) : (
@@ -286,7 +371,7 @@ function SidebarContent({
                     type="button"
                     onClick={() => toggleGroup(group.label)}
                     aria-expanded={open}
-                    className="group flex w-full items-center justify-between rounded-md px-2.5 pb-1 pt-3 text-[11px] font-semibold tracking-[-0.01em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+                    className="group flex w-full items-center justify-between rounded-md px-2.5 pb-1 pt-3.5 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
                   >
                     <span>{group.label}</span>
                     <ChevronDown
@@ -317,11 +402,11 @@ function SidebarContent({
                             aria-label={collapsed ? item.name : undefined}
                             title={collapsed ? item.name : undefined}
                             className={cn(
-                              "group relative flex items-center rounded-lg font-medium transition-colors duration-150",
+                              "group relative flex items-center rounded-lg font-medium transition-colors duration-200",
                               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                               collapsed
                                 ? "mx-auto size-10 justify-center"
-                                : "min-h-9 gap-2.5 px-2.5 py-1.5 text-[13.5px]",
+                                : "min-h-9 gap-2.5 px-2.5 py-2 text-[13px] leading-[1.3]",
                               active
                                 ? "bg-muted font-semibold text-foreground"
                                 : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
@@ -335,7 +420,7 @@ function SidebarContent({
                               )}
                               strokeWidth={1.9}
                             />
-                            {collapsed ? null : <span className="truncate">{item.name}</span>}
+                            {collapsed ? null : <span className="min-w-0 flex-1 break-words">{item.name}</span>}
                           </Link>
 
                           {/* Sub-pages, only while the section is open. */}
@@ -350,7 +435,7 @@ function SidebarContent({
                                     onClick={onNavigate}
                                     aria-current={childIsActive ? "page" : undefined}
                                     className={cn(
-                                      "relative flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium transition-colors duration-150",
+                                      "relative flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px] font-medium leading-[1.3] transition-colors duration-200",
                                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                                       childIsActive
                                         ? "bg-muted font-semibold text-foreground"
@@ -364,7 +449,7 @@ function SidebarContent({
                                       )}
                                       strokeWidth={1.9}
                                     />
-                                    <span className="truncate">{child.name}</span>
+                                    <span className="min-w-0 flex-1 break-words">{child.name}</span>
                                   </Link>
                                 )
                               })}
@@ -408,25 +493,27 @@ function SidebarContent({
         ) : (
           <>
             <Link
-              href="/dashboard/settings"
+              href="/help"
               onClick={onNavigate}
-              className="mb-1.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-sidebar-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="mb-1.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground transition-colors duration-200 hover:bg-muted/60 hover:text-foreground"
             >
-              <LifeBuoy className="size-[17px] text-muted-foreground" strokeWidth={1.9} />
+              <LifeBuoy className="size-[17px] shrink-0 text-muted-foreground" strokeWidth={1.9} />
               Help &amp; support
             </Link>
 
-            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2">
+            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2.5">
               <Avatar className="size-8 shrink-0">
                 <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
                   {initials(userName, userEmail)}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[12.5px] font-semibold leading-4 text-foreground">
+                <p className="break-words text-[12.5px] font-semibold leading-[1.25] text-foreground">
                   {userName || companyName || "Your workspace"}
                 </p>
-                <p className="truncate text-[11px] leading-4 text-muted-foreground">{userEmail}</p>
+                <p className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground" title={userEmail}>
+                  {userEmail}
+                </p>
               </div>
               <SignOutButton
                 ariaLabel="Sign out"
@@ -443,45 +530,49 @@ function SidebarContent({
 }
 
 export function DashboardSidebar({ userEmail, userName, companyName }: SidebarProps) {
-  const { collapsed } = useSidebarState()
+  const { collapsed, toggle, preview, cancelPreviewClose, schedulePreviewClose, clearPreview } =
+    useSidebarState()
+
+  const handleCollapse = () => {
+    if (collapsed) {
+      toggle()
+      clearPreview()
+    } else {
+      toggle()
+    }
+  }
 
   return (
     <aside
+      onMouseEnter={cancelPreviewClose}
+      onMouseLeave={schedulePreviewClose}
       className={cn(
-        "fixed bottom-0 left-[var(--bower-rail-w,64px)] top-14 z-30 hidden overflow-hidden border-sidebar-border bg-sidebar transition-[width] duration-200 ease-effect md:block",
-        collapsed ? "w-0 border-r-0" : "w-[var(--bower-sidebar-w,248px)] border-r",
+        "fixed bottom-0 left-[var(--bower-rail-w,72px)] top-12 z-30 hidden overflow-hidden border-sidebar-border bg-sidebar transition-[width] duration-200 ease-expo md:block",
+        collapsed
+          ? preview
+            ? "w-[264px] border-r shadow-xl"
+            : "w-0 border-r-0"
+          : "w-[var(--bower-sidebar-w,264px)] border-r",
       )}
     >
-      <div className="flex h-full min-w-[248px] flex-col pt-2">
+      <div className="flex h-full min-w-[264px] flex-col">
         <SidebarContent
           userEmail={userEmail}
           userName={userName}
           companyName={companyName}
+          preview={preview}
+          collapsed={collapsed && !preview}
+          railCollapsed={collapsed}
+          collapseLabel={collapsed ? "Pin sidebar open" : "Hide sidebar"}
+          onCollapse={handleCollapse}
+          onNavigate={clearPreview}
         />
       </div>
     </aside>
   )
 }
 
-/** Desktop sidebar toggle used in the workspace top bar. */
-export function SidebarToggle() {
-  const { collapsed, toggle } = useSidebarState()
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
-      title={collapsed ? "Show sidebar" : "Hide sidebar"}
-      onClick={toggle}
-      className="hidden size-8 shrink-0 text-muted-foreground hover:text-foreground md:inline-flex"
-    >
-      {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
-    </Button>
-  )
-}
-
-/** Mobile-only nav trigger used inside the workspace top bar. */
+/** Mobile navigation trigger and sheet, styled after the ClickUp rail panel. */
 export function SidebarMobileTrigger({ userEmail, userName, companyName }: SidebarProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -507,22 +598,33 @@ export function SidebarMobileTrigger({ userEmail, userName, companyName }: Sideb
         ref={triggerRef}
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         aria-label="Open navigation"
         aria-expanded={open}
-        className="size-8 shrink-0 md:hidden"
+        className="size-8 shrink-0 rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground md:hidden"
         onClick={() => setOpen(true)}
       >
-        <Menu className="size-5" />
+        <Menu className="size-[18px]" strokeWidth={1.9} />
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-[280px] border-r border-border p-0">
-          <SidebarContent
-            userEmail={userEmail}
-            userName={userName}
-            companyName={companyName}
-            onNavigate={() => setOpen(false)}
-          />
+        <SheetContent
+          side="left"
+          className="w-[86vw] max-w-[326px] gap-0 border-0 bg-transparent p-0 shadow-none duration-300 ease-expo [&>button]:hidden sm:max-w-[326px]"
+        >
+          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-r-[28px] border-r border-border/70 bg-sidebar pb-[env(safe-area-inset-bottom)] shadow-2xl">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <SheetDescription className="sr-only">Workspace pages and settings</SheetDescription>
+            <SidebarContent
+              userEmail={userEmail}
+              userName={userName}
+              companyName={companyName}
+              searchable
+              collapseIcon="chevrons"
+              collapseLabel="Close navigation"
+              onCollapse={() => setOpen(false)}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
         </SheetContent>
       </Sheet>
     </>

@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Shield } from "lucide-react"
 import { redirect } from "next/navigation"
 import { StatusPill } from "@/components/dashboard/status-pill"
+import { WorkspaceSwitchButton, type WorkspaceOption } from "@/components/dashboard/workspace-switcher"
+import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/context"
 import { AccountingExport } from "@/components/accounting-export"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
@@ -103,12 +105,15 @@ const spaces = [
 
 const taskTypes = ["Task", "Bug", "Feature", "Maintenance request"]
 
-const workspaces = [
-  { name: "Dez Troy's Workspace", people: 4 },
-  { name: "Field Ops", people: 2 },
-]
-
 const connectedApps = ["Slack", "Google Calendar", "QuickBooks", "Stripe"]
+
+// Only services with real credentials or stored links count as connected.
+const connectionConfigured: Record<string, boolean> = {
+  Slack: false,
+  "Google Calendar": false,
+  QuickBooks: false,
+  Stripe: Boolean(process.env.STRIPE_SECRET_KEY),
+}
 
 export default async function SettingsPage({
   searchParams,
@@ -146,6 +151,29 @@ export default async function SettingsPage({
     supabase.from("companies").select("name").eq("owner_id", user.id).maybeSingle(),
   )
   const workspaceName = company?.name || profile?.company_name || ""
+
+  // Real workspaces for this account: the personal workspace plus company workspaces.
+  let userWorkspaces: WorkspaceOption[] = []
+  let activeWorkspaceId: string | null = null
+  try {
+    const [listed, active] = await Promise.all([
+      listUserWorkspaces(supabase, user.id),
+      resolveActiveWorkspace(supabase, user.id),
+    ])
+    userWorkspaces = listed.map((workspace) => ({
+      id: workspace.id,
+      name: workspace.name,
+      type: workspace.workspace_type,
+      role: workspace.role,
+    }))
+    activeWorkspaceId = active.id
+  } catch (workspaceError) {
+    console.error("[settings] could not load workspaces", workspaceError)
+  }
+  const activeWorkspaceLabel =
+    userWorkspaces.find((workspace) => workspace.id === activeWorkspaceId)?.name ||
+    workspaceName ||
+    "Your workspace"
   const notificationPreferences = (profile?.notification_preferences as Record<string, boolean> | null) || {}
 
   const [propertiesCount, tenantsCount, paymentsCount] = await Promise.all([
@@ -281,7 +309,11 @@ export default async function SettingsPage({
           {connectedApps.map((app) => (
             <div key={app} className="flex items-center justify-between px-5 py-3">
               <p className="text-[13.5px] font-medium text-foreground">{app}</p>
-              <StatusPill tone="success" dot>Connected</StatusPill>
+              {connectionConfigured[app] ? (
+                <StatusPill tone="success" dot>Connected</StatusPill>
+              ) : (
+                <StatusPill tone="neutral" dot>Not connected</StatusPill>
+              )}
             </div>
           ))}
         </div>
@@ -438,13 +470,24 @@ export default async function SettingsPage({
 <SettingsCard id="integrations-apps" title="App center" description="Install and manage integrations.">
         <div className="divide-y divide-border/60">
           {connectedApps.map((app) => (
-            <div key={app} className="flex items-center justify-between px-5 py-3">
+            <div key={app} className="flex items-center justify-between gap-3 px-5 py-3">
               <p className="text-[13.5px] font-medium text-foreground">{app}</p>
-              <Button variant="outline" size="sm" className="rounded-lg bg-card">Configure</Button>
+              <div className="flex items-center gap-2">
+                {connectionConfigured[app] ? (
+                  <>
+                    <StatusPill tone="success" dot>Connected</StatusPill>
+                    <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+                      <Link href="/dashboard/billing">Open billing</Link>
+                    </Button>
+                  </>
+                ) : (
+                  <StatusPill tone="neutral" dot>Not connected</StatusPill>
+                )}
+              </div>
             </div>
           ))}
           <div className="px-5 py-4">
-            <Button size="sm" className="rounded-lg">Browse apps</Button>
+            <p className="text-[12px] text-muted-foreground">More apps appear here when their connection is ready.</p>
           </div>
         </div>
       </SettingsCard>
@@ -701,44 +744,53 @@ export default async function SettingsPage({
 )}
 
       {section === "my-workspaces" && (
-<SettingsCard id="my-workspaces" title="Workspaces" description="Connected workspaces and creation.">
+<SettingsCard id="my-workspaces" title="Workspaces" description="The workspaces your account can open, and the active one.">
         <div className="divide-y divide-border/60">
-          {workspaces.map((workspace) => (
-            <div key={workspace.name} className="flex items-center justify-between gap-3 px-5 py-3">
-              <div>
-                <p className="text-[13.5px] font-medium text-foreground">{workspace.name}</p>
-                <p className="text-[12px] text-muted-foreground">{workspace.people} people</p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-lg bg-card">Settings</Button>
+          {userWorkspaces.length === 0 ? (
+            <div className="px-5 py-4">
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                No workspaces were found for this account. Open the company page to set up a workspace.
+              </p>
             </div>
-          ))}
+          ) : (
+            userWorkspaces.map((workspace) => (
+              <div key={workspace.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-[13.5px] font-medium text-foreground">{workspace.name}</p>
+                  <p className="text-[12px] text-muted-foreground">
+                    {workspace.type === "company" ? "Company workspace" : "Personal workspace"} · {workspace.role}
+                  </p>
+                </div>
+                {workspace.id === activeWorkspaceId ? (
+                  <StatusPill tone="success" dot>Active</StatusPill>
+                ) : (
+                  <WorkspaceSwitchButton workspaceId={workspace.id} />
+                )}
+              </div>
+            ))
+          )}
           <div className="px-5 py-4">
-            <Button size="sm" className="rounded-lg">Create workspace</Button>
+            <Button asChild size="sm" className="rounded-lg">
+              <Link href="/dashboard/company">Open company workspace</Link>
+            </Button>
+            <p className="mt-2 text-[12px] text-muted-foreground">
+              Create a new company workspace from the company page.
+            </p>
           </div>
         </div>
         <div id="workspace-settings" className="border-t border-border/60 px-5 py-4">
           <p className="text-[13.5px] font-medium text-foreground">Workspace settings</p>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">General settings for the selected workspace.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label className="text-[12px]">Avatar</Label>
-              <div className="mt-1 grid size-10 place-items-center rounded-xl bg-[var(--brand-ink)] text-[13px] font-semibold text-white">{avatarInitial}</div>
-            </div>
-            <div>
-              <Label className="text-[12px]">Name</Label>
-              <Input defaultValue={workspaceName} className="mt-1" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
-            <span className="text-[13px]">Custom branding</span>
-            <Switch />
-          </div>
-          <div className="mt-2 flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
-            <span className="text-[13px]">Personal workspace layout</span>
-            <Switch />
-          </div>
-          <div className="mt-3">
-            <Button variant="destructive" size="sm" className="rounded-lg">Delete this workspace forever</Button>
+          <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
+            Active workspace: <span className="font-medium text-foreground">{activeWorkspaceLabel}</span>. Rename it,
+            update its address and manage its people from the pages below.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+              <Link href="/dashboard/settings?section=admin-general">General settings</Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+              <Link href="/dashboard/company">People &amp; access</Link>
+            </Button>
           </div>
         </div>
       </SettingsCard>

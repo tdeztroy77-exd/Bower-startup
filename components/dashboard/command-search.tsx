@@ -80,12 +80,12 @@ export function CommandSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex h-9 w-full max-w-[380px] items-center gap-2.5 rounded-xl border border-border/80 bg-card px-3 text-left text-[13px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
+        className="group flex h-8 w-full max-w-[440px] items-center gap-2 rounded-full border border-border/70 bg-background px-3 text-left text-[12.5px] text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-border hover:text-foreground"
       >
-        <Search className="size-4 shrink-0" strokeWidth={2} />
+        <Search className="size-3.5 shrink-0" strokeWidth={2} />
         <span className="truncate">Search properties, tenants, pages…</span>
-        <kbd className="ml-auto hidden shrink-0 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted-foreground sm:block">
-          ⌘K
+        <kbd className="ml-auto hidden shrink-0 rounded-md border border-border bg-muted/50 px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted-foreground sm:block">
+          Ctrl K
         </kbd>
       </button>
 
