@@ -128,7 +128,7 @@ export default async function DashboardLayout({
           middle, account tools on the right — the ClickUp frame. */}
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-card/95 supports-[backdrop-filter]:bg-card/85">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
-          <div className="flex min-w-0 shrink items-center gap-1.5 transition-[width] duration-200 ease-effect md:w-[calc(var(--bower-rail-w,72px)+var(--bower-sidebar-w,264px)-12px)]">
+          <div className="flex min-w-0 shrink items-center gap-1.5">
             <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} />
             <WorkspaceSwitcher
               workspaces={workspaceOptions}
@@ -169,7 +169,7 @@ export default async function DashboardLayout({
       <IconRail userEmail={email} userName={userName} companyName={companyName} />
       <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} />
 
-      <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-200 ease-effect md:pl-[calc(var(--bower-rail-w,72px)+var(--bower-sidebar-w,264px))]">
+      <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-300 ease-expo md:pl-[calc(var(--bower-rail-w,84px)+var(--bower-sidebar-w,264px))]">
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[1520px] px-4 pb-24 pt-5 sm:px-6 md:pb-8 lg:px-10 lg:py-8">
             <TrialBanner />

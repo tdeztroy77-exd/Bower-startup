@@ -22,14 +22,18 @@ import {
  *
  * The rail can also preview a section: hovering or focusing a rail item shows
  * that section's menu in the main sidebar without changing the page. Leaving
- * the rail falls back to the current route's menu.
+ * the rail falls back to the current route's menu. The expand control at the
+ * top of the rail pins the sidebar open, so a peek never has to be the last
+ * step.
  */
 
 const STORAGE_KEY = "bower.sidebar.collapsed"
 
-const RAIL_WIDTH = "72px"
+/** Rail gutter: left inset (8px) + rail panel (72px) + gap to the sidebar (4px). */
+const RAIL_WIDTH = "84px"
+/** Sidebar gutter: panel (252px) + right gap (12px). */
 const SIDEBAR_WIDTH = { expanded: "264px", collapsed: "0px" } as const
-const PREVIEW_CLOSE_DELAY = 140
+const PREVIEW_CLOSE_DELAY = 220
 
 export type SidebarPreview = {
   /** The rail item that opened the preview (its href). */
@@ -43,6 +47,8 @@ export type SidebarPreview = {
 type SidebarState = {
   collapsed: boolean
   toggle: () => void
+  /** Pin the sidebar open and clear any hover preview. */
+  expand: () => void
   preview: SidebarPreview | null
   openPreview: (preview: SidebarPreview) => void
   cancelPreviewClose: () => void
@@ -98,6 +104,17 @@ export function SidebarProvider({
     }
   }, [])
 
+  const expand = useCallback(() => {
+    cancelPreviewClose()
+    setPreview(null)
+    setCollapsed(false)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, "0")
+    } catch {
+      // Ignore storage failures.
+    }
+  }, [cancelPreviewClose])
+
   const openPreview = useCallback(
     (next: SidebarPreview) => {
       cancelPreviewClose()
@@ -123,13 +140,14 @@ export function SidebarProvider({
     () => ({
       collapsed,
       toggle,
+      expand,
       preview,
       openPreview,
       cancelPreviewClose,
       schedulePreviewClose,
       clearPreview,
     }),
-    [collapsed, toggle, preview, openPreview, cancelPreviewClose, schedulePreviewClose, clearPreview],
+    [collapsed, toggle, expand, preview, openPreview, cancelPreviewClose, schedulePreviewClose, clearPreview],
   )
 
   return (
@@ -156,6 +174,7 @@ export function useSidebarState(): SidebarState {
     context ?? {
       collapsed: false,
       toggle: () => undefined,
+      expand: () => undefined,
       preview: null,
       openPreview: () => undefined,
       cancelPreviewClose: () => undefined,

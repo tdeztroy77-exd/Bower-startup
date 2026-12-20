@@ -303,27 +303,17 @@ function SidebarContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar">
-      <div className="flex h-12 shrink-0 items-center gap-1.5 px-3.5">
+      <div className="flex h-12 shrink-0 items-center gap-1 px-3">
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
           {title}
         </h2>
-        {settingsLayout ? null : (
-          <Link
-            href="/dashboard/properties/new"
-            onClick={onNavigate}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Plus className="size-3.5" strokeWidth={2.4} />
-            Create
-          </Link>
-        )}
         {onCollapse ? (
           <button
             type="button"
             onClick={onCollapse}
             title={collapseLabel}
             aria-label={collapseLabel}
-            className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-[color,background-color,scale] duration-150 ease-out hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60 active:scale-[0.96]"
           >
             {collapsed || railCollapsed ? (
               <PanelLeftOpen className="size-4" strokeWidth={1.9} />
@@ -334,10 +324,20 @@ function SidebarContent({
             )}
           </button>
         ) : null}
+        {settingsLayout ? null : (
+          <Link
+            href="/dashboard/properties/new"
+            onClick={onNavigate}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-semibold text-background transition-[opacity,scale] duration-150 ease-out hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96]"
+          >
+            <Plus className="size-3.5" strokeWidth={2.4} />
+            Create
+          </Link>
+        )}
       </div>
 
       {searchable ? (
-        <div className="px-3.5 pb-2 pt-0.5">
+        <div className="px-3 pb-2 pt-0.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -352,10 +352,10 @@ function SidebarContent({
         </div>
       ) : null}
 
-      <ScrollArea className="min-h-0 flex-1 px-2.5 pb-2">
+      <ScrollArea className="min-h-0 flex-1 px-2 pb-2">
         <nav aria-label="Dashboard navigation" className="flex flex-col pb-2 pt-0.5">
           {visibleGroups.length === 0 ? (
-            <p className="px-2.5 py-6 text-[12.5px] leading-5 text-muted-foreground">
+            <p className="px-2 py-6 text-[12.5px] leading-5 text-muted-foreground">
               No page matches “{query.trim()}”.
             </p>
           ) : null}
@@ -363,7 +363,7 @@ function SidebarContent({
             const open =
               settingsLayout || collapsed || Boolean(normalisedQuery) || openGroups.includes(group.label)
             return (
-              <div key={group.label} className="pb-1.5">
+              <div key={group.label} className="pb-1">
                 {collapsed ? (
                   <span className="sr-only">{group.label}</span>
                 ) : (
@@ -371,7 +371,7 @@ function SidebarContent({
                     type="button"
                     onClick={() => toggleGroup(group.label)}
                     aria-expanded={open}
-                    className="group flex w-full items-center justify-between rounded-md px-2.5 pb-1 pt-3.5 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+                    className="group flex w-full items-center justify-between rounded-md px-2 pb-1.5 pt-3.5 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
                   >
                     <span>{group.label}</span>
                     <ChevronDown
@@ -402,11 +402,11 @@ function SidebarContent({
                             aria-label={collapsed ? item.name : undefined}
                             title={collapsed ? item.name : undefined}
                             className={cn(
-                              "group relative flex items-center rounded-lg font-medium transition-colors duration-200",
+                              "group relative flex items-center rounded-[9px] font-medium transition-colors duration-150 ease-out",
                               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                               collapsed
                                 ? "mx-auto size-10 justify-center"
-                                : "min-h-9 gap-2.5 px-2.5 py-2 text-[13px] leading-[1.3]",
+                                : "min-h-[34px] gap-2.5 px-2 py-1.5 text-[13px] leading-[1.35]",
                               active
                                 ? "bg-muted font-semibold text-foreground"
                                 : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
@@ -415,7 +415,7 @@ function SidebarContent({
                             <item.icon
                               className={cn(
                                 "shrink-0",
-                                collapsed ? "size-[19px]" : "size-[17px]",
+                                collapsed ? "size-[19px]" : "size-4",
                                 active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
                               )}
                               strokeWidth={1.9}
@@ -425,7 +425,7 @@ function SidebarContent({
 
                           {/* Sub-pages, only while the section is open. */}
                           {!collapsed && item.children?.length && (active || childActive) ? (
-                            <div className="ml-[18px] mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5">
+                            <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5">
                               {item.children.map((child) => {
                                 const childIsActive = isActiveRoute(pathname, child.href)
                                 return (
@@ -435,7 +435,7 @@ function SidebarContent({
                                     onClick={onNavigate}
                                     aria-current={childIsActive ? "page" : undefined}
                                     className={cn(
-                                      "relative flex min-h-8 items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px] font-medium leading-[1.3] transition-colors duration-200",
+                                      "relative flex min-h-8 items-center gap-2 rounded-[9px] px-2 py-1.5 text-[12.5px] font-medium leading-[1.3] transition-colors duration-150 ease-out",
                                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                                       childIsActive
                                         ? "bg-muted font-semibold text-foreground"
@@ -466,7 +466,7 @@ function SidebarContent({
         </nav>
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-sidebar-border p-2.5">
+      <div className="shrink-0 p-2 pt-1">
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
             <Link
@@ -495,13 +495,13 @@ function SidebarContent({
             <Link
               href="/help"
               onClick={onNavigate}
-              className="mb-1.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-sidebar-foreground transition-colors duration-200 hover:bg-muted/60 hover:text-foreground"
+              className="mb-1 flex min-h-[34px] items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-[13px] font-medium text-sidebar-foreground transition-colors duration-150 ease-out hover:bg-muted/60 hover:text-foreground"
             >
-              <LifeBuoy className="size-[17px] shrink-0 text-muted-foreground" strokeWidth={1.9} />
+              <LifeBuoy className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} />
               Help &amp; support
             </Link>
 
-            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2.5">
+            <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2">
               <Avatar className="size-8 shrink-0">
                 <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
                   {initials(userName, userEmail)}
@@ -534,39 +534,45 @@ export function DashboardSidebar({ userEmail, userName, companyName }: SidebarPr
     useSidebarState()
 
   const handleCollapse = () => {
-    if (collapsed) {
-      toggle()
-      clearPreview()
-    } else {
-      toggle()
-    }
+    clearPreview()
+    toggle()
   }
+
+  const hidden = collapsed && !preview
 
   return (
     <aside
       onMouseEnter={cancelPreviewClose}
       onMouseLeave={schedulePreviewClose}
       className={cn(
-        "fixed bottom-0 left-[var(--bower-rail-w,72px)] top-12 z-30 hidden overflow-hidden border-sidebar-border bg-sidebar transition-[width] duration-200 ease-expo md:block",
-        collapsed
-          ? preview
-            ? "w-[264px] border-r shadow-xl"
-            : "w-0 border-r-0"
-          : "w-[var(--bower-sidebar-w,264px)] border-r",
+        "fixed bottom-2 left-[var(--bower-rail-w,84px)] top-14 z-30 hidden overflow-hidden transition-[width] duration-300 ease-expo md:block",
+        collapsed ? (preview ? "w-[264px]" : "w-0") : "w-[var(--bower-sidebar-w,264px)]",
       )}
     >
-      <div className="flex h-full min-w-[264px] flex-col">
-        <SidebarContent
-          userEmail={userEmail}
-          userName={userName}
-          companyName={companyName}
-          preview={preview}
-          collapsed={collapsed && !preview}
-          railCollapsed={collapsed}
-          collapseLabel={collapsed ? "Pin sidebar open" : "Hide sidebar"}
-          onCollapse={handleCollapse}
-          onNavigate={clearPreview}
-        />
+      <div className="h-full w-[264px] pr-3">
+        <div
+          inert={hidden || undefined}
+          className={cn(
+            "flex h-full w-[252px] flex-col overflow-hidden rounded-2xl border border-sidebar-border/80 bg-sidebar transition-[opacity,transform,box-shadow] duration-200 ease-expo",
+            hidden
+              ? "-translate-x-1 opacity-0"
+              : preview
+                ? "translate-x-0 opacity-100 shadow-[var(--shadow-lift)]"
+                : "translate-x-0 opacity-100 shadow-[var(--shadow-card)]",
+          )}
+        >
+          <SidebarContent
+            userEmail={userEmail}
+            userName={userName}
+            companyName={companyName}
+            preview={preview}
+            collapsed={false}
+            railCollapsed={collapsed}
+            collapseLabel={collapsed ? "Pin sidebar open" : "Hide sidebar"}
+            onCollapse={handleCollapse}
+            onNavigate={clearPreview}
+          />
+        </div>
       </div>
     </aside>
   )
@@ -611,7 +617,7 @@ export function SidebarMobileTrigger({ userEmail, userName, companyName }: Sideb
           side="left"
           className="w-[86vw] max-w-[326px] gap-0 border-0 bg-transparent p-0 shadow-none duration-300 ease-expo [&>button]:hidden sm:max-w-[326px]"
         >
-          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-r-[28px] border-r border-border/70 bg-sidebar pb-[env(safe-area-inset-bottom)] shadow-2xl">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-r-[24px] border-r border-border/70 bg-sidebar pb-[env(safe-area-inset-bottom)] shadow-2xl">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SheetDescription className="sr-only">Workspace pages and settings</SheetDescription>
             <SidebarContent
