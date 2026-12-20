@@ -206,7 +206,7 @@ export default async function SettingsPage({
     : { data: [] }
 
   const { data: dbChatMessages } = section === "my-chat"
-    ? await supabase.from("chat_messages").select("id, body, created_at").eq("user_id", user.id).order("created_at", { ascending: true })
+    ? await supabase.from("chat_messages").select("id, body, created_at").eq("user_id", user.id).is("deleted_at", null).order("created_at", { ascending: true })
     : { data: [] }
 
   const { data: upgradeSub } = section === "admin-upgrade"

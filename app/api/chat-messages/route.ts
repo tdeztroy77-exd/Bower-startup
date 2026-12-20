@@ -9,6 +9,7 @@ export async function GET() {
     .from("chat_messages")
     .select("id, body, created_at")
     .eq("user_id", user.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: true })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ messages: data ?? [] })
