@@ -19,6 +19,7 @@ import { GoogleConnection } from "@/components/settings/google-connection"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
 import { ChatManager } from "@/components/settings/chat-manager"
 import { AuditLogsManager } from "@/components/settings/audit-logs-manager"
+import { RolesManager } from "@/components/settings/roles-manager"
 import { DeleteAccountButton } from "@/components/settings/delete-account-button"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
@@ -310,31 +311,7 @@ export default async function SettingsPage({
 
       {section === "admin-roles" && (
 <SettingsCard id="admin-roles" title="Roles & permissions" description="Control what each role can do.">
-        <div className="divide-y divide-border/60">
-          {(teamMembers || []).length === 0 ? (
-            <div className="px-5 py-4">
-              <p className="text-[13px] text-muted-foreground">No team members found for this workspace.</p>
-            </div>
-          ) : (
-            (teamMembers || []).map((m: any) => (
-              <div key={m.id} className="flex items-center justify-between px-5 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar className="size-8 shrink-0">
-                    {m.avatar_url ? <AvatarImage src={m.avatar_url} alt="" /> : null}
-                    <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
-                      {(m.name || m.email || "?").trim().charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="text-[13.5px] font-medium text-foreground">{m.name || m.email}</p>
-                    <p className="text-[12px] text-muted-foreground">{m.job_title || m.role} · {m.status || "active"}</p>
-                  </div>
-                </div>
-                <span className="text-[12px] font-medium text-muted-foreground">{m.role}</span>
-              </div>
-            ))
-          )}
-        </div>
+        <RolesManager initial={(teamMembers as any) || []} />
       </SettingsCard>
 )}
 
