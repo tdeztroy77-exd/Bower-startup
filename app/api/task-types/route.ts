@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { checkRateLimit } from "@/lib/rate-limit"
 
 export async function GET() {
   const supabase = await createClient()
@@ -15,6 +16,8 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const body = await request.json().catch(() => ({}))
+  const rl = checkRateLimit(`task-types:${user.id}`, 20, 60_000)
+  if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(rl.retryAfter) } })
   const name = typeof body?.name === "string" ? body.name.trim() : ""
   if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 })
   const { data, error } = await supabase.from("task_types").insert({ user_id: user.id, name }).select().single()
