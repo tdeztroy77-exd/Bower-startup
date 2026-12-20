@@ -84,21 +84,15 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
-        <div className="relative flex flex-col gap-4 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <Link href="/dashboard/properties" className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white">
-              <ArrowLeft className="size-3.5" /> Back to properties
-            </Link>
-            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Portfolio</p>
-            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]">Properties map</h1>
-            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
-              Every geocoded property pinned. Hover for quick stats; click a pin to open the property.
-            </p>
-          </div>
-          <div><RegeocodeButton /></div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <Link href="/dashboard/properties" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-3.5" /> Back to properties
+          </Link>
+          <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Properties map</h1>
         </div>
-      </section>
+        <RegeocodeButton />
+      </div>
 
       <div className="rounded-2xl border border-border/80 bg-card p-3">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" method="get">

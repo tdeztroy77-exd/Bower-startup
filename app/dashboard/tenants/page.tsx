@@ -99,40 +99,28 @@ export default function TenantsPage() {
 
   return (
     <div className="dashboard-page-enter space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-[0.07] lg:block">
-          <div className="h-full w-full bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:44px_44px]" />
-        </div>
-        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">People</p>
-            <h1 className="mt-2 text-[32px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[40px]">Tenants</h1>
-            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
-              Every person connected to your rental portfolio, their occupancy and how to reach them.
-            </p>
-            <div className="mt-5">
-              <Button asChild size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
-                <Link href="/dashboard/tenants/new">
-                  <Plus className="mr-1.5 size-4" /> Add tenant
-                </Link>
-              </Button>
-            </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Tenants</h1>
+        <Button asChild size="sm" className="rounded-lg">
+          <Link href="/dashboard/tenants/new">
+            <Plus className="mr-1.5 size-4" /> Add tenant
+          </Link>
+        </Button>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-4">
+        {[
+          { label: "Total", value: total },
+          { label: "Active", value: activeCount },
+          { label: "Pending", value: pendingCount },
+          { label: "Archived", value: archivedCount },
+        ].map((metric) => (
+          <div key={metric.label} className="bg-card px-4 py-3.5">
+            <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{metric.label}</dt>
+            <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{loading ? "—" : metric.value}</dd>
           </div>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4 lg:min-w-[420px]">
-            {[
-              { label: "Total", value: total },
-              { label: "Active", value: activeCount },
-              { label: "Pending", value: pendingCount },
-              { label: "Archived", value: archivedCount },
-            ].map((metric) => (
-              <div key={metric.label} className="bg-[#0a0a0a] px-4 py-3.5">
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">{metric.label}</dt>
-                <dd className="mt-1.5 text-[24px] font-semibold leading-none tabular text-white">{loading ? "—" : metric.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+        ))}
+      </dl>
 
       {error ? (
         <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">

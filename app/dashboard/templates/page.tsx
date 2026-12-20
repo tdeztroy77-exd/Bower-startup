@@ -643,9 +643,6 @@ export default function TemplatesPage() {
         </div>
 
         <header className="flex flex-col gap-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            {isNew ? "New template" : `Editing · Revision ${selected?.current_version?.version_number ?? 1}`}
-          </p>
           <h1 className="truncate text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[30px]">
             {draft.name.trim() || (isNew ? "Untitled template" : selected?.name || "Template")}
           </h1>
@@ -755,41 +752,29 @@ export default function TemplatesPage() {
   /* ── Library view ──────────────────────────────────────────────────── */
   return (
     <div className="dashboard-page-enter space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-[0.07] lg:block">
-          <div className="h-full w-full bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:44px_44px]" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Templates</h1>
+        <Button onClick={() => openBlank()} size="sm" className="rounded-lg">
+          <Plus className="mr-1.5 size-4" /> New template
+        </Button>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 lg:min-w-[340px]">
+        <div className="bg-card px-4 py-3.5">
+          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Saved</dt>
+          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{templates ? templates.length : "—"}</dd>
         </div>
-        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Documents</p>
-            <h1 className="mt-2 text-[32px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[40px]">Templates</h1>
-            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
-              Write a template once, then turn it into a fresh document whenever you need it. Every save keeps its own revision.
-            </p>
-            <div className="mt-5">
-              <Button onClick={() => openBlank()} size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
-                <Plus className="mr-1.5 size-4" /> New template
-              </Button>
-            </div>
-          </div>
-          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:min-w-[340px]">
-            <div className="bg-[#0a0a0a] px-4 py-3.5">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">Saved</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold leading-none tabular text-white">{templates ? templates.length : "—"}</dd>
-            </div>
-            <div className="bg-[#0a0a0a] px-4 py-3.5">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">Markdown</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold leading-none tabular text-white">{templates ? counts["text/markdown"] || 0 : "—"}</dd>
-            </div>
-            <div className="bg-[#0a0a0a] px-4 py-3.5">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">Revisions</dt>
-              <dd className="mt-1.5 text-[24px] font-semibold leading-none tabular text-white">
-                {templates ? templates.reduce((sum, item) => sum + (item.current_version?.version_number || 0), 0) : "—"}
-              </dd>
-            </div>
-          </dl>
+        <div className="bg-card px-4 py-3.5">
+          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Markdown</dt>
+          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{templates ? counts["text/markdown"] || 0 : "—"}</dd>
         </div>
-      </section>
+        <div className="bg-card px-4 py-3.5">
+          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Revisions</dt>
+          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">
+            {templates ? templates.reduce((sum, item) => sum + (item.current_version?.version_number || 0), 0) : "—"}
+          </dd>
+        </div>
+      </dl>
 
       {error ? (
         <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">{error}</p>

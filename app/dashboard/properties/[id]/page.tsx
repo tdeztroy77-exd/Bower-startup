@@ -106,49 +106,44 @@ export default function PropertyPage() {
 
   return (
     <div className="dashboard-page-enter space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
-        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Property</p>
-            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[38px]">{property.name}</h1>
-            <p className="mt-2.5 flex items-center gap-1.5 text-[13.5px] leading-6 text-white/65">
-              <MapPin className="size-3.5 shrink-0" /> {property.address}
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <StatusPill tone={propertyTone(property.status)} dot className="bg-white/10 text-white border-white/20">
-                {property.status || "unknown"}
-              </StatusPill>
-              {canManageProperty ? (
-                <>
-                  <Button asChild size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
-                    <Link href={`/dashboard/properties/${property.id}/edit`}>
-                      <Pencil className="mr-1.5 size-3.5" /> Edit
-                    </Link>
-                  </Button>
-                  <DeleteButton
-                    endpoint={`/api/properties/${property.id}`}
-                    resource="property"
-                    redirectTo="/dashboard/properties"
-                    className="rounded-lg bg-white/10 text-white hover:bg-white/20"
-                  />
-                </>
-              ) : null}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3 lg:min-w-[360px]">
-            {[
-              { label: "Type", value: (property.type || property.property_type || "—").toString() },
-              { label: "Monthly rent", value: rent ? formatCurrency(rent) : "—" },
-              { label: "Size", value: size ? `${Number(size).toLocaleString()} sqft` : "—" },
-            ].map((metric) => (
-              <div key={metric.label} className="bg-[#0a0a0a] px-4 py-3.5">
-                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">{metric.label}</dt>
-                <dd className="mt-1.5 text-[16px] font-semibold leading-none tabular text-white">{metric.value}</dd>
-              </div>
-            ))}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">{property.name}</h1>
+          <p className="mt-1 flex items-center gap-1.5 text-[13.5px] leading-6 text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0" /> {property.address}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusPill tone={propertyTone(property.status)} dot>{property.status || "unknown"}</StatusPill>
+            {canManageProperty ? (
+              <>
+                <Button asChild size="sm" className="rounded-lg">
+                  <Link href={`/dashboard/properties/${property.id}/edit`}>
+                    <Pencil className="mr-1.5 size-3.5" /> Edit
+                  </Link>
+                </Button>
+                <DeleteButton
+                  endpoint={`/api/properties/${property.id}`}
+                  resource="property"
+                  redirectTo="/dashboard/properties"
+                  className="rounded-lg bg-card text-foreground hover:bg-muted"
+                />
+              </>
+            ) : null}
           </div>
         </div>
-      </section>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-3 lg:min-w-[360px]">
+          {[
+            { label: "Type", value: (property.type || property.property_type || "—").toString() },
+            { label: "Monthly rent", value: rent ? formatCurrency(rent) : "—" },
+            { label: "Size", value: size ? `${Number(size).toLocaleString()} sqft` : "—" },
+          ].map((metric) => (
+            <div key={metric.label} className="bg-card px-4 py-3.5">
+              <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{metric.label}</dt>
+              <dd className="mt-1.5 text-[16px] font-semibold leading-none tabular text-foreground">{metric.value}</dd>
+            </div>
+          ))}
+        </div>
+      </div>
       <Panel title="People & legal relationships" description="Ownership and management.">
         {relationshipsError ? (
           <p className="text-sm text-destructive">Property relationships could not be loaded: {relationshipsError}</p>

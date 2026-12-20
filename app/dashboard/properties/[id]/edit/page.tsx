@@ -65,24 +65,14 @@ export default function EditPropertyPage() {
 
   return (
     <div className="dashboard-page-enter space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
-        <div className="relative flex flex-col gap-4 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Editing property</p>
-            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[36px]">{property.name}</h1>
-            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
-              Update the recorded details for this property.
-            </p>
-          </div>
-          <div>
-            <Button asChild size="sm" variant="outline" className="rounded-lg border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
-              <Link href={`/dashboard/properties/${property.id}`}>
-                <ArrowLeft className="mr-1.5 size-4" /> Back to property
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">{property.name}</h1>
+        <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+          <Link href={`/dashboard/properties/${property.id}`}>
+            <ArrowLeft className="mr-1.5 size-4" /> Back to property
+          </Link>
+        </Button>
+      </div>
 
       <div className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
         <PropertyForm property={property} isEditing={true} />
