@@ -15,6 +15,7 @@ import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/con
 import { AccountingExport } from "@/components/accounting-export"
 import { SpacesManager } from "@/components/settings/spaces-manager"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
+import { DeleteAccountButton } from "@/components/settings/delete-account-button"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
@@ -715,7 +716,7 @@ export default async function SettingsPage({
             <p className="text-[13.5px] font-medium text-foreground text-destructive">Danger zone</p>
             <p className="mt-0.5 text-[12px] text-muted-foreground">Proceed with caution.</p>
             <div className="mt-3">
-              <Button variant="destructive" size="sm" className="rounded-lg">Delete account</Button>
+              <DeleteAccountButton />
             </div>
           </div>
         </form>
