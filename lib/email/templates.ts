@@ -6,21 +6,21 @@
  * styles rather than a stylesheet, a webfont-free stack, and a plain
  * text alternative for every message.
  *
- * The look follows the product: Bower's cream canvas, the forest green
- * action colour, and the ink surface used in the app for the header.
+ * The look follows the product: Bower's cream canvas, the ink action
+ * colour, and the ink surface used in the app for the header.
  */
 
 const BRAND = {
-  ink: "#0c2b21",
-  inkSoft: "#123b2d",
+  ink: "#111111",
+  inkSoft: "#1f1f1f",
   cream: "#f7f4ec",
   card: "#ffffff",
   green: "#111111",
-  greenDark: "#0f4a37",
+  greenDark: "#262626",
   text: "#151b17",
   muted: "#69736c",
   border: "#e2dccf",
-  live: "#22a06b",
+  live: "#111111",
 }
 
 const FONT_SANS =

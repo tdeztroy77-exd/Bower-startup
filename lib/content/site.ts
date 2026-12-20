@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
     title: "A new workspace, rebuilt around the portfolio",
     type: "improvement",
     body:
-      "The dashboard and every workspace page share one design system: white surfaces, an emerald signal colour, and a readable KPI row on every screen. The public site was rebuilt image-free, with product panels instead of stock photography.",
+      "The dashboard and every workspace page share one design system: white surfaces, an ink signal colour, and a readable KPI row on every screen. The public site was rebuilt image-free, with product panels instead of stock photography.",
   },
   {
     version: "v2.7.0",

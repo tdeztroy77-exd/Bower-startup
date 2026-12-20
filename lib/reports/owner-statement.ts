@@ -109,7 +109,7 @@ export async function renderOwnerStatementPdf(data: OwnerStatementData): Promise
 
   const ink = rgb(0.082, 0.106, 0.09)
   const muted = rgb(0.41, 0.45, 0.42)
-  const emerald = rgb(0.09, 0.384, 0.29)
+  const inkBand = rgb(0.04, 0.04, 0.04)
   const line = rgb(0.886, 0.863, 0.812)
   const white = rgb(1, 1, 1)
 
@@ -134,7 +134,7 @@ export async function renderOwnerStatementPdf(data: OwnerStatementData): Promise
   }
 
   // Header
-  page.drawRectangle({ x: 0, y: pageHeight - 104, width: pageWidth, height: 104, color: emerald })
+  page.drawRectangle({ x: 0, y: pageHeight - 104, width: pageWidth, height: 104, color: inkBand })
   text(page, "Bower", margin, pageHeight - 44, { size: 11, font: bold, color: white })
   text(page, "OWNER STATEMENT", margin, pageHeight - 72, { size: 22, font: bold, color: white })
   text(page, data.periodLabel, pageWidth - margin - 120, pageHeight - 72, { size: 12, font: bold, color: white })

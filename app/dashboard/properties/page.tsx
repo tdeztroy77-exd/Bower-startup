@@ -1,22 +1,21 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Bath, Bed, Building2, MapPin, Plus, Search, Square } from "lucide-react"
+import { Bath, Bed, Building2, Grid2x2, List, MapPin, Plus, Search, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { PageHeader } from "@/components/dashboard/page-header"
-import { Panel } from "@/components/dashboard/panel"
-import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { SearchInput } from "@/components/search-input"
 import { formatKenyaCurrency } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
+
+type ViewMode = "grid" | "list"
 
 function propertyTone(status?: string | null) {
   return status === "maintenance" ? "warning" : statusTone(status)
 }
 
-/** Round a share for display without ever calling a non-zero share "0%". */
 function shareLabel(part: number, total: number): string {
   if (total <= 0) return "—"
   if (part <= 0) return "0%"
@@ -29,6 +28,33 @@ export default function PropertiesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const [view, setView] = useState<ViewMode>("grid")
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from("properties")
+          .select("*, property_photos(file_url, is_cover, display_order)")
+          .order("created_at", { ascending: false })
+
+        if (error) throw error
+        const withCover = (data || []).map((p: any) => {
+          const photos = (p.property_photos || []) as any[]
+          const cover = photos.find((ph) => ph.is_cover) || photos.sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))[0]
+          return { ...p, cover_url: cover?.file_url || null }
+        })
+        setProperties(withCover)
+      } catch (err: any) {
+        console.error("[bower] fetch properties error", err)
+        setError(err.message || "Failed to load properties")
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchProperties()
+  }, [])
 
   const filtered = query.trim()
     ? properties.filter((p) => {
@@ -43,35 +69,6 @@ export default function PropertiesPage() {
       })
     : properties
 
-  useEffect(() => {
-    const fetchProperties = async () => {
-      try {
-        const supabase = createClient()
-        // Pull cover photos too in a single round trip via the FK relationship.
-        const { data, error } = await supabase
-          .from("properties")
-          .select("*, property_photos(file_url, is_cover, display_order)")
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        // Compute a cover_url per property (first is_cover=true, else first photo, else null)
-        const withCover = (data || []).map((p: any) => {
-          const photos = (p.property_photos || []) as any[]
-          const cover = photos.find((ph) => ph.is_cover) || photos.sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))[0]
-          return { ...p, cover_url: cover?.file_url || null }
-        })
-        setProperties(withCover)
-      } catch (err: any) {
-        console.error("[bower] fetch properties error", err)
-        setError(err.message || "Failed to load properties")
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProperties()
-  }, [])
-
   const rentFor = (property: any) => property.rent_amount ?? property.monthly_rent
   const total = properties.length
   const occupied = properties.filter((p) => p.status === "occupied").length
@@ -79,272 +76,273 @@ export default function PropertiesPage() {
   const other = Math.max(0, total - occupied - available)
   const rentRoll = properties.reduce((sum, p) => sum + (Number(rentFor(p)) || 0), 0)
   const occupancyLabel = shareLabel(occupied, total)
-  const segment = (count: number) => (total > 0 ? `${(count / total) * 100}%` : "0%")
 
   return (
-    <div className="space-y-5 dashboard-page-enter">
-      <PageHeader
-        eyebrow="Portfolio"
-        title="Properties"
-        description="Every rental property you manage — location, status and rent in one list."
-        actions={
-          <>
-            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
-              <Link href="/dashboard/properties/map">
-                <MapPin /> View map
-              </Link>
-            </Button>
-            <Button asChild size="sm" className="rounded-lg">
-              <Link href="/dashboard/properties/new">
-                <Plus /> Add property
-              </Link>
-            </Button>
-          </>
-        }
-      />
+    <div className="dashboard-page-enter space-y-5">
+      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-[0.07] lg:block">
+          <div className="h-full w-full bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:44px_44px]" />
+        </div>
+        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Portfolio</p>
+            <h1 className="mt-2 text-[32px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[40px]">Properties</h1>
+            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
+              Every rental property you manage — location, status and rent in one place.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Button asChild size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
+                <Link href="/dashboard/properties/new">
+                  <Plus className="mr-1.5 size-4" /> Add property
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="rounded-lg border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                <Link href="/dashboard/properties/map">
+                  <MapPin className="mr-1.5 size-4" /> View map
+                </Link>
+              </Button>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4 lg:min-w-[460px]">
+            {[
+              { label: "Properties", value: loading ? "—" : total },
+              { label: "Occupied", value: loading ? "—" : occupied },
+              { label: "Vacant", value: loading ? "—" : available },
+              { label: "Rent roll", value: loading ? "—" : formatKenyaCurrency(rentRoll) },
+            ].map((metric) => (
+              <div key={metric.label} className="bg-[#0a0a0a] px-4 py-3.5">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">{metric.label}</dt>
+                <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-white">{metric.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
       {error ? (
-        <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : null}
 
-      {/* Summary strip: rent roll is the focal figure; occupancy supports it. */}
-      <section
-        aria-label="Portfolio summary"
-        className="grid gap-px overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-      >
-        {loading ? (
-          <>
-            <div className="bg-card px-5 py-5">
-              <div className="h-3 w-32 animate-pulse rounded-full bg-muted" />
-              <div className="mt-4 h-9 w-56 max-w-full animate-pulse rounded-lg bg-muted" />
-              <div className="mt-4 h-3 w-44 animate-pulse rounded-full bg-muted/70" />
-            </div>
-            <div className="bg-card px-5 py-5">
-              <div className="h-3 w-24 animate-pulse rounded-full bg-muted" />
-              <div className="mt-4 h-2 w-full animate-pulse rounded-full bg-muted" />
-              <div className="mt-5 grid grid-cols-3 gap-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-8 animate-pulse rounded-lg bg-muted/60" />
-                ))}
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="min-w-0 bg-card px-5 py-5">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-                Monthly rent roll
-              </p>
-              <p className="mt-2 text-[clamp(1.75rem,3.4vw,2.4rem)] font-semibold leading-none tracking-[-0.04em] text-foreground tabular">
-                {formatKenyaCurrency(rentRoll)}
-              </p>
-              <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">
-                Across recorded rents · {total} propert{total === 1 ? "y" : "ies"} in the portfolio
-              </p>
-            </div>
-
-            <div className="min-w-0 bg-card px-5 py-5 lg:border-l lg:border-border/70">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-                  Occupancy
-                </p>
-                <p className="text-[12.5px] font-medium text-foreground tabular">
-                  {total > 0 ? `${occupancyLabel} occupied` : "No properties yet"}
-                </p>
-              </div>
-              <div
-                className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"
-                role="img"
-                aria-label={`${occupied} occupied, ${available} vacant${other ? `, ${other} in other states` : ""} out of ${total} properties`}
-              >
-                <span className="h-full bg-primary" style={{ width: segment(occupied) }} />
-                <span className="h-full bg-muted-foreground/25" style={{ width: segment(available) }} />
-                <span className="h-full bg-warning/60" style={{ width: segment(other) }} />
-              </div>
-              <dl className="mt-5 grid grid-cols-3 gap-4">
-                <div>
-                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-                    Occupied
-                  </dt>
-                  <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">
-                    {occupied}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-                    Vacant
-                  </dt>
-                  <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">
-                    {available}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
-                    Properties
-                  </dt>
-                  <dd className="mt-1.5 text-[20px] font-semibold leading-none text-foreground tabular">
-                    {total}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </>
-        )}
-      </section>
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput value={query} onChange={setQuery} placeholder="Search name, address, city or type…" className="w-full sm:w-[320px]" />
+        <div className="flex items-center gap-2">
+          <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{filtered.length} shown</span>
+          <div className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5" role="group" aria-label="View mode">
+            <button
+              type="button"
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
+              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "grid" ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:text-foreground")}
+            >
+              <Grid2x2 className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "list" ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:text-foreground")}
+            >
+              <List className="size-4" />
+            </button>
+          </div>
+        </div>
+      </div>
 
       {loading ? (
-        <Panel bodyClassName="p-0">
-          <div className="divide-y divide-border/60">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="flex items-center gap-4 px-5 py-4">
-                <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted/70" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-3 w-1/3 animate-pulse rounded-full bg-muted" />
-                  <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-muted/70" />
+        view === "grid" ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+                <div className="aspect-[16/10] animate-pulse bg-muted" />
+                <div className="space-y-2 p-4">
+                  <div className="h-3 w-2/3 animate-pulse rounded-full bg-muted" />
+                  <div className="h-2.5 w-1/2 animate-pulse rounded-full bg-muted/70" />
                 </div>
-                <div className="h-3 w-16 animate-pulse rounded-full bg-muted" />
               </div>
             ))}
           </div>
-        </Panel>
-      ) : total === 0 ? (
-        <Panel bodyClassName="p-0">
-          <EmptyBlock
-            icon={Building2}
-            title="No properties yet"
-            description="Add your first rental property to track tenants, rent and maintenance in one place."
-            actionHref="/dashboard/properties/new"
-            actionLabel="Add your first property"
-          />
-        </Panel>
-      ) : (
-        <Panel
-          title="All properties"
-          description={`${filtered.length} of ${total} ${total === 1 ? "property" : "properties"} shown`}
-          action={
-            <SearchInput
-              value={query}
-              onChange={setQuery}
-              placeholder="Search name, address, city or type…"
-              className="w-[260px] max-w-full"
-            />
-          }
-          bodyClassName="p-0"
-        >
-          {filtered.length === 0 ? (
-            <EmptyBlock
-              icon={Search}
-              title="No properties match"
-              description={`Nothing matches “${query}”. Try a different name, address, city or type.`}
-              action={
-                <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => setQuery("")}>
-                  Clear search
-                </Button>
-              }
-            />
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+            <div className="divide-y divide-border/60">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="flex items-center gap-4 px-5 py-4">
+                  <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted/70" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="h-3 w-1/3 animate-pulse rounded-full bg-muted" />
+                    <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-muted/70" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+          <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
+            <Building2 className="size-5" strokeWidth={1.8} />
+          </span>
+          <p className="mt-3 text-sm font-semibold text-foreground">
+            {properties.length === 0 ? "No properties yet" : "No matching properties"}
+          </p>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] leading-5 text-muted-foreground">
+            {properties.length === 0
+              ? "Add your first rental property to track tenants, rent and maintenance in one place."
+              : "Try another name, address, city or type."}
+          </p>
+          {properties.length === 0 ? (
+            <Button asChild size="sm" className="mt-4 rounded-lg">
+              <Link href="/dashboard/properties/new"><Plus className="mr-1.5 size-4" />Add your first property</Link>
+            </Button>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="pd-table">
-                <thead>
-                  <tr>
-                    <th>Property</th>
-                    <th className="hidden md:table-cell">Type</th>
-                    <th>Status</th>
-                    <th className="hidden lg:table-cell">Layout</th>
-                    <th className="text-right">Monthly rent</th>
-                    <th className="hidden text-right sm:table-cell">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((property) => {
-                    const rent = rentFor(property)
-                    const size = property.size_sqft || property.square_feet
-                    return (
-                      <tr key={property.id}>
-                        <td>
-                          <div className="flex items-center gap-3">
-                            {property.cover_url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={property.cover_url}
-                                alt=""
-                                className="size-9 shrink-0 rounded-lg border border-border/70 object-cover sm:size-10"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-primary sm:size-10">
-                                <Building2 className="size-4" strokeWidth={1.9} />
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <Link
-                                href={`/dashboard/properties/${property.id}`}
-                                className="block truncate text-[13.5px] font-medium text-foreground hover:text-primary"
-                              >
-                                {property.name}
-                              </Link>
-                              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+            <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => setQuery("")}>
+              Clear search
+            </Button>
+          )}
+        </div>
+      ) : view === "grid" ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((property) => {
+            const rent = rentFor(property)
+            const size = property.size_sqft || property.square_feet
+            return (
+              <article
+                key={property.id}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
+              >
+                <Link href={`/dashboard/properties/${property.id}`} className="block">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                    {property.cover_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={property.cover_url} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" />
+                    ) : (
+                      <span className="grid h-full place-items-center text-muted-foreground">
+                        <Building2 className="size-8" strokeWidth={1.5} />
+                      </span>
+                    )}
+                    <div className="absolute left-3 top-3">
+                      <StatusPill tone={propertyTone(property.status)} dot className="bg-card/90 backdrop-blur">
+                        {property.status || "unknown"}
+                      </StatusPill>
+                    </div>
+                  </div>
+                </Link>
+                <div className="flex flex-1 flex-col p-4">
+                  <Link href={`/dashboard/properties/${property.id}`} className="block">
+                    <h3 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">{property.name}</h3>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                      <MapPin className="size-3 shrink-0" />
+                      <span className="truncate">{property.address}</span>
+                    </p>
+                    {property.ownership_status !== "verified" ? <p className="mt-1 text-[11px] font-medium text-amber-600">Ownership details incomplete</p> : null}
+                  </Link>
+                  <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+                    {property.bedrooms != null ? (
+                      <span className="inline-flex items-center gap-1"><Bed className="size-3" /> {property.bedrooms}</span>
+                    ) : null}
+                    {property.bathrooms != null ? (
+                      <span className="inline-flex items-center gap-1"><Bath className="size-3" /> {property.bathrooms}</span>
+                    ) : null}
+                    {size ? (
+                      <span className="inline-flex items-center gap-1"><Square className="size-3" /> {Number(size).toLocaleString()}</span>
+                    ) : null}
+                    <span className="ml-auto text-[11px] capitalize">{property.type || property.property_type || "—"}</span>
+                  </div>
+                  <div className="mt-4 flex items-end justify-between gap-2 border-t border-border/60 pt-3">
+                    <div>
+                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Monthly rent</p>
+                      <p className="mt-1 text-[18px] font-semibold leading-none tabular text-foreground">{rent ? formatKenyaCurrency(rent) : "—"}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground">
+                        <Link href={`/dashboard/properties/${property.id}`}>View</Link>
+                      </Button>
+                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground">
+                        <Link href={`/dashboard/properties/${property.id}/edit`}>Edit</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+          <div className="overflow-x-auto">
+            <table className="pd-table">
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th className="hidden md:table-cell">Type</th>
+                  <th>Status</th>
+                  <th className="hidden lg:table-cell">Layout</th>
+                  <th className="text-right">Monthly rent</th>
+                  <th className="hidden text-right sm:table-cell">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((property) => {
+                  const rent = rentFor(property)
+                  const size = property.size_sqft || property.square_feet
+                  return (
+                    <tr key={property.id}>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          {property.cover_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={property.cover_url} alt="" className="size-9 shrink-0 rounded-lg border border-border/70 object-cover sm:size-10" loading="lazy" />
+                          ) : (
+                            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground sm:size-10">
+                              <Building2 className="size-4" strokeWidth={1.9} />
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <Link href={`/dashboard/properties/${property.id}`} className="block truncate text-[13.5px] font-medium text-foreground hover:text-primary">
+                              {property.name}
+                            </Link>
+                                                          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                                 <MapPin className="size-3 shrink-0" />
                                 <span className="max-w-[118px] truncate sm:max-w-[210px]">{property.address}</span>
                               </p>
                               {property.ownership_status !== "verified" ? <p className="mt-0.5 text-[11px] font-medium text-amber-600">Ownership details incomplete</p> : null}
                             </div>
-                          </div>
-                        </td>
-                        <td className="hidden md:table-cell">
-                          <span className="text-[13px] capitalize text-muted-foreground">
-                            {property.type || property.property_type || "—"}
-                          </span>
-                        </td>
-                        <td>
-                          <StatusPill tone={propertyTone(property.status)} dot>
-                            {property.status || "unknown"}
-                          </StatusPill>
-                        </td>
-                        <td className="hidden lg:table-cell">
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                            {property.bedrooms != null ? (
-                              <span className="inline-flex items-center gap-1">
-                                <Bed className="size-3" /> {property.bedrooms}
-                              </span>
-                            ) : null}
-                            {property.bathrooms != null ? (
-                              <span className="inline-flex items-center gap-1">
-                                <Bath className="size-3" /> {property.bathrooms}
-                              </span>
-                            ) : null}
-                            {size ? (
-                              <span className="inline-flex items-center gap-1">
-                                <Square className="size-3" /> {Number(size).toLocaleString()}
-                              </span>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="text-right">
-                          <span className="text-[13.5px] font-semibold tabular text-foreground">
-                            {rent ? formatKenyaCurrency(rent) : "—"}
-                          </span>
-                        </td>
-                        <td className="hidden text-right sm:table-cell">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
-                              <Link href={`/dashboard/properties/${property.id}`}>View</Link>
-                            </Button>
-                            <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
-                              <Link href={`/dashboard/properties/${property.id}/edit`}>Edit</Link>
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
+                        </div>
+                      </td>
+                      <td className="hidden md:table-cell">
+                        <span className="text-[13px] capitalize text-muted-foreground">{property.type || property.property_type || "—"}</span>
+                      </td>
+                      <td>
+                        <StatusPill tone={propertyTone(property.status)} dot>{property.status || "unknown"}</StatusPill>
+                      </td>
+                      <td className="hidden lg:table-cell">
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          {property.bedrooms != null ? <span className="inline-flex items-center gap-1"><Bed className="size-3" /> {property.bedrooms}</span> : null}
+                          {property.bathrooms != null ? <span className="inline-flex items-center gap-1"><Bath className="size-3" /> {property.bathrooms}</span> : null}
+                          {size ? <span className="inline-flex items-center gap-1"><Square className="size-3" /> {Number(size).toLocaleString()}</span> : null}
+                        </div>
+                      </td>
+                      <td className="text-right">
+                        <span className="text-[13.5px] font-semibold tabular text-foreground">{rent ? formatKenyaCurrency(rent) : "—"}</span>
+                      </td>
+                      <td className="hidden text-right sm:table-cell">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
+                            <Link href={`/dashboard/properties/${property.id}`}>View</Link>
+                          </Button>
+                          <Button asChild variant="ghost" size="sm" className="h-8 rounded-lg text-xs text-muted-foreground hover:text-primary">
+                            <Link href={`/dashboard/properties/${property.id}/edit`}>Edit</Link>
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   )

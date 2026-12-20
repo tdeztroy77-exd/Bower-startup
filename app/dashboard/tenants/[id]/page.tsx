@@ -153,36 +153,49 @@ export default function TenantPage() {
   const unitName = tenant.property_units?.unit_code || tenant.property_units?.name
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        description={tenant.properties?.name ? `${tenant.properties.name}${unitName ? ` · Unit ${unitName}` : ""}` : "Tenant workspace"}
-        actions={
-          <>
-            <StatusPill tone={statusTone(tenant.status)} dot>{tenant.status || "unknown"}</StatusPill>
-            {leaseExpiringSoon ? <StatusPill tone="danger"><AlertTriangle className="size-3" />Lease ends in {daysUntilExpiry} days</StatusPill> : null}
-            <Button asChild size="sm" variant="outline" className="rounded-lg">
-              <Link href={`/dashboard/tenants/${tenant.id}/personal`}><Pencil className="mr-1.5 size-3.5" />Personal details</Link>
-            </Button>
-            <MpesaPayButton
-              tenantId={tenant.id}
-              defaultAmount={Number(tenant.monthly_rent || 0)}
-              defaultPhone={tenant.phone || undefined}
-            />
-          </>
-        }
-      />
-
-      <section className="flex flex-col gap-2 border-b border-border/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-            {tenant.tenant_type === "organisation" ? "Organisation tenant" : "Individual tenant"}
-          </p>
-          <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.035em] text-foreground">{tenantName(tenant)}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">Tenant reference · {String(tenant.id).slice(0, 8).toUpperCase()}</p>
+    <div className="dashboard-page-enter space-y-6">
+      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
+        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+              {tenant.tenant_type === "organisation" ? "Organisation tenant" : "Individual tenant"}
+            </p>
+            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[38px]">{tenantName(tenant)}</h1>
+            <p className="mt-2.5 text-[13.5px] leading-6 text-white/65">
+              {tenant.properties?.name ? `${tenant.properties.name}${unitName ? ` · Unit ${unitName}` : ""}` : "Tenant workspace"}
+            </p>
+            <p className="mt-1 text-[11.5px] text-white/45">Reference · {String(tenant.id).slice(0, 8).toUpperCase()}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <StatusPill tone={statusTone(tenant.status)} dot className="bg-white/10 text-white border-white/20">
+                {tenant.status || "unknown"}
+              </StatusPill>
+              {leaseExpiringSoon ? <StatusPill tone="danger" className="bg-white/10 text-white border-white/20"><AlertTriangle className="size-3" />Lease ends in {daysUntilExpiry} days</StatusPill> : null}
+              <Button asChild size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
+                <Link href={`/dashboard/tenants/${tenant.id}/personal`}><Pencil className="mr-1.5 size-3.5" />Personal details</Link>
+              </Button>
+              <MpesaPayButton
+                tenantId={tenant.id}
+                defaultAmount={Number(tenant.monthly_rent || 0)}
+                defaultPhone={tenant.phone || undefined}
+              />
+              <Link href={`/dashboard/tenants/${tenant.id}/household`} className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white hover:underline">
+                <Users className="size-3.5" /> Household & occupants
+              </Link>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3 lg:min-w-[360px]">
+            {[
+              { label: "Monthly rent", value: rent != null && rent !== "" ? formatCurrency(rent) : "—" },
+              { label: "Deposit", value: tenant.deposit_amount ? formatCurrency(tenant.deposit_amount) : "—" },
+              { label: "Since", value: formatDate(tenant.created_at) },
+            ].map((metric) => (
+              <div key={metric.label} className="bg-[#0a0a0a] px-4 py-3.5">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">{metric.label}</dt>
+                <dd className="mt-1.5 text-[16px] font-semibold leading-none tabular text-white">{metric.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <Link href={`/dashboard/tenants/${tenant.id}/household`} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
-          <Users className="size-3.5" /> Household & occupants
-        </Link>
       </section>
 
       <Section title="Current tenancy" description="The active rental arrangement linked to this tenant.">

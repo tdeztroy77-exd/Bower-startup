@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { Bath, Bed, Building2, Calendar, Loader2, Pencil, Square, Users } from "lucide-react"
+import { Bath, Bed, Building2, Calendar, Loader2, MapPin, Pencil, Square, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -105,33 +105,50 @@ export default function PropertyPage() {
   const size = property.size_sqft ?? property.square_feet
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        eyebrow="Property"
-        title={property.name}
-        description={property.address}
-        actions={
-          <>
-            <StatusPill tone={propertyTone(property.status)} dot>
-              {property.status || "unknown"}
-            </StatusPill>
-            {canManageProperty ? <>
-              <Button asChild size="sm" variant="outline" className="rounded-lg bg-card">
-                <Link href={`/dashboard/properties/${property.id}/edit`}>
-                  <Pencil /> Edit
-                </Link>
-              </Button>
-              <DeleteButton
-                endpoint={`/api/properties/${property.id}`}
-                resource="property"
-                redirectTo="/dashboard/properties"
-                className="rounded-lg bg-card text-destructive hover:text-destructive"
-              />
-            </> : null}
-          </>
-        }
-      />
-
+    <div className="dashboard-page-enter space-y-5">
+      <section className="relative overflow-hidden rounded-3xl bg-[#0a0a0a] text-white">
+        <div className="relative flex flex-col gap-6 px-6 py-7 sm:px-8 sm:py-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 max-w-xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">Property</p>
+            <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[38px]">{property.name}</h1>
+            <p className="mt-2.5 flex items-center gap-1.5 text-[13.5px] leading-6 text-white/65">
+              <MapPin className="size-3.5 shrink-0" /> {property.address}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <StatusPill tone={propertyTone(property.status)} dot className="bg-white/10 text-white border-white/20">
+                {property.status || "unknown"}
+              </StatusPill>
+              {canManageProperty ? (
+                <>
+                  <Button asChild size="sm" className="rounded-lg bg-white text-[#0a0a0a] hover:bg-white/90">
+                    <Link href={`/dashboard/properties/${property.id}/edit`}>
+                      <Pencil className="mr-1.5 size-3.5" /> Edit
+                    </Link>
+                  </Button>
+                  <DeleteButton
+                    endpoint={`/api/properties/${property.id}`}
+                    resource="property"
+                    redirectTo="/dashboard/properties"
+                    className="rounded-lg bg-white/10 text-white hover:bg-white/20"
+                  />
+                </>
+              ) : null}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-3 lg:min-w-[360px]">
+            {[
+              { label: "Type", value: (property.type || property.property_type || "—").toString() },
+              { label: "Monthly rent", value: rent ? formatCurrency(rent) : "—" },
+              { label: "Size", value: size ? `${Number(size).toLocaleString()} sqft` : "—" },
+            ].map((metric) => (
+              <div key={metric.label} className="bg-[#0a0a0a] px-4 py-3.5">
+                <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/50">{metric.label}</dt>
+                <dd className="mt-1.5 text-[16px] font-semibold leading-none tabular text-white">{metric.value}</dd>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
       <Panel title="People & legal relationships" description="Ownership and management.">
         {relationshipsError ? (
           <p className="text-sm text-destructive">Property relationships could not be loaded: {relationshipsError}</p>
