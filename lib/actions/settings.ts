@@ -43,9 +43,17 @@ export async function updatePreferences(formData: FormData) {
     if (typeof value === "string") extra[key] = value
   }
 
+  // Merge into existing preferences so saving one section does not wipe others.
+  const { data: existing } = await supabase
+    .from("user_profiles")
+    .select("preferences")
+    .eq("user_id", user.id)
+    .maybeSingle()
+  const merged = { ...((existing?.preferences as Record<string, string>) || {}), ...extra }
+
   const { error } = await supabase
     .from("user_profiles")
-    .upsert({ user_id: user.id, ...preferencesData, preferences: extra, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
+    .upsert({ user_id: user.id, ...preferencesData, preferences: merged, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
 
   if (error) {
     console.error("[bower] preferences update error", error)

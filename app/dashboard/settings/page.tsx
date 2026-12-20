@@ -178,6 +178,7 @@ export default async function SettingsPage({
     workspaceName ||
     "Your workspace"
   const notificationPreferences = (profile?.notification_preferences as Record<string, boolean> | null) || {}
+  const savedPrefs = (profile?.preferences as Record<string, string> | null) || {}
 
   const [propertiesCount, tenantsCount, paymentsCount] = await Promise.all([
     supabase.from("properties").select("id", { count: "exact", head: true }).eq("user_id", user.id),
@@ -394,7 +395,7 @@ export default async function SettingsPage({
 <SettingsCard id="features-automations" title="Automations" description="Rules that run when work changes.">
         <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Enable automations" hint="Run automated actions on task changes.">
-            <div className="flex sm:justify-end"><Switch name="automations_enabled" defaultChecked /></div>
+            <div className="flex sm:justify-end"><input type="hidden" name="automations_enabled" value="off" /><Switch name="automations_enabled" defaultChecked={savedPrefs.automations_enabled !== "off"} /></div>
           </SettingRow>
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <p className="text-[13px] text-muted-foreground">Create and manage automation rules.</p>
@@ -420,10 +421,10 @@ export default async function SettingsPage({
 <SettingsCard id="features-time-tracking" title="Time tracking" description="Set workspace-wide rules for how time is tracked, rounded, locked and approved.">
         <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Enable time tracking" hint="Allow time entries on tasks.">
-            <div className="flex sm:justify-end"><Switch name="time_tracking_enabled" defaultChecked /></div>
+            <div className="flex sm:justify-end"><input type="hidden" name="time_tracking_enabled" value="off" /><Switch name="time_tracking_enabled" defaultChecked={savedPrefs.time_tracking_enabled !== "off"} /></div>
           </SettingRow>
           <SettingRow label="Rounding" hint="Round tracked time to the nearest increment.">
-            <Select name="time_tracking_rounding" defaultValue="15">
+            <Select name="time_tracking_rounding" defaultValue={savedPrefs.time_tracking_rounding || "15"}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">1 minute</SelectItem>
@@ -434,10 +435,10 @@ export default async function SettingsPage({
             </Select>
           </SettingRow>
           <SettingRow label="Lock time entries" hint="Prevent edits after approval.">
-            <div className="flex sm:justify-end"><Switch name="time_tracking_lock" defaultChecked /></div>
+            <div className="flex sm:justify-end"><input type="hidden" name="time_tracking_lock" value="off" /><Switch name="time_tracking_lock" defaultChecked={savedPrefs.time_tracking_lock !== "off"} /></div>
           </SettingRow>
           <SettingRow label="Require approval" hint="Managers approve tracked time.">
-            <div className="flex sm:justify-end"><Switch name="time_tracking_approval" defaultChecked /></div>
+            <div className="flex sm:justify-end"><input type="hidden" name="time_tracking_approval" value="off" /><Switch name="time_tracking_approval" defaultChecked={savedPrefs.time_tracking_approval !== "off"} /></div>
           </SettingRow>
           <div className="px-5 py-4">
             <Button type="submit" size="sm" className="rounded-lg">Save</Button>
@@ -450,7 +451,7 @@ export default async function SettingsPage({
 <SettingsCard id="features-work-schedules" title="Work schedules" description="Working hours and availability.">
         <form action={updatePreferences} className="divide-y divide-border/60">
           <SettingRow label="Work week" hint="Days considered working days.">
-            <Select name="work_week" defaultValue="mon-fri">
+            <Select name="work_week" defaultValue={savedPrefs.work_week || "mon-fri"}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="mon-fri">Monday to Friday</SelectItem>
@@ -460,7 +461,7 @@ export default async function SettingsPage({
             </Select>
           </SettingRow>
           <SettingRow label="Daily hours" hint="Expected hours per working day.">
-            <Input name="daily_hours" type="number" defaultValue="8" />
+            <Input name="daily_hours" type="number" defaultValue={savedPrefs.daily_hours || "8"} />
           </SettingRow>
           <div className="px-5 py-4">
             <Button type="submit" size="sm" className="rounded-lg">Save</Button>
