@@ -68,13 +68,13 @@ Searched the whole tree (excluding `node_modules/`, `.git/`, `.next/`) for: hard
 
 ```json
 public/backup-replication-fixture.json:8
-  "user_profiles": [{ "id": "workspace", "full_name": "Brian Kiarie Ngugi", "company_name": "RayElite Ltd", "phone": "0758034649", "city": "Kerugoya", "county": "Kirinyaga", "address": "773-10300", "currency": "KES", "timezone": "Africa/Nairobi" }],
+  "user_profiles": [{ "id": "workspace", "full_name": "[REDACTED]", "company_name": "[REDACTED]", "phone": "[REDACTED]", "city": "[REDACTED]", "county": "[REDACTED]", "address": "[REDACTED]", "currency": "KES", "timezone": "Africa/Nairobi" }],
 public/backup-replication-fixture.json:9
-  "properties": [{ "id": "fixture-property-001", "name": "RayElite Court", "address": "773-10300", "city": "Kerugoya", "county": "Kirinyaga", ...
+  "properties": [{ "id": "fixture-property-001", "name": "[REDACTED]", "address": "[REDACTED]", "city": "[REDACTED]", "county": "[REDACTED]", ...
 public/backup-replication-fixture.json:10
-  "tenants": [{ "id": "fixture-tenant-001", "full_name": "Amina Wanjiku", "phone": "0712345678", ... }, { "id": "fixture-tenant-002", "full_name": "Peter Mwangi", "phone": "0723456789", ...
+  "tenants": [{ "id": "fixture-tenant-001", "full_name": "Amina Wanjiku", "phone": "[REDACTED]", ... }, { "id": "fixture-tenant-002", "full_name": "Peter Mwangi", "phone": "[REDACTED]", ...
 public/backup-replication-fixture.json:15
-  "contacts": [{ "id": "fixture-contact-001", "name": "Kiptoo Electricals", "phone": "0700112233", "category": "vendor" }],
+  "contacts": [{ "id": "fixture-contact-001", "name": "Kiptoo Electricals", "phone": "[REDACTED]", "category": "vendor" }],
 ```
 
 and the dashboard link that hands it to every logged-in user:
@@ -84,9 +84,9 @@ components/backup-manager.tsx:228
   <a href="/backup-replication-fixture.json" download="backup-replication-fixture.json" ...>Download test backup file</a>
 ```
 
-**Impact** — `public/` is served by Next.js with **no authentication**: `GET https://<host>/backup-replication-fixture.json` returns the file to any anonymous visitor or scraper, and it is indexed by search engines. It contains the founder's full legal name, business name, mobile number, street address, town and county (`RayElite Ltd`, `773-10300`, `Kerugoya`, `Kirinyaga`, `0758034649` — the same number published as the support line in `lib/brand.ts:6`), plus two tenant names with mobile numbers and a vendor name with a mobile number. The file is *named* like a test fixture and is *linked* as "Download test backup file", so nobody realises it carries live-looking personal data. It also primes a restore path (`POST /api/backup/import`) with someone else's rows.
+**Impact** — `public/` is served by Next.js with **no authentication**: `GET https://<host>/backup-replication-fixture.json` returns the file to any anonymous visitor or scraper, and it is indexed by search engines. It contains the founder's full legal name, business name, mobile number, street address, town and county (`[REDACTED]`, `[REDACTED]`, `[REDACTED]`, `[REDACTED]`, `[REDACTED]` — the same number published as the support line in `lib/brand.ts:6`), plus two tenant names with mobile numbers and a vendor name with a mobile number. The file is *named* like a test fixture and is *linked* as "Download test backup file", so nobody realises it carries live-looking personal data. It also primes a restore path (`POST /api/backup/import`) with someone else's rows.
 
-> Severity note: the two tenant rows use sequential dummy numbers (`0712345678`, `0723456789`) and look synthetic; the `user_profiles`/`properties` rows carry the operator's real identity, address and phone. I rated this **HIGH** rather than CRITICAL for that reason — the file is a public, unauthenticated exposure of real personal data regardless.
+> Severity note: the two tenant rows use sequential dummy numbers (`[REDACTED]`, `[REDACTED]`) and look synthetic; the `user_profiles`/`properties` rows carry the operator's real identity, address and phone. I rated this **HIGH** rather than CRITICAL for that reason — the file is a public, unauthenticated exposure of real personal data regardless.
 
 **Fix**
 1. `git rm --cached public/backup-replication-fixture.json`, replace with a genuinely empty template (`{"schema_version":11,"app_version":"fixture","generated_at":"","user":{"id":"workspace"},"counts":{},"data":{}}`) and regenerate the non-PII fields at request time instead of shipping a static file.
