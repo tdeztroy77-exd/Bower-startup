@@ -23,6 +23,10 @@ import { useSidebarState } from "@/components/dashboard/sidebar-state"
  * ClickUp's rail: a curved panel inset from the edge, an icon tile with a
  * small label under it, and account shortcuts pinned to the bottom.
  *
+ * The panel is locked to the viewport height and never scrolls. The main list
+ * spreads its items evenly, and each item's padding shrinks on shorter screens
+ * with clamp(), so every item stays visible on a laptop.
+ *
  * When the sidebar is collapsed, the chevron at the top pulls it back out and
  * pins it open. Hovering or focusing a rail item also previews that section's
  * menu, so a person can look through Finances or Settings without leaving the
@@ -38,6 +42,13 @@ const railItems = [
   { name: "Company", href: "/dashboard/company", icon: Briefcase, group: "Organisation", previewTitle: "Company" },
   { name: "Settings", href: "/dashboard/settings", icon: Settings, group: "Settings", previewTitle: "All settings" },
 ]
+
+const itemClass =
+  "group flex w-full shrink flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-[clamp(4px,1.2vh,9px)] transition-[background-color,scale] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.97]"
+
+const tileClass = "grid size-8 shrink-0 place-items-center rounded-[10px] transition-colors duration-150 ease-out"
+
+const labelClass = "w-full text-center text-[10px] leading-[11px] tracking-[-0.02em]"
 
 function isActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard"
@@ -82,26 +93,26 @@ export function IconRail({
       aria-label="Workspace shortcuts"
       onMouseEnter={cancelPreviewClose}
       onMouseLeave={schedulePreviewClose}
-      className="fixed bottom-2 left-2 top-14 z-40 hidden w-[72px] flex-col items-center rounded-2xl border border-white/10 bg-[var(--brand-ink)] py-2 text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.7)] md:flex"
+      className="fixed bottom-3 left-2 top-14 z-40 hidden max-h-[calc(100dvh-68px)] w-[72px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-[var(--brand-ink)] px-1.5 py-2 text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.7)] md:flex"
     >
       {collapsed ? (
-        <>
+        <div className="flex w-full shrink-0 flex-col items-center">
           <button
             type="button"
             onClick={expand}
             aria-label="Pin sidebar open"
             title="Open sidebar"
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-white/70 transition-[color,background-color,scale] duration-150 ease-out hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.96]"
+            className="grid size-8 shrink-0 place-items-center rounded-[10px] text-white/70 transition-[color,background-color,scale] duration-150 ease-out hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.96]"
           >
             <ChevronsRight className="size-[18px]" strokeWidth={2} />
           </button>
-          <span aria-hidden="true" className="my-1.5 h-px w-6 shrink-0 bg-white/15" />
-        </>
+          <span aria-hidden="true" className="my-1 h-px w-6 shrink-0 bg-white/15" />
+        </div>
       ) : null}
 
       <nav
         aria-label="Primary sections"
-        className="flex w-full min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto px-1.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex w-full min-h-0 flex-1 flex-col items-center justify-evenly gap-0"
       >
         {railItems.map((item) => {
           const active = collapsed && preview ? preview.key === item.href : isActive(pathname, item.href)
@@ -121,11 +132,11 @@ export function IconRail({
               onFocus={showPreview}
               onBlur={schedulePreviewClose}
               onClick={clearPreview}
-              className="group flex w-full flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 transition-[background-color,scale] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.97]"
+              className={itemClass}
             >
               <span
                 className={cn(
-                  "grid size-9 place-items-center rounded-[11px] transition-colors duration-150 ease-out",
+                  tileClass,
                   active
                     ? "bg-white text-[var(--brand-ink)]"
                     : "text-white/70 group-hover:bg-white/10 group-hover:text-white",
@@ -135,7 +146,8 @@ export function IconRail({
               </span>
               <span
                 className={cn(
-                  "w-full text-center text-[10px] leading-[13px] tracking-[-0.02em] transition-colors duration-150",
+                  labelClass,
+                  "transition-colors duration-150",
                   active ? "font-semibold text-white" : "font-medium text-white/65 group-hover:text-white/90",
                 )}
               >
@@ -150,27 +162,25 @@ export function IconRail({
         {collapsed && preview ? `Showing ${preview.title} menu` : ""}
       </span>
 
-      <div className="flex w-full shrink-0 flex-col items-center gap-0.5 px-1.5 pt-1">
-        <span aria-hidden="true" className="mb-1 h-px w-6 bg-white/15" />
+      <div className="flex w-full shrink-0 flex-col items-center gap-0.5 pt-1">
+        <span aria-hidden="true" className="mb-0.5 h-px w-6 shrink-0 bg-white/15" />
         <Link
           href="/help"
           aria-label="Help and support"
           onClick={clearPreview}
-          className="group flex w-full flex-col items-center gap-1 rounded-xl px-0.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className={itemClass}
         >
-          <span className="grid size-9 place-items-center rounded-[11px] text-white/70 transition-colors duration-150 group-hover:bg-white/10 group-hover:text-white">
+          <span className={cn(tileClass, "text-white/70 group-hover:bg-white/10 group-hover:text-white")}>
             <LifeBuoy className="size-[18px]" strokeWidth={1.9} />
           </span>
-          <span className="w-full text-center text-[10px] font-medium leading-[13px] tracking-[-0.02em] text-white/65">
-            Help
-          </span>
+          <span className={cn(labelClass, "font-medium text-white/65 group-hover:text-white/90")}>Help</span>
         </Link>
         <Link
           href="/dashboard/settings"
           aria-label={userName || companyName || "Account"}
           title={userName || companyName || "Account"}
           onClick={clearPreview}
-          className="mb-1 grid size-8 place-items-center rounded-full bg-white/15 text-[11px] font-semibold text-white transition-[background-color,scale] duration-150 ease-out hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.96]"
+          className="mb-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-[11px] font-semibold text-white transition-[background-color,scale] duration-150 ease-out hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 active:scale-[0.96]"
         >
           {initials(userName, userEmail)}
         </Link>
