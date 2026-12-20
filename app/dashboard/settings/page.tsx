@@ -13,6 +13,7 @@ import { StatusPill } from "@/components/dashboard/status-pill"
 import { WorkspaceSwitchButton, type WorkspaceOption } from "@/components/dashboard/workspace-switcher"
 import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/context"
 import { AccountingExport } from "@/components/accounting-export"
+import { SpacesManager } from "@/components/settings/spaces-manager"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
@@ -188,6 +189,10 @@ export default async function SettingsPage({
 
   const { data: teamMembers } = section === "admin-roles"
     ? await supabase.from("team_members").select("id, name, email, role, status, job_title").order("name")
+    : { data: [] }
+
+  const { data: dbSpaces } = section === "features-spaces"
+    ? await supabase.from("spaces").select("id, name, description, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
     : { data: [] }
 
   const notificationRows = [
@@ -395,20 +400,7 @@ export default async function SettingsPage({
 
       {section === "features-spaces" && (
 <SettingsCard id="features-spaces" title="Spaces" description="Team spaces and shared access.">
-        <div className="divide-y divide-border/60">
-          {spaces.map((space) => (
-            <div key={space.name} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <div>
-                <p className="text-[13.5px] font-medium text-foreground">{space.name}</p>
-                <p className="text-[12px] text-muted-foreground">Owner: {space.owner} · Shared with: {space.shared}</p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
-            </div>
-          ))}
-          <div className="px-5 py-4">
-            <Button size="sm" className="rounded-lg">Create space</Button>
-          </div>
-        </div>
+        <SpacesManager initial={(dbSpaces as any) || []} />
       </SettingsCard>
 )}
 
@@ -456,7 +448,7 @@ export default async function SettingsPage({
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All spaces</SelectItem>
-                {spaces.map((space) => <SelectItem key={space.name} value={space.name}>{space.name}</SelectItem>)}
+                {(spaces || []).map((space: any) => <SelectItem key={space.name} value={space.name}>{space.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </SettingRow>
@@ -551,7 +543,7 @@ export default async function SettingsPage({
             <Select defaultValue="maintenance">
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {spaces.map((space) => <SelectItem key={space.name} value={space.name.toLowerCase()}>{space.name}</SelectItem>)}
+                {(spaces || []).map((space: any) => <SelectItem key={space.name} value={space.name.toLowerCase()}>{space.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </SettingRow>
