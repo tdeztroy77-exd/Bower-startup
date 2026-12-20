@@ -13,7 +13,6 @@ type PreviewMember = {
   name: string
   title: string
   department: string
-  initials: string
   avatarUrl: string
   tint: string
   presence: "online" | "away" | "offline"
@@ -24,8 +23,7 @@ const MEMBERS: PreviewMember[] = [
     name: "Workspace admin",
     title: "Administrator",
     department: "admin",
-    initials: "WA",
-    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=WorkspaceAdmin",
+    avatarUrl: "/avatars/presets/1.svg",
     tint: "bg-orange-500 text-orange-950 dark:bg-orange-500/30 dark:text-orange-200",
     presence: "online",
   },
@@ -33,8 +31,7 @@ const MEMBERS: PreviewMember[] = [
     name: "Ada Kamau",
     title: "Property manager",
     department: "lettings",
-    initials: "AK",
-    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=AdaKamau",
+    avatarUrl: "/avatars/presets/2.svg",
     tint: "bg-neutral-500 text-neutral-950 dark:bg-neutral-500/30 dark:text-neutral-200",
     presence: "online",
   },
@@ -42,8 +39,7 @@ const MEMBERS: PreviewMember[] = [
     name: "Joseph Mutiso",
     title: "Field agent",
     department: "maintenance",
-    initials: "JM",
-    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=JosephMutiso",
+    avatarUrl: "/avatars/presets/3.svg",
     tint: "bg-rose-500 text-rose-950 dark:bg-rose-500/30 dark:text-rose-200",
     presence: "away",
   },
@@ -51,8 +47,7 @@ const MEMBERS: PreviewMember[] = [
     name: "Wanjiru Njeri",
     title: "Accounts clerk",
     department: "finance",
-    initials: "WN",
-    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=WanjiruNjeri",
+    avatarUrl: "/avatars/presets/4.svg",
     tint: "bg-sky-500 text-sky-950 dark:bg-sky-500/30 dark:text-sky-200",
     presence: "offline",
   },
@@ -101,7 +96,7 @@ export function CompanyPreview({ className }: { className?: string }) {
               <div className="flex -space-x-1.5">
                 {MEMBERS.filter((m) => m.presence === "online").map((member) => (
                   <span
-                    key={member.initials}
+                    key={member.name}
                     className={cn(
                       "grid size-6 place-items-center overflow-hidden rounded-full text-[8.5px] font-bold ring-2 ring-brand-ink",
                       member.tint,
@@ -136,7 +131,7 @@ export function CompanyPreview({ className }: { className?: string }) {
         <ul>
           {MEMBERS.map((member) => (
             <li
-              key={member.initials}
+              key={member.name}
               className="flex h-11 items-center gap-3 border-t border-border/60 px-1"
             >
               <div className="relative shrink-0">

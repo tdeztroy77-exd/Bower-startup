@@ -50,15 +50,14 @@ export function ProfileSheet({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [choosingPreset, setChoosingPreset] = useState(false)
 
   const PRESET_AVATARS = [
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Felix",
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Aneka",
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Jasper",
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Luna",
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Milo",
-    "https://api.dicebear.com/9.x/adventurer/svg?seed=Sasha",
+    "/avatars/presets/1.svg",
+    "/avatars/presets/2.svg",
+    "/avatars/presets/3.svg",
+    "/avatars/presets/4.svg",
+    "/avatars/presets/5.svg",
+    "/avatars/presets/6.svg",
   ]
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -142,7 +141,7 @@ export function ProfileSheet({
   }
 
   async function choosePreset(url: string) {
-    setChoosingPreset(true)
+    setUploading(true)
     setError(null)
     try {
       const response = await fetch("/api/profile", {
@@ -150,8 +149,8 @@ export function ProfileSheet({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ avatar_url: url }),
       })
-      const data = await response.json().catch(() => ({}))
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
         setError(data?.error ?? "Could not set that avatar")
         return
       }
@@ -160,7 +159,7 @@ export function ProfileSheet({
     } catch {
       setError("Could not reach the server")
     } finally {
-      setChoosingPreset(false)
+      setUploading(false)
     }
   }
 
@@ -245,7 +244,7 @@ export function ProfileSheet({
                   key={url}
                   type="button"
                   onClick={() => void choosePreset(url)}
-                  disabled={choosingPreset}
+                  disabled={uploading}
                   className="grid size-10 place-items-center overflow-hidden rounded-full border border-border/70 transition-transform hover:scale-105 disabled:opacity-60"
                   aria-label="Use this avatar"
                 >

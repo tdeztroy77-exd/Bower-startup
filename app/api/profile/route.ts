@@ -33,7 +33,13 @@ const UpdateSchema = z
     full_name: z.string().trim().min(1).max(120).optional(),
     phone: z.string().trim().max(40).nullable().optional(),
     job_title: z.string().trim().max(120).nullable().optional(),
-    avatar_url: z.string().trim().url().max(600).nullable().optional(),
+    avatar_url: z
+      .string()
+      .trim()
+      .max(600)
+      .refine((v) => /^https?:\/\//.test(v) || v.startsWith("/"), "Invalid avatar URL")
+      .nullable()
+      .optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: "Provide at least one field to update",

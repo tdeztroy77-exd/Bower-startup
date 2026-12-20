@@ -19,7 +19,7 @@ export function SignOutButton({ children, className, ariaLabel }: {
     try {
       await signOut()
     } finally {
-      router.replace("/auth/login")
+      router.replace("/")
       router.refresh()
       setPending(false)
     }

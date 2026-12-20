@@ -22,7 +22,7 @@ export function SignOutAllDevicesButton() {
       // Still clear this browser if server-side revocation fails.
     }
     await signOut()
-    router.replace(fullyRevoked ? "/auth/login" : "/auth/login?signout=partial")
+    router.replace(fullyRevoked ? "/" : "/?signout=partial")
     router.refresh()
   }
 
