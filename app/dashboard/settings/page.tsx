@@ -16,6 +16,7 @@ import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/con
 import { AccountingExport } from "@/components/accounting-export"
 import { SpacesManager } from "@/components/settings/spaces-manager"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
+import { ChatManager } from "@/components/settings/chat-manager"
 import { DeleteAccountButton } from "@/components/settings/delete-account-button"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
@@ -201,6 +202,10 @@ export default async function SettingsPage({
 
   const { data: dbTaskTypes } = section === "features-task-types"
     ? await supabase.from("task_types").select("id, name, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
+    : { data: [] }
+
+  const { data: dbChatMessages } = section === "my-chat"
+    ? await supabase.from("chat_messages").select("id, body, created_at").eq("user_id", user.id).order("created_at", { ascending: true })
     : { data: [] }
 
   const { data: upgradeSub } = section === "admin-upgrade"
@@ -815,11 +820,8 @@ export default async function SettingsPage({
 )}
 
       {section === "my-chat" && (
-<SettingsCard id="my-chat" title="Chat" description="Chat and messaging preferences.">
-        <div className="divide-y divide-border/60">
-          <SettingRow label="Enable chat" hint="Allow direct messages and channels."><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
-          <SettingRow label="Email notifications for chat" hint="Send chat mentions by email."><div className="flex sm:justify-end"><Switch /></div></SettingRow>
-        </div>
+<SettingsCard id="my-chat" title="Chat" description="Your personal chat messages.">
+        <ChatManager initial={(dbChatMessages as any) || []} />
       </SettingsCard>
 )}
 
