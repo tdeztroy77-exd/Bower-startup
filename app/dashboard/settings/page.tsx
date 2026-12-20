@@ -26,6 +26,7 @@ import { DeleteAccountButton } from "@/components/settings/delete-account-button
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
 import { TwoFactorManager } from "@/components/settings/two-factor-manager"
+import { AutomationsManager } from "@/components/settings/automations-manager"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
 import {
   updateProfile,
@@ -395,6 +396,7 @@ export default async function SettingsPage({
             <Button type="submit" size="sm" className="rounded-lg">Save</Button>
           </div>
         </form>
+        <AutomationsManager />
       </SettingsCard>
 )}
 
