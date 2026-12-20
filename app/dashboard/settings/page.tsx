@@ -203,6 +203,10 @@ export default async function SettingsPage({
     ? await supabase.from("task_types").select("id, name, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
     : { data: [] }
 
+  const { data: upgradeSub } = section === "admin-upgrade"
+    ? await supabase.from("subscriptions").select("plan_code, plans(name)").eq("user_id", user.id).maybeSingle()
+    : { data: null }
+
   const notificationRows = [
     { name: "rent_alerts", title: "Rent payment alerts", description: "When rent falls due or a payment is received.", enabled: notificationPreferences.rent_alerts ?? true },
     { name: "maintenance_alerts", title: "Maintenance requests", description: "New work orders raised by tenants.", enabled: notificationPreferences.maintenance_alerts ?? true },
@@ -274,10 +278,10 @@ export default async function SettingsPage({
 <SettingsCard id="admin-upgrade" title="Upgrade" description="Plan limits and premium features.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
-            <p className="text-[13.5px] font-medium text-foreground">Current plan: Starter</p>
+            <p className="text-[13.5px] font-medium text-foreground">Current plan: {(upgradeSub as any)?.plans?.name || (upgradeSub as any)?.plan_code || "Starter"}</p>
             <p className="mt-0.5 text-[12px] text-muted-foreground">Upgrade for more spaces, automations and storage.</p>
           </div>
-          <Button size="sm" className="rounded-lg">Upgrade plan</Button>
+          <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/billing">Upgrade plan</Link></Button>
         </div>
       </SettingsCard>
 )}

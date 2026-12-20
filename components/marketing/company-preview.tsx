@@ -14,6 +14,7 @@ type PreviewMember = {
   title: string
   department: string
   initials: string
+  avatarUrl: string
   tint: string
   presence: "online" | "away" | "offline"
 }
@@ -24,6 +25,7 @@ const MEMBERS: PreviewMember[] = [
     title: "Administrator",
     department: "admin",
     initials: "WA",
+    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=WorkspaceAdmin",
     tint: "bg-orange-500 text-orange-950 dark:bg-orange-500/30 dark:text-orange-200",
     presence: "online",
   },
@@ -32,6 +34,7 @@ const MEMBERS: PreviewMember[] = [
     title: "Property manager",
     department: "lettings",
     initials: "AK",
+    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=AdaKamau",
     tint: "bg-neutral-500 text-neutral-950 dark:bg-neutral-500/30 dark:text-neutral-200",
     presence: "online",
   },
@@ -40,6 +43,7 @@ const MEMBERS: PreviewMember[] = [
     title: "Field agent",
     department: "maintenance",
     initials: "JM",
+    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=JosephMutiso",
     tint: "bg-rose-500 text-rose-950 dark:bg-rose-500/30 dark:text-rose-200",
     presence: "away",
   },
@@ -48,6 +52,7 @@ const MEMBERS: PreviewMember[] = [
     title: "Accounts clerk",
     department: "finance",
     initials: "WN",
+    avatarUrl: "https://api.dicebear.com/9.x/adventurer/svg?seed=WanjiruNjeri",
     tint: "bg-sky-500 text-sky-950 dark:bg-sky-500/30 dark:text-sky-200",
     presence: "offline",
   },
@@ -98,11 +103,11 @@ export function CompanyPreview({ className }: { className?: string }) {
                   <span
                     key={member.initials}
                     className={cn(
-                      "grid size-6 place-items-center rounded-full text-[8.5px] font-bold ring-2 ring-brand-ink",
+                      "grid size-6 place-items-center overflow-hidden rounded-full text-[8.5px] font-bold ring-2 ring-brand-ink",
                       member.tint,
                     )}
                   >
-                    {member.initials}
+                    <img src={member.avatarUrl} alt="" className="size-full object-cover" />
                   </span>
                 ))}
               </div>
@@ -137,11 +142,11 @@ export function CompanyPreview({ className }: { className?: string }) {
               <div className="relative shrink-0">
                 <span
                   className={cn(
-                    "grid size-7 place-items-center rounded-full text-[9.5px] font-bold",
+                    "grid size-7 place-items-center overflow-hidden rounded-full text-[9.5px] font-bold",
                     member.tint,
                   )}
                 >
-                  {member.initials}
+                  <img src={member.avatarUrl} alt="" className="size-full object-cover" />
                 </span>
                 <span
                   className={cn(
