@@ -418,8 +418,7 @@ begin
   if p_signed_version_id is null
      or p_signed_file_size is null or p_signed_file_size <= 0
      or p_signed_checksum is null
-     or p_signed_checksum !~ '^[0-9a-f]{64}, 'reload schema';
-
+     or p_signed_checksum !~ '^[0-9a-f]{64}$'
      or p_original_file_name_ciphertext is null
      or p_original_file_name_ciphertext !~ '^v[0-9A-Za-z_-]+:'
      or p_signer_name_ciphertext is null
