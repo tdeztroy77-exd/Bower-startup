@@ -1,10 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { MessageSquare } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 
 type ChatMessage = { id: string; body: string; created_at: string }
 
@@ -14,6 +15,51 @@ export function ChatManager({ initial, initialHasMore = false }: { initial: Chat
   const [busy, setBusy] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(initialHasMore)
+  const supabaseRef = useRef<any>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    let channel: any = null
+    try {
+      const supabase = createClient()
+      supabaseRef.current = supabase
+      channel = supabase
+        .channel("personal-chat")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "chat_messages" },
+          (payload: any) => {
+            if (cancelled) return
+            const m = payload.new as ChatMessage & { deleted_at?: string | null }
+            if (!m || !m.id || m.deleted_at) return
+            setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, { id: m.id, body: m.body, created_at: m.created_at }]))
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "chat_messages" },
+          (payload: any) => {
+            if (cancelled) return
+            const m = payload.new as ChatMessage & { deleted_at?: string | null }
+            if (!m || !m.id) return
+            if (m.deleted_at) {
+              setMessages((prev) => prev.filter((x) => x.id !== m.id))
+            }
+          },
+        )
+        .subscribe()
+    } catch {
+      // Realtime unavailable; chat still works on refresh.
+    }
+    return () => {
+      cancelled = true
+      try {
+        if (channel) void supabaseRef.current?.removeChannel(channel)
+      } catch {
+        // ignore
+      }
+    }
+  }, [])
 
   async function send() {
     if (!text.trim()) return
@@ -24,7 +70,7 @@ export function ChatManager({ initial, initialHasMore = false }: { initial: Chat
       body: JSON.stringify({ body: text }),
     })
     const data = await res.json().catch(() => ({}))
-    if (res.ok && data.message) setMessages((prev) => [...prev, data.message])
+    if (res.ok && data.message) setMessages((prev) => (prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]))
     setText("")
     setBusy(false)
   }
