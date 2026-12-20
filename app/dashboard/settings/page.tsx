@@ -14,6 +14,7 @@ import { WorkspaceSwitchButton, type WorkspaceOption } from "@/components/dashbo
 import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/context"
 import { AccountingExport } from "@/components/accounting-export"
 import { SpacesManager } from "@/components/settings/spaces-manager"
+import { TaskTypesManager } from "@/components/settings/task-types-manager"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
@@ -193,6 +194,10 @@ export default async function SettingsPage({
 
   const { data: dbSpaces } = section === "features-spaces"
     ? await supabase.from("spaces").select("id, name, description, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
+    : { data: [] }
+
+  const { data: dbTaskTypes } = section === "features-task-types"
+    ? await supabase.from("task_types").select("id, name, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
     : { data: [] }
 
   const notificationRows = [
@@ -406,17 +411,7 @@ export default async function SettingsPage({
 
       {section === "features-task-types" && (
 <SettingsCard id="features-task-types" title="Task types" description="Custom types used across the workspace.">
-        <div className="divide-y divide-border/60">
-          {taskTypes.map((type) => (
-            <div key={type} className="flex items-center justify-between px-5 py-3">
-              <p className="text-[13.5px] font-medium text-foreground">{type}</p>
-              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
-            </div>
-          ))}
-          <div className="px-5 py-4">
-            <Button size="sm" className="rounded-lg">Add task type</Button>
-          </div>
-        </div>
+        <TaskTypesManager initial={(dbTaskTypes as any) || []} />
       </SettingsCard>
 )}
 
