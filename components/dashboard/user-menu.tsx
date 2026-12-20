@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
 import { SignOutButton } from "@/components/auth/sign-out-button"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -61,10 +61,12 @@ export function UserMenu({
   name,
   email,
   workspace,
+  avatarUrl,
 }: {
   name?: string | null
   email?: string | null
   workspace?: string | null
+  avatarUrl?: string | null
 }) {
   const [profileOpen, setProfileOpen] = React.useState(false)
   const { theme, setTheme } = useTheme()
@@ -84,6 +86,7 @@ export function UserMenu({
             className="relative ml-0.5 grid size-8 shrink-0 place-items-center rounded-full outline-none transition-shadow hover:ring-2 hover:ring-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Avatar className="size-8">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
               <AvatarFallback className="bg-[var(--brand-ink)] text-[11px] font-semibold text-white">
                 {initials(name, email)}
               </AvatarFallback>

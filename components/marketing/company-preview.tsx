@@ -20,10 +20,10 @@ type PreviewMember = {
 
 const MEMBERS: PreviewMember[] = [
   {
-    name: "Brian Kiarie",
-    title: "Founder",
+    name: "Workspace admin",
+    title: "Administrator",
     department: "admin",
-    initials: "BK",
+    initials: "WA",
     tint: "bg-orange-500 text-orange-950 dark:bg-orange-500/30 dark:text-orange-200",
     presence: "online",
   },

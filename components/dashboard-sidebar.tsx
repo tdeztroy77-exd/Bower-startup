@@ -54,7 +54,7 @@ import {
   Map,
 } from "lucide-react"
 import { SignOutButton } from "@/components/auth/sign-out-button"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useSidebarState } from "@/components/dashboard/sidebar-state"
 
 type NavChild = { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }
@@ -179,6 +179,7 @@ interface SidebarProps {
   userEmail?: string
   userName?: string
   companyName?: string | null
+  avatarUrl?: string | null
 }
 
 function initials(name?: string | null, email?: string): string {
@@ -232,6 +233,7 @@ function SidebarContent({
   userEmail,
   userName,
   companyName,
+  avatarUrl,
   collapsed = false,
   railCollapsed = false,
   onNavigate,
@@ -479,6 +481,7 @@ function SidebarContent({
               <LifeBuoy className="size-[18px] text-muted-foreground" strokeWidth={1.9} />
             </Link>
             <Avatar className="size-8 shrink-0">
+              {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
               <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
                 {initials(userName, userEmail)}
               </AvatarFallback>
@@ -503,6 +506,7 @@ function SidebarContent({
 
             <div className="flex items-center gap-2.5 rounded-xl bg-muted/50 p-2">
               <Avatar className="size-8 shrink-0">
+                {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
                 <AvatarFallback className="bg-secondary text-[11px] font-semibold text-primary">
                   {initials(userName, userEmail)}
                 </AvatarFallback>
@@ -529,7 +533,7 @@ function SidebarContent({
   )
 }
 
-export function DashboardSidebar({ userEmail, userName, companyName }: SidebarProps) {
+export function DashboardSidebar({ userEmail, userName, companyName, avatarUrl }: SidebarProps) {
   const { collapsed, toggle, preview, cancelPreviewClose, schedulePreviewClose, clearPreview } =
     useSidebarState()
 
@@ -565,6 +569,7 @@ export function DashboardSidebar({ userEmail, userName, companyName }: SidebarPr
             userEmail={userEmail}
             userName={userName}
             companyName={companyName}
+            avatarUrl={avatarUrl}
             preview={preview}
             collapsed={false}
             railCollapsed={collapsed}
@@ -579,7 +584,7 @@ export function DashboardSidebar({ userEmail, userName, companyName }: SidebarPr
 }
 
 /** Mobile navigation trigger and sheet, styled after the ClickUp rail panel. */
-export function SidebarMobileTrigger({ userEmail, userName, companyName }: SidebarProps) {
+export function SidebarMobileTrigger({ userEmail, userName, companyName, avatarUrl }: SidebarProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
@@ -624,6 +629,7 @@ export function SidebarMobileTrigger({ userEmail, userName, companyName }: Sideb
               userEmail={userEmail}
               userName={userName}
               companyName={companyName}
+              avatarUrl={avatarUrl}
               searchable
               collapseIcon="chevrons"
               collapseLabel="Close navigation"

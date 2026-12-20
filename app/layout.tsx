@@ -59,8 +59,8 @@ export const metadata: Metadata = {
   description:
     "Bower is a quieter property workspace for landlords and agencies in Africa. Rent, tenants, leases, maintenance, documents and reporting in one place.",
   applicationName: "Bower",
-  authors: [{ name: "Brian Kiarie", url: "https://www.linkedin.com/in/brian-kiarie-00b3a3391" }],
-  creator: "Brian Kiarie",
+  authors: [{ name: "Bower" }],
+  creator: "Bower",
   publisher: "Bower",
   keywords: [
     "property management software",

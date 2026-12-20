@@ -5,5 +5,5 @@
   "description": "Bower desktop app. Loads the hosted Bower workspace in a native window.",
   "private": true,
   "main": "main.cjs",
-  "author": "Brian Kiarie"
+  "author": "Bower"
 }

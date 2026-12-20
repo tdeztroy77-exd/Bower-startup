@@ -115,6 +115,7 @@ export default async function DashboardLayout({
   }
 
   const userName = typeof profile?.full_name === "string" ? profile.full_name : undefined
+  const avatarUrl = typeof profile?.avatar_url === "string" ? profile.avatar_url : undefined
   const companyName =
     activeWorkspaceName ||
     company?.name ||
@@ -129,7 +130,7 @@ export default async function DashboardLayout({
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-card/95 supports-[backdrop-filter]:bg-card/85">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 shrink items-center gap-1.5">
-            <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} />
+            <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
             <WorkspaceSwitcher
               workspaces={workspaceOptions}
               activeWorkspaceId={activeWorkspaceId}
@@ -171,13 +172,13 @@ export default async function DashboardLayout({
             </div>
             <NotificationsBell />
             <div className="mx-1 hidden h-5 w-px bg-border sm:block" />
-            <UserMenu name={userName} email={email} workspace={companyName} />
+            <UserMenu name={userName} email={email} workspace={companyName} avatarUrl={avatarUrl} />
           </div>
         </div>
       </header>
 
-      <IconRail userEmail={email} userName={userName} companyName={companyName} />
-      <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} />
+      <IconRail userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
+      <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
 
       <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-300 ease-expo md:pl-[calc(var(--bower-rail-w,84px)+var(--bower-sidebar-w,264px))]">
         <main className="flex-1">

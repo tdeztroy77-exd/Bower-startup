@@ -72,10 +72,12 @@ export function IconRail({
   userName,
   userEmail,
   companyName,
+  avatarUrl,
 }: {
   userName?: string | null
   userEmail?: string
   companyName?: string | null
+  avatarUrl?: string | null
 }) {
   const pathname = usePathname() || "/dashboard"
   const {

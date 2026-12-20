@@ -392,7 +392,6 @@ export function MarketingFooter() {
           </div>
 
           <div className="flex flex-col gap-4 border-t border-white/15 pt-5 text-[10.5px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} Bower. All rights reserved.</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link href="/legal/privacy" className="transition-colors hover:text-white">Privacy</Link>
               <Link href="/legal/terms" className="transition-colors hover:text-white">Terms</Link>
