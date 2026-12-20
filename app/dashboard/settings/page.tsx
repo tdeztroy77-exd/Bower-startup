@@ -25,6 +25,7 @@ import { RolesManager } from "@/components/settings/roles-manager"
 import { DeleteAccountButton } from "@/components/settings/delete-account-button"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
+import { TwoFactorManager } from "@/components/settings/two-factor-manager"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
 import {
   updateProfile,
@@ -375,17 +376,8 @@ export default async function SettingsPage({
           </div>
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Two-factor authentication</p>
-            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">Keep your account secure by enabling 2FA via SMS or an authenticator app.</p>
-            <div className="mt-3 space-y-2">
-              <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
-                <span className="text-[13px]">Text message (SMS)</span>
-                <Switch defaultChecked={false} />
-              </div>
-              <div className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2">
-                <span className="text-[13px]">Authenticator app (TOTP)</span>
-                <Switch defaultChecked={false} />
-              </div>
-            </div>
+            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">Protect your account with an authenticator app (TOTP).</p>
+            <TwoFactorManager />
           </div>
         </div>
       </SettingsCard>
