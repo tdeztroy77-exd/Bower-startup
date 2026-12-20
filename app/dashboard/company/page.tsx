@@ -140,7 +140,9 @@ export default async function CompanyPage() {
           departmentCount={0}
         />
         <CompanyNav />
-        <CreateWorkspaceCard suggestedName={(profile as any)?.company_name ?? null} />
+        <div id="create-workspace" className="scroll-mt-16">
+          <CreateWorkspaceCard suggestedName={(profile as any)?.company_name ?? null} />
+        </div>
       </div>
     )
   }

@@ -2,7 +2,7 @@ import type React from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
-import { LifeBuoy } from "lucide-react"
+import { CalendarDays, LifeBuoy } from "lucide-react"
 import { DashboardSidebar, SidebarMobileTrigger } from "@/components/dashboard-sidebar"
 import { IconRail } from "@/components/dashboard/icon-rail"
 import { SidebarProvider } from "@/components/dashboard/sidebar-state"
@@ -136,6 +136,16 @@ export default async function DashboardLayout({
               label={workspaceLabel}
               initials={initials(workspaceLabel, email)}
             />
+            <Button
+              asChild
+              variant="ghost"
+              size="icon-sm"
+              className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
+            >
+              <Link href="/dashboard/company/calendar" aria-label="Calendar">
+                <CalendarDays className="size-[18px]" strokeWidth={1.9} />
+              </Link>
+            </Button>
           </div>
 
           <div className="hidden min-w-0 flex-1 justify-center px-2 sm:flex">
