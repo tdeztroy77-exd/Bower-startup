@@ -575,16 +575,16 @@ export default async function SettingsPage({
             <p className="text-[13.5px] font-medium text-foreground">Appearance</p>
             <div className="mt-3 space-y-3">
               <SettingRow label="Theme color" hint="Choose a preferred theme.">
-                <Select defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem></SelectContent></Select>
+                <Select name="theme_color" defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem></SelectContent></Select>
               </SettingRow>
               <SettingRow label="Color mode" hint="Light, dark or auto.">
-                <Select defaultValue="light"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="auto">Auto</SelectItem></SelectContent></Select>
+                <Select name="color_mode" defaultValue="light"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="auto">Auto</SelectItem></SelectContent></Select>
               </SettingRow>
               <SettingRow label="High contrast mode" hint="High contrast for increased accessibility.">
                 <div className="flex sm:justify-end"><Switch /></div>
               </SettingRow>
               <SettingRow label="Brain" hint="Pick the look the mascot wears.">
-                <Select defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="classic">Classic</SelectItem><SelectItem value="pencil">Pencil</SelectItem><SelectItem value="headset">Headset</SelectItem><SelectItem value="coffee">Coffee mug</SelectItem></SelectContent></Select>
+                <Select name="brain" defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="classic">Classic</SelectItem><SelectItem value="pencil">Pencil</SelectItem><SelectItem value="headset">Headset</SelectItem><SelectItem value="coffee">Coffee mug</SelectItem></SelectContent></Select>
               </SettingRow>
             </div>
           </div>
@@ -592,7 +592,7 @@ export default async function SettingsPage({
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Language & region</p>
             <div className="mt-3 space-y-3">
-              <SettingRow label="Language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Language"><Select name="language" defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Timezone"><Select name="timezone" defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
             </div>
@@ -601,8 +601,8 @@ export default async function SettingsPage({
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Time & date format</p>
             <div className="mt-3 space-y-3">
-              <SettingRow label="Start of the calendar week"><Select defaultValue="monday"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sunday">Sunday</SelectItem><SelectItem value="monday">Monday</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Time format"><Select defaultValue="24"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">24 hour</SelectItem><SelectItem value="12">12 hour</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Start of the calendar week"><Select name="start_of_week" defaultValue="monday"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sunday">Sunday</SelectItem><SelectItem value="monday">Monday</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Time format"><Select name="time_format" defaultValue="24"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">24 hour</SelectItem><SelectItem value="12">12 hour</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Date format"><Select name="date_format" defaultValue="DD/MM/YYYY"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem><SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem><SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem></SelectContent></Select></SettingRow>
             </div>
           </div>
@@ -610,7 +610,7 @@ export default async function SettingsPage({
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Choose where Bower opens</p>
             <div className="mt-3">
-              <SettingRow label="Opens to"><Select defaultValue="home"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="home">Home</SelectItem><SelectItem value="tasks">Tasks</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Opens to"><Select name="opens_to" defaultValue="home"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="home">Home</SelectItem><SelectItem value="tasks">Tasks</SelectItem></SelectContent></Select></SettingRow>
             </div>
           </div>
 

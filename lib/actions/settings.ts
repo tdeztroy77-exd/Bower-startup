@@ -33,9 +33,19 @@ export async function updatePreferences(formData: FormData) {
     timezone: (formData.get("timezone") as string) || "Africa/Nairobi",
   }
 
+  // Collect every other submitted preference field into a jsonb blob so the
+  // remaining appearance/language/typing switches persist instead of being
+  // silently dropped.
+  const handled = new Set(["currency", "date_format", "timezone"])
+  const extra: Record<string, string> = {}
+  for (const [key, value] of formData.entries()) {
+    if (handled.has(key)) continue
+    if (typeof value === "string") extra[key] = value
+  }
+
   const { error } = await supabase
     .from("user_profiles")
-    .upsert({ user_id: user.id, ...preferencesData, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
+    .upsert({ user_id: user.id, ...preferencesData, preferences: extra, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
 
   if (error) {
     console.error("[bower] preferences update error", error)
