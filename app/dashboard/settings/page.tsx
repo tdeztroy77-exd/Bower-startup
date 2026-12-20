@@ -15,6 +15,7 @@ import { WorkspaceSwitchButton, type WorkspaceOption } from "@/components/dashbo
 import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/context"
 import { AccountingExport } from "@/components/accounting-export"
 import { SpacesManager } from "@/components/settings/spaces-manager"
+import { GoogleConnection } from "@/components/settings/google-connection"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
 import { ChatManager } from "@/components/settings/chat-manager"
 import { DeleteAccountButton } from "@/components/settings/delete-account-button"
@@ -212,6 +213,10 @@ export default async function SettingsPage({
     ? await supabase.from("subscriptions").select("plan_code, plans(name)").eq("user_id", user.id).maybeSingle()
     : { data: null }
 
+  const { data: dbConnections } = section === "admin-connections"
+    ? await supabase.from("oauth_connections").select("provider, account_email, expires_at").eq("user_id", user.id)
+    : { data: [] }
+
   const notificationRows = [
     { name: "rent_alerts", title: "Rent payment alerts", description: "When rent falls due or a payment is received.", enabled: notificationPreferences.rent_alerts ?? true },
     { name: "maintenance_alerts", title: "Maintenance requests", description: "New work orders raised by tenants.", enabled: notificationPreferences.maintenance_alerts ?? true },
@@ -355,7 +360,11 @@ export default async function SettingsPage({
       {section === "admin-connections" && (
 <SettingsCard id="admin-connections" title="Connections" description="Connected services and accounts.">
         <div className="divide-y divide-border/60">
-          {connectedApps.map((app) => (
+          <GoogleConnection
+            connected={((dbConnections as any) || []).some((c: any) => c.provider === "google")}
+            accountEmail={(((dbConnections as any) || []).find((c: any) => c.provider === "google")?.account_email) || null}
+          />
+          {connectedApps.filter((a) => a !== "Google Calendar").map((app) => (
             <div key={app} className="flex items-center justify-between px-5 py-3">
               <p className="text-[13.5px] font-medium text-foreground">{app}</p>
               {connectionConfigured[app] ? (
