@@ -59,6 +59,13 @@ export const BACKUP_TABLES = [
   "late_fee_charges",
   "support_tickets",
   "user_profiles",
+  "chat_messages",
+  "oauth_connections",
+  "user_two_factor",
+  "automations",
+  "time_entries",
+  "work_schedules",
+  "audit_log",
 ] as const
 
 export type BackupTable = (typeof BACKUP_TABLES)[number]

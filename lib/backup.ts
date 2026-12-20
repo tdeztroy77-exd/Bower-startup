@@ -196,6 +196,8 @@ const USER_ID_TABLES = new Set([
   "team_members", "property_party_roles", "esign_requests", "sms_settings",
   "sms_messages", "late_fee_policies", "late_fee_charges", "paybill_properties",
   "support_tickets", "user_profiles",
+  "chat_messages", "oauth_connections", "user_two_factor", "automations",
+  "time_entries", "work_schedules", "audit_log",
 ])
 
 const COMPANY_ID_TABLES = new Set([
