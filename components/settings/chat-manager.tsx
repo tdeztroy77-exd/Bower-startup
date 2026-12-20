@@ -8,10 +8,12 @@ import { MessageSquare } from "lucide-react"
 
 type ChatMessage = { id: string; body: string; created_at: string }
 
-export function ChatManager({ initial }: { initial: ChatMessage[] }) {
+export function ChatManager({ initial, initialHasMore = false }: { initial: ChatMessage[]; initialHasMore?: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initial)
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(initialHasMore)
 
   async function send() {
     if (!text.trim()) return
@@ -30,6 +32,20 @@ export function ChatManager({ initial }: { initial: ChatMessage[] }) {
   async function remove(id: string) {
     const res = await fetch(`/api/chat-messages/${id}`, { method: "DELETE" })
     if (res.ok) setMessages((prev) => prev.filter((m) => m.id !== id))
+  }
+
+  async function loadMore() {
+    if (!hasMore || loadingMore || messages.length === 0) return
+    setLoadingMore(true)
+    const cursor = messages[messages.length - 1].created_at
+    const res = await fetch(`/api/chat-messages?cursor=${encodeURIComponent(cursor)}&limit=50`)
+    const data = await res.json().catch(() => ({}))
+    if (res.ok) {
+      const next = data.messages ?? []
+      setMessages((prev) => [...prev, ...next])
+      setHasMore(Boolean(data.nextCursor))
+    }
+    setLoadingMore(false)
   }
 
   return (
@@ -67,6 +83,13 @@ export function ChatManager({ initial }: { initial: ChatMessage[] }) {
               </Button>
             </div>
           ))}
+          {hasMore ? (
+            <div className="px-5 py-3">
+              <Button variant="outline" size="sm" className="rounded-lg bg-card" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? "Loading..." : "Load more"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

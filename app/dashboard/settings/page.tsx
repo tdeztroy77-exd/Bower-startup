@@ -18,6 +18,7 @@ import { SpacesManager } from "@/components/settings/spaces-manager"
 import { GoogleConnection } from "@/components/settings/google-connection"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
 import { ChatManager } from "@/components/settings/chat-manager"
+import { AuditLogsManager } from "@/components/settings/audit-logs-manager"
 import { DeleteAccountButton } from "@/components/settings/delete-account-button"
 import { SmsSettingsCard } from "@/components/sms-settings-card"
 import { ChangePasswordForm } from "@/components/settings/change-password-form"
@@ -192,6 +193,7 @@ export default async function SettingsPage({
   const { data: auditLogs } = section === "admin-audit"
     ? await supabase.from("audit_log").select("action, target_type, target_id, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20)
     : { data: [] }
+  const auditHasMore = section === "admin-audit" && (auditLogs?.length ?? 0) >= 20
 
   const { data: teamMembers } = section === "admin-roles"
     ? await supabase.from("team_members").select("id, name, email, role, status, job_title, avatar_url").order("name")
@@ -206,8 +208,9 @@ export default async function SettingsPage({
     : { data: [] }
 
   const { data: dbChatMessages } = section === "my-chat"
-    ? await supabase.from("chat_messages").select("id, body, created_at").eq("user_id", user.id).is("deleted_at", null).order("created_at", { ascending: true })
+    ? await supabase.from("chat_messages").select("id, body, created_at").eq("user_id", user.id).is("deleted_at", null).order("created_at", { ascending: true }).limit(50)
     : { data: [] }
+  const chatHasMore = section === "my-chat" && (dbChatMessages?.length ?? 0) >= 50
 
   const { data: upgradeSub } = section === "admin-upgrade"
     ? await supabase.from("subscriptions").select("plan_code, plans(name)").eq("user_id", user.id).maybeSingle()
@@ -337,23 +340,7 @@ export default async function SettingsPage({
 
       {section === "admin-audit" && (
 <SettingsCard id="admin-audit" title="Audit logs" description="Track changes made in the workspace.">
-        <div className="divide-y divide-border/60">
-          {(auditLogs || []).length === 0 ? (
-            <div className="px-5 py-4">
-              <p className="text-[13px] text-muted-foreground">No admin actions recorded yet.</p>
-            </div>
-          ) : (
-            (auditLogs || []).map((log: any, i: number) => (
-              <div key={i} className="flex items-center justify-between px-5 py-3">
-                <div>
-                  <p className="text-[13.5px] font-medium text-foreground">{log.action}</p>
-                  <p className="text-[12px] text-muted-foreground">{log.target_type || ""}{log.target_id ? ` · ${log.target_id}` : ""}</p>
-                </div>
-                <span className="text-[11px] text-muted-foreground">{new Date(log.created_at).toLocaleString()}</span>
-              </div>
-            ))
-          )}
-        </div>
+        <AuditLogsManager initial={(auditLogs as any) || []} initialHasMore={auditHasMore} />
       </SettingsCard>
 )}
 
@@ -830,7 +817,7 @@ export default async function SettingsPage({
 
       {section === "my-chat" && (
 <SettingsCard id="my-chat" title="Chat" description="Your personal chat messages.">
-        <ChatManager initial={(dbChatMessages as any) || []} />
+        <ChatManager initial={(dbChatMessages as any) || []} initialHasMore={chatHasMore} />
       </SettingsCard>
 )}
 
