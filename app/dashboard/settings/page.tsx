@@ -199,15 +199,6 @@ export default async function SettingsPage({
 
   return (
     <div className="mx-auto max-w-[1040px] space-y-6">
-      <header className="px-1">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[30px]">
-          Settings
-        </h1>
-        <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">
-          Admin, features, integrations and personal preferences for this workspace.
-        </p>
-      </header>
-
 
       {section === "admin-general" && (
 <SettingsCard id="admin-general" title="General" description="Who you are and how the workspace is named.">
@@ -556,7 +547,7 @@ export default async function SettingsPage({
 
       {section === "my-preferences" && (
 <SettingsCard id="my-preferences" title="Preferences" description="Personal information, appearance, language and typing.">
-        <div className="divide-y divide-border/60">
+        <form action={updatePreferences} className="divide-y divide-border/60">
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Profile</p>
             <p className="mt-0.5 text-[12px] text-muted-foreground">Your personal information and account security settings.</p>
@@ -602,7 +593,7 @@ export default async function SettingsPage({
             <p className="text-[13.5px] font-medium text-foreground">Language & region</p>
             <div className="mt-3 space-y-3">
               <SettingRow label="Language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Timezone"><Select defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Timezone"><Select name="timezone" defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><Switch defaultChecked /></div></SettingRow>
             </div>
           </div>
@@ -612,7 +603,7 @@ export default async function SettingsPage({
             <div className="mt-3 space-y-3">
               <SettingRow label="Start of the calendar week"><Select defaultValue="monday"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sunday">Sunday</SelectItem><SelectItem value="monday">Monday</SelectItem></SelectContent></Select></SettingRow>
               <SettingRow label="Time format"><Select defaultValue="24"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">24 hour</SelectItem><SelectItem value="12">12 hour</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Date format"><Select defaultValue="DD/MM/YYYY"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem><SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem><SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem></SelectContent></Select></SettingRow>
+              <SettingRow label="Date format"><Select name="date_format" defaultValue="DD/MM/YYYY"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem><SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem><SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem></SelectContent></Select></SettingRow>
             </div>
           </div>
 
@@ -712,9 +703,9 @@ export default async function SettingsPage({
               <Button variant="destructive" size="sm" className="rounded-lg">Delete account</Button>
             </div>
           </div>
-        </div>
+        </form>
         <CardFooter note="Personal preferences are saved to your account.">
-          <Button size="sm" className="rounded-lg">Save preferences</Button>
+          <Button type="submit" size="sm" className="rounded-lg">Save preferences</Button>
         </CardFooter>
       </SettingsCard>
 )}
@@ -756,7 +747,7 @@ export default async function SettingsPage({
             userWorkspaces.map((workspace) => (
               <div key={workspace.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-[13.5px] font-medium text-foreground">{workspace.name}</p>
+                  <p className="break-words text-[13.5px] font-medium text-foreground">{workspace.name}</p>
                   <p className="text-[12px] text-muted-foreground">
                     {workspace.type === "company" ? "Company workspace" : "Personal workspace"} · {workspace.role}
                   </p>

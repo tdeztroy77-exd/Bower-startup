@@ -303,8 +303,8 @@ function SidebarContent({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar">
-      <div className="flex h-12 shrink-0 items-center gap-1 px-3">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+      <div className="flex min-h-12 shrink-0 items-center gap-1 px-3 py-1.5">
+        <h2 className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-tight tracking-[-0.015em] text-foreground">
           {title}
         </h2>
         {onCollapse ? (
