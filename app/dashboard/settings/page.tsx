@@ -16,6 +16,8 @@ import { listUserWorkspaces, resolveActiveWorkspace } from "@/lib/workspaces/con
 import { AccountingExport } from "@/components/accounting-export"
 import { SpacesManager } from "@/components/settings/spaces-manager"
 import { GoogleConnection } from "@/components/settings/google-connection"
+import { SlackConnection } from "@/components/settings/slack-connection"
+import { QuickBooksConnection } from "@/components/settings/quickbooks-connection"
 import { TaskTypesManager } from "@/components/settings/task-types-manager"
 import { ChatManager } from "@/components/settings/chat-manager"
 import { AuditLogsManager } from "@/components/settings/audit-logs-manager"
@@ -113,7 +115,7 @@ const spaces = [
 
 const taskTypes = ["Task", "Bug", "Feature", "Maintenance request"]
 
-const connectedApps = ["Slack", "Google Calendar", "QuickBooks", "Stripe"]
+const connectedApps = ["Stripe"]
 
 // Only services with real credentials or stored links count as connected.
 const connectionConfigured: Record<string, boolean> = {
@@ -328,7 +330,15 @@ export default async function SettingsPage({
             connected={((dbConnections as any) || []).some((c: any) => c.provider === "google")}
             accountEmail={(((dbConnections as any) || []).find((c: any) => c.provider === "google")?.account_email) || null}
           />
-          {connectedApps.filter((a) => a !== "Google Calendar").map((app) => (
+          <SlackConnection
+            connected={((dbConnections as any) || []).some((c: any) => c.provider === "slack")}
+            accountEmail={(((dbConnections as any) || []).find((c: any) => c.provider === "slack")?.account_email) || null}
+          />
+          <QuickBooksConnection
+            connected={((dbConnections as any) || []).some((c: any) => c.provider === "quickbooks")}
+            accountEmail={(((dbConnections as any) || []).find((c: any) => c.provider === "quickbooks")?.account_email) || null}
+          />
+          {connectedApps.map((app) => (
             <div key={app} className="flex items-center justify-between px-5 py-3">
               <p className="text-[13.5px] font-medium text-foreground">{app}</p>
               {connectionConfigured[app] ? (
