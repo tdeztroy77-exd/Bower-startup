@@ -186,6 +186,10 @@ export default async function SettingsPage({
     ? await supabase.from("audit_log").select("action, target_type, target_id, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20)
     : { data: [] }
 
+  const { data: teamMembers } = section === "admin-roles"
+    ? await supabase.from("team_members").select("id, name, email, role, status, job_title").order("name")
+    : { data: [] }
+
   const notificationRows = [
     { name: "rent_alerts", title: "Rent payment alerts", description: "When rent falls due or a payment is received.", enabled: notificationPreferences.rent_alerts ?? true },
     { name: "maintenance_alerts", title: "Maintenance requests", description: "New work orders raised by tenants.", enabled: notificationPreferences.maintenance_alerts ?? true },
@@ -277,15 +281,21 @@ export default async function SettingsPage({
       {section === "admin-roles" && (
 <SettingsCard id="admin-roles" title="Roles & permissions" description="Control what each role can do.">
         <div className="divide-y divide-border/60">
-          {["Owner", "Admin", "Manager", "Member", "Viewer"].map((role) => (
-            <div key={role} className="flex items-center justify-between px-5 py-3">
-              <div>
-                <p className="text-[13.5px] font-medium text-foreground">{role}</p>
-                <p className="text-[12px] text-muted-foreground">Standard permission set.</p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-lg bg-card">Edit</Button>
+          {(teamMembers || []).length === 0 ? (
+            <div className="px-5 py-4">
+              <p className="text-[13px] text-muted-foreground">No team members found for this workspace.</p>
             </div>
-          ))}
+          ) : (
+            (teamMembers || []).map((m: any) => (
+              <div key={m.id} className="flex items-center justify-between px-5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-medium text-foreground">{m.name || m.email}</p>
+                  <p className="text-[12px] text-muted-foreground">{m.job_title || m.role} · {m.status || "active"}</p>
+                </div>
+                <span className="text-[12px] font-medium text-muted-foreground">{m.role}</span>
+              </div>
+            ))
+          )}
         </div>
       </SettingsCard>
 )}
@@ -817,11 +827,8 @@ export default async function SettingsPage({
       {section === "my-backups" && (
 <SettingsCard id="my-backups" title="Backups" description="Backup and restore workspace data.">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <p className="text-[13px] text-muted-foreground">Create a backup or restore from a previous one.</p>
-          <div className="flex gap-2">
-            <Button size="sm" className="rounded-lg">Create backup</Button>
-            <Button variant="outline" size="sm" className="rounded-lg bg-card">Restore</Button>
-          </div>
+          <p className="text-[13px] text-muted-foreground">Create, download and restore workspace backups.</p>
+          <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/settings/backup">Open backup manager</Link></Button>
         </div>
       </SettingsCard>
 )}
