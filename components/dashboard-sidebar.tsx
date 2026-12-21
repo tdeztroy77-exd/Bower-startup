@@ -35,7 +35,6 @@ import {
   PanelLeftOpen,
   Plug,
   Plus,
-  Scale,
   Search,
   Settings,
   Shield,
@@ -57,14 +56,10 @@ import { SignOutButton } from "@/components/auth/sign-out-button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useSidebarState } from "@/components/dashboard/sidebar-state"
 
-type NavChild = { name: string; href: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }
-
 type NavItem = {
   name: string
   href: string
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
-  /** Sub-pages shown while the parent section is open. */
-  children?: NavChild[]
 }
 
 type NavGroup = { label: string; items: NavItem[] }
@@ -101,16 +96,7 @@ const navGroups: NavGroup[] = [
       { name: "Notes", href: "/dashboard/notes", icon: StickyNote },
       { name: "Templates", href: "/dashboard/templates", icon: FileStack },
       { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
-      {
-        name: "Teams",
-        href: "/dashboard/company",
-        icon: Users,
-        children: [
-          { name: "Allocation", href: "/dashboard/company/allocation", icon: Scale },
-          { name: "Calendar", href: "/dashboard/company/calendar", icon: CalendarDays },
-        ],
-      },
-      { name: "Settings", href: "/dashboard/settings", icon: Settings },
+      { name: "Teams", href: "/dashboard/company", icon: Users },
     ],
   },
 ]
@@ -207,7 +193,6 @@ function activeGroupFor(pathname: string): string | null {
   for (const group of navGroups) {
     for (const item of group.items) {
       if (isActiveRoute(pathname, item.href)) return group.label
-      if (item.children?.some((child) => isActiveRoute(pathname, child.href))) return group.label
     }
   }
   return null
@@ -218,7 +203,6 @@ function sectionTitleFor(pathname: string): string {
   for (const group of navGroups) {
     for (const item of group.items) {
       if (isActiveRoute(pathname, item.href)) return item.name
-      if (item.children?.some((child) => isActiveRoute(pathname, child.href))) return item.name
     }
   }
   return "Workspace"
@@ -387,9 +371,6 @@ function SidebarContent({
                         settingsMode && (item.href.includes("#") || item.href.includes("?"))
                           ? false
                           : isActiveHref(pathname, item.href)
-                      const childActive = item.children?.some((child) =>
-                        isActiveRoute(pathname, child.href),
-                      )
                       return (
                         <div key={item.name}>
                           <Link
@@ -419,39 +400,6 @@ function SidebarContent({
                             />
                             {collapsed ? null : <span className="min-w-0 flex-1 break-words">{item.name}</span>}
                           </Link>
-
-                          {/* Sub-pages, only while the section is open. */}
-                          {!collapsed && item.children?.length && (active || childActive) ? (
-                            <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5">
-                              {item.children.map((child) => {
-                                const childIsActive = isActiveRoute(pathname, child.href)
-                                return (
-                                  <Link
-                                    key={child.name}
-                                    href={child.href}
-                                    onClick={onNavigate}
-                                    aria-current={childIsActive ? "page" : undefined}
-                                    className={cn(
-                                      "relative flex min-h-8 items-center gap-2 rounded-[9px] px-2 py-1.5 text-[12.5px] font-medium leading-[1.3] transition-colors duration-150 ease-out",
-                                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
-                                      childIsActive
-                                        ? "bg-gradient-to-r from-[color-mix(in_srgb,var(--primary)_10%,transparent)] to-[color-mix(in_srgb,var(--gradient-2)_10%,transparent)] font-semibold text-primary"
-                                        : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
-                                    )}
-                                  >
-                                    <child.icon
-                                      className={cn(
-                                        "size-4 shrink-0",
-                                        childIsActive ? "text-primary" : "text-muted-foreground",
-                                      )}
-                                      strokeWidth={1.9}
-                                    />
-                                    <span className="min-w-0 flex-1 break-words">{child.name}</span>
-                                  </Link>
-                                )
-                              })}
-                            </div>
-                          ) : null}
                         </div>
                       )
                     })}

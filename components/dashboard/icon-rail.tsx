@@ -39,7 +39,7 @@ const railItems = [
   { name: "Home", href: "/dashboard", icon: Home, group: "Portfolio", previewTitle: "Home" },
   { name: "Properties", href: "/dashboard/properties", icon: Building2, group: "Portfolio", previewTitle: "Properties" },
   { name: "Finances", href: "/dashboard/finances", icon: DollarSign, group: "Money", previewTitle: "Finances" },
-  { name: "DOCS", href: "/dashboard/documents", icon: FileText, group: "Operations", previewTitle: "Documents" },
+  { name: "Docs", href: "/dashboard/documents", icon: FileText, group: "Operations", previewTitle: "Documents" },
   { name: "Reports", href: "/dashboard/reports", icon: TrendingUp, group: "Operations", previewTitle: "Reports" },
   { name: "Teams", href: "/dashboard/company", icon: Users, group: "Operations", previewTitle: "Teams" },
   { name: "Settings", href: "/dashboard/settings", icon: Sliders, group: "Settings", previewTitle: "All settings" },
