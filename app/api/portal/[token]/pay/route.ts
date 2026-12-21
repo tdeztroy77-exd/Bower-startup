@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { darajaPaymentsAvailable, stkPush } from "@/lib/mpesa/daraja"
+import { darajaConfig, darajaPaymentsAvailable, stkPush } from "@/lib/mpesa/daraja"
 import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 import { normaliseKenyanPhone, resolvePortalToken } from "@/lib/portal/resolve"
 import { encryptRow } from "@/lib/crypto/pii-columns"
@@ -60,7 +60,22 @@ export async function POST(
     )
   }
 
-  if (!darajaPaymentsAvailable()) {
+  // Resolve the landlord's payment account (and Daraja credentials) for this
+  // tenant's property, so rent collection uses the landlord's own shortcode.
+  let paybillCreds: Record<string, any> | null = null
+  if (tenant.property_id) {
+    const { data: paybillLink } = await service
+      .from("paybill_properties")
+      .select("paybills(credentials)")
+      .eq("property_id", tenant.property_id)
+      .eq("user_id", link.user_id)
+      .limit(1)
+      .maybeSingle()
+    paybillCreds = (paybillLink as any)?.paybills?.credentials ?? null
+  }
+  const cfg = darajaConfig(paybillCreds)
+
+  if (!darajaPaymentsAvailable(cfg)) {
     return NextResponse.json({ error: "M-Pesa is temporarily unavailable. Try again later." }, { status: 503 })
   }
 
@@ -69,7 +84,7 @@ export async function POST(
     amount,
     accountReference: `RENT-${tenant.id.slice(0, 8).toUpperCase()}`,
     transactionDesc: "Rent payment",
-  })) as any
+  }, cfg)) as any
 
   if (result.mocked) {
     return NextResponse.json({ error: "Payment could not be verified" }, { status: 502 })

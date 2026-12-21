@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { withAuth, errorResponse } from "@/lib/api"
 import { z } from "zod"
-import { c2bRegister, isMpesaAdminEmail, mpesaAdminEmails } from "@/lib/mpesa/daraja"
+import { c2bRegister, darajaConfig, isMpesaAdminEmail, mpesaAdminEmails } from "@/lib/mpesa/daraja"
 
 /**
  * POST /api/mpesa/c2b/register
@@ -28,7 +28,8 @@ import { c2bRegister, isMpesaAdminEmail, mpesaAdminEmails } from "@/lib/mpesa/da
  */
 const Schema = z.object({
   // Safaricom short codes are numeric (PayBill / Till numbers).
-  short_code: z.string().trim().regex(/^\d{6,10}$/, "short_code must be a numeric Safaricom shortcode (6-10 digits)"),
+  short_code: z.string().trim().regex(/^\d{6,10}$/, "short_code must be a numeric Safaricom shortcode (6-10 digits)").optional(),
+  paybill_id: z.string().uuid().optional(),
   response_type: z.enum(["Completed", "Cancelled"]).default("Completed"),
   // Daraja only accepts publicly reachable HTTPS callbacks.
   validation_url: z.string().url().refine((u) => u.startsWith("https://"), "validation_url must be an https:// URL"),
@@ -62,13 +63,30 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
     )
   }
 
+  let shortCode = parsed.data.short_code
+  let paybillCreds: Record<string, any> | null = null
+  if (parsed.data.paybill_id) {
+    const { data: account } = await supabase
+      .from("paybills")
+      .select("number, credentials")
+      .eq("id", parsed.data.paybill_id)
+      .maybeSingle()
+    if (!account) return NextResponse.json({ error: "Payment account not found." }, { status: 404 })
+    if (!shortCode) shortCode = (account as any).number
+    paybillCreds = (account as any).credentials ?? null
+  }
+  if (!shortCode) {
+    return NextResponse.json({ error: "short_code is required" }, { status: 400 })
+  }
+  const cfg = darajaConfig(paybillCreds)
+
   try {
     const r = await c2bRegister({
-      shortCode: parsed.data.short_code,
+      shortCode,
       responseType: parsed.data.response_type,
       validationUrl: parsed.data.validation_url,
       confirmationUrl: parsed.data.confirmation_url,
-    })
+    }, cfg)
 
     console.info("[c2b] urls registered", { operator: email, userId, ...parsed.data, response: r })
     return NextResponse.json({ ok: true, daraja: r })

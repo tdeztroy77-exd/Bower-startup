@@ -54,6 +54,10 @@ export interface DarajaConfig {
   callbackUrl: string
   /** PayBill (CustomerPayBillOnline) or Till (CustomerBuyGoodsOnline). */
   shortcodeType: "paybill" | "till"
+  /** M-Pesa initiator name (used for transaction status queries). */
+  initiatorName: string
+  /** Encrypted initiator security credential (used for transaction status queries). */
+  securityCredential: string
   /** The synthetic (mock) transport is ACTIVE. */
   mock: boolean
   /**
@@ -66,7 +70,11 @@ export interface DarajaConfig {
 const SANDBOX = "https://sandbox.safaricom.co.ke"
 const PRODUCTION = "https://api.safaricom.co.ke"
 
-let cachedToken: { value: string; expiresAt: number } | null = null
+const cachedTokens = new Map<string, { value: string; expiresAt: number }>()
+
+function tokenCacheKey(cfg: DarajaConfig): string {
+  return `${cfg.env}:${cfg.consumerKey}`
+}
 
 /**
  * The mock transport only exists in an explicitly non-production runtime.
@@ -80,7 +88,7 @@ export function isMockEnvironment(nodeEnv: string | undefined = process.env.NODE
   return nodeEnv === "development" || nodeEnv === "test"
 }
 
-function loadConfig(): DarajaConfig {
+function platformConfig(): DarajaConfig {
   const requested = (process.env.MPESA_ENV || "").trim().toLowerCase()
   // INFRA-007: an absent or blank MPESA_ENV must NEVER mean "sandbox".
   // Only the exact string "sandbox" selects the Daraja sandbox; everything
@@ -102,19 +110,64 @@ function loadConfig(): DarajaConfig {
       (process.env.MPESA_SHORTCODE_TYPE || "paybill").trim().toLowerCase() === "till"
         ? "till"
         : "paybill",
+    initiatorName: process.env.MPESA_INITIATOR_NAME || "",
+    securityCredential: process.env.MPESA_SECURITY_CREDENTIAL || "",
     mock,
     mockBlocked: mockRequested && !mock,
   }
 }
 
-/** The effective Daraja configuration. Exposed for tests and diagnostics. */
-export function darajaConfig(): DarajaConfig {
-  return loadConfig()
+/**
+ * Build a Daraja configuration from a per-landlord `paybills.credentials`
+ * record. Missing per-account fields fall back to the platform environment
+ * only for the environment selector and the callback URL (which is the
+ * platform's own endpoint). Consumer key/secret/shortcode/passkey are taken
+ * from the stored credentials and are NOT backfilled from the platform, so
+ * an account without its own Daraja app credentials is correctly reported
+ * as unconfigured rather than silently using the platform's.
+ *
+ * Pass null/undefined to get the platform configuration (subscription
+ * billing, cron renewals).
+ */
+export function darajaConfig(credentials?: Record<string, any> | null): DarajaConfig {
+  if (!credentials) return platformConfig()
+  const platform = platformConfig()
+  const accountType = String(credentials.account_type || credentials.type || "").toLowerCase()
+  const till = accountType.includes("till")
+  const envRaw = String(credentials.mpesa_env || credentials.environment || platform.env).trim().toLowerCase()
+  const sandbox = envRaw === "sandbox"
+  const env: DarajaEnv = sandbox ? "sandbox" : "production"
+  const shortCode = String(
+    credentials.short_code ||
+      credentials.store_till_number ||
+      credentials.number ||
+      "",
+  ).trim()
+  return {
+    env,
+    sandbox,
+    baseUrl: sandbox ? SANDBOX : PRODUCTION,
+    consumerKey: String(credentials.consumer_key || credentials.consumerKey || "").trim(),
+    consumerSecret: String(credentials.consumer_secret || credentials.consumerSecret || "").trim(),
+    shortCode,
+    passkey: String(credentials.passkey || "").trim(),
+    callbackUrl: String(credentials.callback_url || credentials.callbackUrl || platform.callbackUrl).trim(),
+    shortcodeType: till ? "till" : "paybill",
+    initiatorName: String(credentials.initiator_username || credentials.initiatorName || platform.initiatorName).trim(),
+    securityCredential: String(credentials.security_credential || credentials.securityCredential || platform.securityCredential).trim(),
+    mock: platform.mock,
+    mockBlocked: platform.mockBlocked,
+  }
+}
+
+/** The effective Daraja configuration (platform). Exposed for tests and diagnostics. */
+export function darajaPlatformConfig(): DarajaConfig {
+  return platformConfig()
 }
 
 /** True when the synthetic (mock) transport is active right now. */
-export function darajaMockMode(): boolean {
-  return loadConfig().mock
+export function darajaMockMode(config?: DarajaConfig): boolean {
+  return (config ?? platformConfig()).mock
 }
 
 /**
@@ -130,8 +183,8 @@ function assertTransportAllowed(cfg: DarajaConfig): void {
   }
 }
 
-export function darajaConfigured(): boolean {
-  const c = loadConfig()
+export function darajaConfigured(config?: DarajaConfig): boolean {
+  const c = config ?? platformConfig()
   // A misconfigured production deployment (mock flag left on) is NOT
   // configured — callers must not be told that payments can be taken.
   if (c.mockBlocked) return false
@@ -150,7 +203,7 @@ export function darajaConfigured(): boolean {
  * Never includes secret values.
  */
 export function darajaConfigIssues(): string[] {
-  const c = loadConfig()
+  const c = platformConfig()
   const issues: string[] = []
   if (c.mockBlocked) issues.push("MPESA_SANDBOX_MOCK is set outside development; it is ignored.")
   if (!c.consumerKey) issues.push("MPESA_CONSUMER_KEY is missing")
@@ -175,21 +228,23 @@ export function darajaConfigIssues(): string[] {
  * real Daraja credentials are configured, or the mock transport is active
  * (development/test only).
  */
-export function darajaPaymentsAvailable(): boolean {
-  return darajaConfigured() || darajaMockMode()
+export function darajaPaymentsAvailable(config?: DarajaConfig): boolean {
+  return darajaConfigured(config) || darajaMockMode(config)
 }
 
 /**
  * OAuth access token. Cached until ~50 minutes from issue.
  * Returns null in mock mode.
  */
-export async function getAccessToken(): Promise<string | null> {
-  const cfg = loadConfig()
+export async function getAccessToken(config?: DarajaConfig): Promise<string | null> {
+  const cfg = config ?? platformConfig()
   assertTransportAllowed(cfg)
   if (cfg.mock) return null
 
-  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
-    return cachedToken.value
+  const cacheKey = tokenCacheKey(cfg)
+  const cached = cachedTokens.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now() + 60_000) {
+    return cached.value
   }
 
   const auth = Buffer.from(`${cfg.consumerKey}:${cfg.consumerSecret}`).toString("base64")
@@ -202,12 +257,13 @@ export async function getAccessToken(): Promise<string | null> {
     throw new Error(`Daraja OAuth failed: ${res.status} ${text}`)
   }
   const json = (await res.json()) as { access_token: string; expires_in: string }
-  cachedToken = {
+  const entry = {
     value: json.access_token,
     // Daraja's expires_in is in seconds (typically 3599).
     expiresAt: Date.now() + (Number(json.expires_in) || 3600) * 1000,
   }
-  return cachedToken.value
+  cachedTokens.set(cacheKey, entry)
+  return entry.value
 }
 
 /**
@@ -259,8 +315,8 @@ export interface StkPushResponse {
  *
  * In mock mode, returns a synthetic successful response (useful for local UI).
  */
-export async function stkPush(req: StkPushRequest): Promise<StkPushResponse> {
-  const cfg = loadConfig()
+export async function stkPush(req: StkPushRequest, config?: DarajaConfig): Promise<StkPushResponse> {
+  const cfg = config ?? platformConfig()
   assertTransportAllowed(cfg)
   const phone = normalizePhone(req.phone)
 
@@ -275,7 +331,7 @@ export async function stkPush(req: StkPushRequest): Promise<StkPushResponse> {
     }
   }
 
-  const token = await getAccessToken()
+  const token = await getAccessToken(cfg)
   if (!token) throw new Error("No Daraja access token")
 
   const timestamp = darajaTimestamp()
@@ -329,8 +385,8 @@ export interface StkQueryResponse {
 /**
  * Query the status of an STK push by CheckoutRequestID.
  */
-export async function stkQuery(checkoutRequestId: string): Promise<StkQueryResponse> {
-  const cfg = loadConfig()
+export async function stkQuery(checkoutRequestId: string, config?: DarajaConfig): Promise<StkQueryResponse> {
+  const cfg = config ?? platformConfig()
   assertTransportAllowed(cfg)
   if (cfg.mock) {
     return {
@@ -343,7 +399,7 @@ export async function stkQuery(checkoutRequestId: string): Promise<StkQueryRespo
       mocked: true,
     }
   }
-  const token = await getAccessToken()
+  const token = await getAccessToken(cfg)
   if (!token) throw new Error("No Daraja access token")
   const timestamp = darajaTimestamp()
   const password = stkPassword(cfg.shortCode, cfg.passkey, timestamp)
@@ -761,8 +817,8 @@ export interface C2BRegisterResponse {
   mocked?: boolean
 }
 
-export async function c2bRegister(req: C2BRegisterRequest): Promise<C2BRegisterResponse> {
-  const cfg = loadConfig()
+export async function c2bRegister(req: C2BRegisterRequest, config?: DarajaConfig): Promise<C2BRegisterResponse> {
+  const cfg = config ?? platformConfig()
   assertTransportAllowed(cfg)
   if (cfg.mock) {
     return {
@@ -773,7 +829,7 @@ export async function c2bRegister(req: C2BRegisterRequest): Promise<C2BRegisterR
       mocked: true,
     }
   }
-  const token = await getAccessToken()
+  const token = await getAccessToken(cfg)
   if (!token) throw new Error("No Daraja access token")
 
   const res = await fetch(`${cfg.baseUrl}/mpesa/c2b/v1/registerurl`, {
@@ -889,8 +945,8 @@ export interface C2BStatusResponse {
   mocked?: boolean
 }
 
-export async function c2bTransactionStatus(transId: string): Promise<C2BStatusResponse> {
-  const cfg = loadConfig()
+export async function c2bTransactionStatus(transId: string, config?: DarajaConfig): Promise<C2BStatusResponse> {
+  const cfg = config ?? platformConfig()
   assertTransportAllowed(cfg)
   if (cfg.mock) {
     return {
@@ -906,7 +962,7 @@ export async function c2bTransactionStatus(transId: string): Promise<C2BStatusRe
       mocked: true,
     }
   }
-  const token = await getAccessToken()
+  const token = await getAccessToken(cfg)
   if (!token) throw new Error("No Daraja access token")
   const res = await fetch(`${cfg.baseUrl}/mpesa/transactionstatus/v1/query`, {
     method: "POST",
@@ -915,8 +971,8 @@ export async function c2bTransactionStatus(transId: string): Promise<C2BStatusRe
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      Initiator: process.env.MPESA_INITIATOR_NAME || "",
-      SecurityCredential: process.env.MPESA_SECURITY_CREDENTIAL || "",
+      Initiator: cfg.initiatorName || "",
+      SecurityCredential: cfg.securityCredential || "",
       CommandID: "TransactionStatusQuery",
       TransactionID: transId,
       PartyA: cfg.shortCode,

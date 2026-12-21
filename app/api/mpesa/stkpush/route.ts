@@ -2,6 +2,7 @@ import { withAuth, successResponse, errorResponse, HttpError, dbError } from "@/
 import { encryptRow } from "@/lib/crypto/pii-columns"
 import {
   stkPush,
+  darajaConfig,
   darajaPaymentsAvailable,
   normalizePhone,
   isValidKenyanPhone,
@@ -46,7 +47,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   // Confirm the tenant belongs to the caller
   const { data: tenant, error: tErr } = await supabase
     .from("tenants")
-    .select("id, monthly_rent, properties(name)")
+    .select("id, monthly_rent, property_id, properties(name)")
     .eq("id", tenantId)
     .eq("user_id", userId)
     .maybeSingle()
@@ -96,11 +97,27 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
     )
   }
 
+  // Resolve the landlord's payment account (and its Daraja credentials) for
+  // the tenant's property, so rent collection uses the landlord's own
+  // shortcode rather than only the platform environment.
+  let paybillCreds: Record<string, any> | null = null
+  if (tenant.property_id) {
+    const { data: link } = await supabase
+      .from("paybill_properties")
+      .select("paybills(credentials)")
+      .eq("property_id", tenant.property_id)
+      .eq("user_id", userId)
+      .limit(1)
+      .maybeSingle()
+    paybillCreds = (link as any)?.paybills?.credentials ?? null
+  }
+  const cfg = darajaConfig(paybillCreds)
+
   // INFRA-007: the mock transport is only available in development/test.
   // `darajaPaymentsAvailable()` is false when MPESA_SANDBOX_MOCK=1 is set in
   // a production runtime, so a misconfigured deployment refuses payments
   // instead of pretending they worked.
-  if (!darajaPaymentsAvailable()) {
+  if (!darajaPaymentsAvailable(cfg)) {
     return errorResponse(
       "Payments are temporarily unavailable. Please try again later.",
       503,
@@ -133,7 +150,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
     amount: Math.round(amount),
     accountReference: accountRef,
     transactionDesc: "Rent Payment",
-  }).catch((e) => ({ error: e.message }))
+  }, cfg).catch((e) => ({ error: e.message }))
 
   if ((result as any).error) {
     console.error("[api] mpesa/stkpush daraja call failed", (result as any).error)
