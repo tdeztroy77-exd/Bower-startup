@@ -263,16 +263,16 @@ export default function FinancesPage() {
       <Panel bodyClassName="p-0">
         <Tabs defaultValue="payments" className="gap-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
-            <TabsList className="h-9 rounded-lg bg-muted p-[3px]">
-              <TabsTrigger value="payments" className="rounded-md px-3 text-[13px]">
+            <TabsList className="h-9 max-w-full overflow-x-auto rounded-lg bg-muted p-[3px]">
+              <TabsTrigger value="payments" className="rounded-md px-2 text-[13px] sm:px-3">
                 Rent payments
                 <TabCount value={rentPayments.length} loading={loading} />
               </TabsTrigger>
-              <TabsTrigger value="expenses" className="rounded-md px-3 text-[13px]">
+              <TabsTrigger value="expenses" className="rounded-md px-2 text-[13px] sm:px-3">
                 Expenses
                 <TabCount value={expenses.length} loading={loading} />
               </TabsTrigger>
-              <TabsTrigger value="recurring" className="rounded-md px-3 text-[13px]">
+              <TabsTrigger value="recurring" className="rounded-md px-2 text-[13px] sm:px-3">
                 Recurring
                 <TabCount value={recurringTemplates.length} loading={loading} />
               </TabsTrigger>
