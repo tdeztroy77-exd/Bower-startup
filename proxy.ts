@@ -7,9 +7,10 @@ import type { NextRequest } from "next/server"
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
+  const isDev = process.env.NODE_ENV !== "production"
   const csp = [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self' data:`,
@@ -22,6 +23,9 @@ export async function proxy(request: NextRequest) {
   const response = await updateFirebaseSession(request)
   response.headers.set("x-nonce", nonce)
   response.headers.set("Content-Security-Policy", csp)
+  response.headers.set("X-Frame-Options", "DENY")
+  response.headers.set("X-Content-Type-Options", "nosniff")
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
   return response
 }
 
