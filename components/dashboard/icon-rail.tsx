@@ -97,7 +97,7 @@ export function IconRail({
       aria-label="Workspace shortcuts"
       onMouseEnter={cancelPreviewClose}
       onMouseLeave={schedulePreviewClose}
-      className="fixed bottom-3 left-2 top-14 z-40 hidden max-h-[calc(100dvh-68px)] w-[72px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-gray-900 via-indigo-950 to-gray-900 px-1.5 py-2 text-white shadow-[0_10px_30px_-18px_rgba(99,102,241,0.4)] md:flex"
+      className="fixed bottom-3 left-2 top-14 z-40 hidden max-h-[calc(100dvh-68px)] w-[72px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[var(--brand-ink)] via-[color-mix(in_srgb,var(--primary)_15%,var(--brand-ink))] to-[var(--brand-ink)] px-1.5 py-2 text-white shadow-[0_10px_30px_-18px_color-mix(in_srgb,var(--primary)_40%,transparent)] md:flex"
     >
       {collapsed ? (
         <div className="flex w-full shrink-0 flex-col items-center">
@@ -142,7 +142,7 @@ export function IconRail({
                 className={cn(
                   tileClass,
                   active
-                    ? "bg-gradient-to-br from-indigo-400 to-purple-500 text-white shadow-lg"
+                    ? "bg-gradient-to-br from-[var(--primary-light)] to-[var(--gradient-2)] text-white shadow-lg"
                     : "text-white/70 group-hover:bg-white/10 group-hover:text-white",
                 )}
               >

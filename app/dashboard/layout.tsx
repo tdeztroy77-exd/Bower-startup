@@ -127,7 +127,7 @@ export default async function DashboardLayout({
     <SidebarProvider className="workspace-surface min-h-screen">
       {/* Full-width top bar: workspace switcher on the left, search in the
           middle, account tools on the right — the ClickUp frame. */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-indigo-200/50 bg-gradient-to-r from-white via-indigo-50/50 to-white supports-[backdrop-filter]:bg-white/85">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-primary/20 bg-gradient-to-r from-[var(--background)] via-[color-mix(in_srgb,var(--primary)_5%,var(--background))] to-[var(--background)] supports-[backdrop-filter]:bg-[var(--background)]/85">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 shrink items-center gap-1.5">
             <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />

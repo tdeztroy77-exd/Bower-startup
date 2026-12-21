@@ -299,7 +299,7 @@ function SidebarContent({
   }
 
   return (
-          <div className="flex h-full min-h-0 flex-col bg-gradient-to-b from-white to-indigo-50/30 dark:from-gray-900 dark:to-indigo-950/30">
+          <div className="flex h-full min-h-0 flex-col bg-gradient-to-b from-[var(--background)] to-[color-mix(in_srgb,var(--primary)_5%,var(--background))] dark:from-[var(--card)] dark:to-[color-mix(in_srgb,var(--primary)_10%,var(--card))]">
       <div className="flex min-h-12 shrink-0 items-center gap-1 px-3 py-1.5">
         <h2 className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-tight tracking-[-0.015em] text-foreground">
           {title}
@@ -405,7 +405,7 @@ function SidebarContent({
                                 ? "mx-auto size-10 justify-center"
                                 : "min-h-[34px] gap-2.5 px-2 py-1.5 text-[13px] leading-[1.35]",
                               active
-                                ? "bg-gradient-to-r from-indigo-500/10 to-purple-500/10 font-semibold text-indigo-600 border-l-2 border-indigo-500"
+                                ? "bg-gradient-to-r from-[color-mix(in_srgb,var(--primary)_10%,transparent)] to-[color-mix(in_srgb,var(--gradient-2)_10%,transparent)] font-semibold text-primary border-l-2 border-primary"
                                 : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
                             )}
                           >
@@ -435,7 +435,7 @@ function SidebarContent({
                                       "relative flex min-h-8 items-center gap-2 rounded-[9px] px-2 py-1.5 text-[12.5px] font-medium leading-[1.3] transition-colors duration-150 ease-out",
                                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60",
                                       childIsActive
-                                        ? "bg-gradient-to-r from-indigo-500/10 to-purple-500/10 font-semibold text-indigo-600"
+                                        ? "bg-gradient-to-r from-[color-mix(in_srgb,var(--primary)_10%,transparent)] to-[color-mix(in_srgb,var(--gradient-2)_10%,transparent)] font-semibold text-primary"
                                         : "text-sidebar-foreground hover:bg-muted/60 hover:text-foreground",
                                     )}
                                   >
