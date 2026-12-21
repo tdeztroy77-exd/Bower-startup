@@ -11,7 +11,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { apiFetch } from "@/lib/api/client"
-import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
+import { cn, formatCurrency, formatDate, tenantName } from "@/lib/utils"
 import { RecurringExpensesPanel } from "@/components/recurring-expenses-panel"
 import { LateFeePolicyCard } from "@/components/late-fee-policy-card"
 
@@ -298,7 +298,7 @@ export default function FinancesPage() {
                   <tbody>
                     {rentPayments.map((payment: any) => (
                       <tr key={payment.id}>
-                        <td className="font-medium text-foreground">{tenantName(payment.tenants)}</td>
+                        <td className="font-medium text-foreground"><span className="inline-flex items-center gap-2"><span className={cn("h-3 w-1 shrink-0 rounded-full", payment.status === "paid" || payment.status === "completed" ? "bg-success" : payment.status === "overdue" ? "bg-destructive" : "bg-warning")} aria-hidden="true" />{tenantName(payment.tenants)}</span></td>
                         <td className="text-muted-foreground">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</td>
                         <td className="text-muted-foreground">{formatDate(payment.due_date)}</td>
                         <td>

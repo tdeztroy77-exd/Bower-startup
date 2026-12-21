@@ -275,6 +275,7 @@ export default function PropertiesPage() {
                     <tr key={property.id}>
                       <td>
                         <div className="flex items-center gap-3">
+                          <span className={cn("h-8 w-1 shrink-0 rounded-full", property.status === "occupied" ? "bg-success" : property.status === "vacant" || property.status === "available" ? "bg-warning" : property.status === "maintenance" ? "bg-destructive" : "bg-muted")} aria-hidden="true" />
                           {property.cover_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={property.cover_url} alt="" className="size-9 shrink-0 rounded-lg border border-border/70 object-cover sm:size-10" loading="lazy" />
