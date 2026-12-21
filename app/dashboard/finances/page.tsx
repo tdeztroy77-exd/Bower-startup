@@ -119,7 +119,7 @@ export default function FinancesPage() {
         description="Rent due, rent collected and running costs for the current month."
         actions={
           <>
-            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+            <Button asChild variant="outline" size="sm" className="rounded-lg bg-transparent">
               <Link href="/dashboard/finances/expenses/new">
                 <Plus /> Add expense
               </Link>

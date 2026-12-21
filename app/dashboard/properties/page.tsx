@@ -28,7 +28,7 @@ export default function PropertiesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
-  const [view, setView] = useState<ViewMode>("grid")
+  const [view, setView] = useState<ViewMode>("list")
 
   useEffect(() => {
     const fetchProperties = async () => {
@@ -77,7 +77,7 @@ export default function PropertiesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Properties</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+          <Button asChild variant="outline" size="sm" className="rounded-lg bg-transparent">
             <Link href="/dashboard/properties/map">
               <MapPin className="mr-1.5 size-4" /> View map
             </Link>
@@ -119,7 +119,7 @@ export default function PropertiesPage() {
               type="button"
               aria-pressed={view === "grid"}
               onClick={() => setView("grid")}
-              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "grid" ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:text-foreground")}
+              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
             >
               <Grid2x2 className="size-4" />
             </button>
@@ -127,7 +127,7 @@ export default function PropertiesPage() {
               type="button"
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
-              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "list" ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:text-foreground")}
+              className={cn("grid size-8 place-items-center rounded-md transition-colors", view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
             >
               <List className="size-4" />
             </button>
@@ -181,7 +181,7 @@ export default function PropertiesPage() {
               <Link href="/dashboard/properties/new"><Plus className="mr-1.5 size-4" />Add your first property</Link>
             </Button>
           ) : (
-            <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => setQuery("")}>
+            <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-transparent" onClick={() => setQuery("")}>
               Clear search
             </Button>
           )}
@@ -207,7 +207,7 @@ export default function PropertiesPage() {
                       </span>
                     )}
                     <div className="absolute left-3 top-3">
-                      <StatusPill tone={propertyTone(property.status)} dot className="bg-card/90 backdrop-blur">
+                      <StatusPill tone={propertyTone(property.status)} dot className="bg-background/90 backdrop-blur">
                         {property.status || "unknown"}
                       </StatusPill>
                     </div>

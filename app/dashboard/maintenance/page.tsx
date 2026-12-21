@@ -19,7 +19,7 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { apiFetch } from "@/lib/api/client"
-import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
+import { cn, formatCurrency, formatDate, tenantName } from "@/lib/utils"
 
 type PriorityTone = "danger" | "warning" | "info" | "neutral"
 type StatusTone = "success" | "warning" | "info" | "neutral" | "brand"
@@ -74,104 +74,61 @@ function statusLabel(status?: string | null) {
 
 function RequestCard({ request }: { request: MaintenanceRequestRow }) {
   return (
-    <article className="flex flex-col border-b border-border/60 bg-transparent p-4 transition-colors hover:border-primary/30">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em] text-foreground">
+    <li className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary/40">
+      <span
+        className={cn(
+          "h-8 w-1 shrink-0 rounded-full",
+          request.status === "completed"
+            ? "bg-success"
+            : request.status === "in_progress"
+              ? "bg-primary"
+              : request.priority === "urgent"
+                ? "bg-destructive"
+                : "bg-warning",
+        )}
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h3 className="truncate text-[13px] font-semibold text-foreground">
             {request.title || "Untitled request"}
           </h3>
-          <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-            <MapPin className="size-3 shrink-0" strokeWidth={2} />
-            <span className="truncate">{request.properties?.name || "No property linked"}{request.property_units?.unit_code ? ` · Unit ${request.property_units.unit_code}` : ""}</span>
-            {request.category ? (
-              <>
-                <span className="text-border">·</span>
-                <span className="shrink-0 capitalize">{request.category}</span>
-              </>
-            ) : null}
-          </p>
+          <StatusPill tone={statusPillTone(request.status)} dot className="shrink-0">
+            {statusLabel(request.status)}
+          </StatusPill>
         </div>
-        <StatusPill tone={statusPillTone(request.status)} dot>
-          {statusLabel(request.status)}
-        </StatusPill>
-      </div>
-
-      {request.description ? (
-        <p className="mt-2.5 line-clamp-2 text-[13px] leading-5 text-muted-foreground">
-          {request.description}
+        <p className="truncate text-[11px] text-muted-foreground">
+          {request.properties?.name || "No property linked"}
+          {request.property_units?.unit_code ? ` · Unit ${request.property_units.unit_code}` : ""}
+          {request.category ? ` · ${request.category}` : ""}
         </p>
-      ) : null}
-
-      <dl className="mt-3 space-y-1.5 border-t border-border/70 pt-3 text-[12.5px]">
-        <div className="flex items-center justify-between gap-2">
-          <dt className="text-muted-foreground">Priority</dt>
-          <dd>
-            <StatusPill tone={priorityTone(request.priority)}>
-              {request.priority || "not set"}
-            </StatusPill>
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <dt className="text-muted-foreground">Reported by</dt>
-          <dd className="truncate font-medium text-foreground">
-            {request.tenants ? tenantName(request.tenants) : "—"}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <dt className="text-muted-foreground">Logged</dt>
-          <dd className="text-foreground tabular">{formatDate(request.created_at)}</dd>
-        </div>
-        {request.scheduled_date ? (
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-muted-foreground">Scheduled</dt>
-            <dd className="text-foreground tabular">{formatDate(request.scheduled_date)}</dd>
-          </div>
-        ) : null}
+      </div>
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+        <StatusPill tone={priorityTone(request.priority)}>{request.priority || "not set"}</StatusPill>
+        <span className="text-[11px] tabular text-muted-foreground">{formatDate(request.created_at)}</span>
         {request.estimated_cost ? (
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-muted-foreground">Estimated</dt>
-            <dd className="font-medium text-foreground tabular">
-              {formatCurrency(request.estimated_cost)}
-            </dd>
-          </div>
+          <span className="text-[11px] font-medium tabular text-foreground">{formatCurrency(request.estimated_cost)}</span>
         ) : null}
-        {request.contractor_name ? (
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-muted-foreground">Contractor</dt>
-            <dd className="truncate font-medium text-foreground">{request.contractor_name}</dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <div className="mt-3 flex items-center gap-1.5 border-t border-border/70 pt-3">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="h-8 flex-1 rounded-lg bg-card text-[12.5px]"
-        >
-          <Link href={`/dashboard/maintenance/${request.id}`}>View details</Link>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button asChild variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground">
+          <Link href={`/dashboard/maintenance/${request.id}`}>View</Link>
         </Button>
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="h-8 flex-1 rounded-lg text-[12.5px] text-muted-foreground hover:text-foreground"
-        >
+        <Button asChild variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground">
           <Link href={`/dashboard/maintenance/${request.id}/edit`}>Edit</Link>
         </Button>
       </div>
-    </article>
+    </li>
   )
 }
 
 function RequestGrid({ requests }: { requests: MaintenanceRequestRow[] }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="divide-y divide-border/60">
       {requests.map((request) => (
         <RequestCard key={request.id} request={request} />
       ))}
-    </div>
+    </ul>
   )
 }
 
@@ -278,7 +235,7 @@ export default function MaintenancePage() {
           </div>
 
           <Tabs defaultValue="open" className="gap-4">
-            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border/80 bg-card p-1">
+            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border/60 bg-transparent p-1">
               <TabsTrigger value="open" className={tabTriggerClass}>
                 Open
                 <span className="tabular text-[11px] opacity-70">{openRequests.length}</span>

@@ -223,12 +223,12 @@ export default function TenantsPage() {
                   </Link>
                   <p className="truncate text-[11px] text-muted-foreground">
                     {tenant.properties?.name || "Not assigned"}
-                    {unit ? ` · Unit ${unit}` : ""}
+                    {unit ? ` Â· Unit ${unit}` : ""}
                   </p>
                 </div>
                 <div className="hidden shrink-0 text-right sm:block">
                   <p className="text-[13px] font-semibold tabular text-foreground">
-                    {rent != null && rent !== "" ? formatKenyaCurrency(Number(rent)) : "—"}
+                    {rent != null && rent !== "" ? formatKenyaCurrency(Number(rent)) : "â€”"}
                   </p>
                   <p className="text-[10.5px] text-muted-foreground">monthly rent</p>
                 </div>
@@ -254,7 +254,7 @@ export default function TenantsPage() {
                       disabled={archiveSavingId === tenant.id}
                       onClick={() => void setTenantArchived(tenant.id, false)}
                     >
-                      {archiveSavingId === tenant.id ? "Saving…" : "Restore"}
+                      {archiveSavingId === tenant.id ? "Saving..." : "Restore"}
                     </Button>
                   ) : tenant.status === "inactive" ? (
                     <Button
@@ -265,7 +265,7 @@ export default function TenantsPage() {
                       disabled={archiveSavingId === tenant.id}
                       onClick={() => void setTenantArchived(tenant.id, true)}
                     >
-                      {archiveSavingId === tenant.id ? "Saving…" : "Archive"}
+                      {archiveSavingId === tenant.id ? "Saving..." : "Archive"}
                     </Button>
                   ) : null}
                   <Button asChild variant="outline" size="sm" className="h-7 rounded-lg bg-transparent px-2 text-xs">
