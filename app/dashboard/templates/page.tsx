@@ -429,6 +429,7 @@ export default function TemplatesPage() {
   const [templates, setTemplates] = useState<Template[] | null>(null)
   const [view, setView] = useState<"library" | "editor">("library")
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
   const [draft, setDraft] = useState<EditorDraft>({ name: "", description: "", contentFormat: "text/markdown", content: "" })
   const [formatFilter, setFormatFilter] = useState("all")
   const [query, setQuery] = useState("")
@@ -625,11 +626,11 @@ export default function TemplatesPage() {
             ) : null}
             {selected ? (
               <>
-                <Button variant="outline" size="sm" onClick={() => void useTemplate(selected)} disabled={busy !== null} className="rounded-lg bg-card">
+                <Button variant="outline" size="sm" onClick={() => void useTemplate(selected)} disabled={busy !== null} className="rounded-lg bg-transparent">
                   {busy === "use" ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <Copy className="mr-1.5 size-4" />}
                   Create document
                 </Button>
-                <Button variant="outline" size="sm" onClick={exportTemplate} disabled={busy !== null} className="rounded-lg bg-card">
+                <Button variant="outline" size="sm" onClick={exportTemplate} disabled={busy !== null} className="rounded-lg bg-transparent">
                   {busy === "export" ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <Download className="mr-1.5 size-4" />}
                   Export DOCX
                 </Button>
@@ -733,7 +734,7 @@ export default function TemplatesPage() {
           <section className="min-w-0 xl:sticky xl:top-16 xl:self-start">
             <div className="mb-2 flex items-center justify-between px-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Live preview</p>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-transparent px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
                 <FormatIcon format={draft.contentFormat} className="size-3" />
                 {formatLabel(draft.contentFormat)}
               </span>
@@ -749,36 +750,36 @@ export default function TemplatesPage() {
     )
   }
 
-  /* ── Library view ──────────────────────────────────────────────────── */
+  /* ── Library view (corporate document library) ─────────────────────── */
+  const selectedTemplate = (templates || []).find((t) => t.id === selectedTemplateId) || null
+
   return (
     <div className="dashboard-page-enter space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Templates</h1>
+        <div>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Templates</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">Reusable document drafts for your workspace. Pick one to preview, then create a document from it.</p>
+        </div>
         <Button onClick={() => openBlank()} size="sm" className="rounded-lg">
           <Plus className="mr-1.5 size-4" /> New template
         </Button>
       </div>
 
-      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 lg:min-w-[340px]">
-        <div className="bg-card px-4 py-3.5">
-          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Saved</dt>
-          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{templates ? templates.length : "—"}</dd>
-        </div>
-        <div className="bg-card px-4 py-3.5">
-          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Markdown</dt>
-          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{templates ? counts["text/markdown"] || 0 : "—"}</dd>
-        </div>
-        <div className="bg-card px-4 py-3.5">
-          <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Revisions</dt>
-          <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">
-            {templates ? templates.reduce((sum, item) => sum + (item.current_version?.version_number || 0), 0) : "—"}
-          </dd>
-        </div>
+      <dl className="grid grid-cols-2 gap-px border-b border-border/60 sm:grid-cols-4">
+        {[
+          { label: "Saved", value: templates ? templates.length : "—" },
+          { label: "Markdown", value: templates ? counts["text/markdown"] || 0 : "—" },
+          { label: "Plain text", value: templates ? counts["text/plain"] || 0 : "—" },
+          { label: "Revisions", value: templates ? templates.reduce((s, i) => s + (i.current_version?.version_number || 0), 0) : "—" },
+        ].map((m) => (
+          <div key={m.label} className="bg-transparent px-4 py-3.5">
+            <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{m.label}</dt>
+            <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{m.value}</dd>
+          </div>
+        ))}
       </dl>
 
-      {error ? (
-        <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">{error}</p>
-      ) : null}
+      {error ? <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">{error}</p> : null}
 
       <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter templates by format">
@@ -792,7 +793,7 @@ export default function TemplatesPage() {
                 onClick={() => setFormatFilter(format.value)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                  active ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {format.label}
@@ -801,9 +802,7 @@ export default function TemplatesPage() {
             )
           })}
         </div>
-        <div className="flex items-center gap-3">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search templates…" className="w-full sm:w-[260px]" />
-        </div>
+        <SearchInput value={query} onChange={setQuery} placeholder="Search templates…" className="w-full sm:w-[260px]" />
       </div>
 
       {!templates ? (
@@ -814,7 +813,6 @@ export default function TemplatesPage() {
               <div className="space-y-2.5 p-4">
                 <div className="h-3 w-1/2 animate-pulse rounded-full bg-muted" />
                 <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-muted/70" />
-                <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-muted/70" />
               </div>
             </div>
           ))}
@@ -827,36 +825,29 @@ export default function TemplatesPage() {
             </span>
             <p className="mt-3 text-sm font-semibold text-foreground">No saved templates yet</p>
             <p className="mx-auto mt-1 max-w-sm text-[13px] leading-5 text-muted-foreground">
-              Start from one of the drafts below, or open a blank template. Saved templates appear here for the whole workspace.
+              Start from one of the starter drafts below, or open a blank template.
             </p>
-            <Button onClick={() => openBlank()} size="sm" variant="outline" className="mt-4 rounded-lg bg-card">
+            <Button onClick={() => openBlank()} size="sm" variant="outline" className="mt-4 rounded-lg bg-transparent">
               <Plus className="mr-1.5 size-4" /> Blank template
             </Button>
           </div>
           <div>
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Start from a starter</p>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {STARTERS.map((starter) => (
                 <button
                   key={starter.id}
                   type="button"
                   onClick={() => openBlank(starter)}
-                  className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
+                  className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent text-left transition-colors hover:bg-secondary/40"
                 >
-                  <div className="relative h-[168px] overflow-hidden border-b border-border/70 bg-muted/50 p-3">
-                    <div className="h-full overflow-hidden border-b border-border/60 bg-transparent">
-                      <TemplateSheet content={starter.content} format={starter.contentFormat} compact />
-                    </div>
-                    <div className="pointer-events-none absolute inset-x-3 bottom-3 h-10 bg-gradient-to-t from-muted/80 to-transparent" />
+                  <div className="border-b border-border/60 p-3">
+                    <TemplateSheet content={starter.content} format={starter.contentFormat} compact />
                   </div>
-                  <div className="flex flex-1 flex-col p-4">
+                  <div className="flex flex-1 flex-col p-3">
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{starter.kicker}</p>
-                    <p className="mt-1 text-[14px] font-semibold tracking-[-0.01em] text-foreground">{starter.name}</p>
+                    <p className="mt-1 text-[13px] font-semibold text-foreground">{starter.name}</p>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{starter.description}</p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-semibold text-foreground">
-                      Use this starter
-                      <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
-                    </span>
                   </div>
                 </button>
               ))}
@@ -868,89 +859,75 @@ export default function TemplatesPage() {
           <Search className="mx-auto size-5 text-muted-foreground" />
           <p className="mt-2 text-sm font-semibold text-foreground">No templates match</p>
           <p className="mt-1 text-xs text-muted-foreground">Try another word, or clear the format filter.</p>
-          <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => { setQuery(""); setFormatFilter("all") }}>
+          <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-transparent" onClick={() => { setQuery(""); setFormatFilter("all") }}>
             Clear filters
           </Button>
         </div>
       ) : (
-        <>
-          <div className="flex items-center justify-between px-1">
-            <p className="text-xs text-muted-foreground">
-              {filtered.length} of {templates.length} {templates.length === 1 ? "template" : "templates"}
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <ul className="divide-y divide-border/60 border-r border-border/60">
             {filtered.map((template) => {
               const format = template.current_version?.content_format || "text/plain"
-              const content = contentText(template.current_version?.content)
+              const isActive = selectedTemplateId === template.id
               return (
-                <article
-                  key={template.id}
-                  className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
-                >
+                <li key={template.id}>
                   <button
                     type="button"
-                    onClick={() => openTemplate(template)}
-                    aria-label={`Open ${template.name}`}
-                    className="relative block h-[190px] overflow-hidden border-b border-border/70 bg-muted/50 p-3 text-left"
+                    onClick={() => setSelectedTemplateId(template.id)}
+                    className={cn(
+                      "flex w-full items-center gap-3 px-3 py-3 text-left transition-colors",
+                      isActive ? "bg-primary/10" : "hover:bg-secondary/40",
+                    )}
                   >
-                    <div className="h-full overflow-hidden border-b border-border/60 bg-transparent">
-                      <TemplateSheet content={content} format={format} compact />
-                    </div>
-                    <div className="pointer-events-none absolute inset-x-3 bottom-3 h-12 bg-gradient-to-t from-muted/90 to-transparent" />
-                    <span className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/95 px-2 py-0.5 text-[10.5px] font-semibold text-foreground shadow-sm">
-                      <FormatIcon format={format} className="size-3" />
-                      {formatLabel(format)}
+                    <span className={cn("h-8 w-1 shrink-0 rounded-full", isActive ? "bg-primary" : "bg-muted")} aria-hidden="true" />
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                      <FormatIcon format={format} className="size-4" />
                     </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold text-foreground">{template.name}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">{formatLabel(format)} · v{template.current_version?.version_number || 1}</p>
+                    </div>
                   </button>
-                  <div className="flex flex-1 flex-col p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <button type="button" onClick={() => openTemplate(template)} className="min-w-0 text-left">
-                        <h2 className="break-words text-[15px] font-semibold leading-snug tracking-[-0.015em] text-foreground group-hover:underline group-hover:decoration-border group-hover:underline-offset-4">
-                          {template.name}
-                        </h2>
-                      </button>
-                      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold tabular text-muted-foreground">
-                        v{template.current_version?.version_number || 1}
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-2 min-h-[32px] text-xs leading-5 text-muted-foreground">
-                      {template.description || "No description yet."}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-                      <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground">
-                        <Clock className="size-3 shrink-0" />
-                        <span className="truncate">Updated {formatDate(template.updated_at)}</span>
-                      </span>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openTemplate(template)}
-                          className="h-8 rounded-lg px-2.5 text-xs text-foreground hover:bg-muted"
-                        >
-                          Open
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busy !== null}
-                          onClick={() => void useTemplate(template)}
-                          className="h-8 rounded-lg bg-card px-2.5 text-xs"
-                        >
-                          {busy === "use" ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Copy className="mr-1 size-3.5" />}
-                          Use
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                </li>
               )
             })}
+          </ul>
+          <div className="min-w-0">
+            {selectedTemplate ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate text-[18px] font-semibold text-foreground">{selectedTemplate.name}</h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{selectedTemplate.description || "No description yet."}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => openTemplate(selectedTemplate)} className="rounded-lg text-muted-foreground hover:text-foreground">
+                      Open
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void useTemplate(selectedTemplate)} className="rounded-lg bg-transparent">
+                      {busy === "use" ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Copy className="mr-1 size-3.5" />}
+                      Use
+                    </Button>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-muted/40 p-3 sm:p-5">
+                  <div className="mx-auto min-h-[360px] max-w-[720px] border-b border-border/60 bg-transparent">
+                    <TemplateSheet content={contentText(selectedTemplate.current_version?.content)} format={selectedTemplate.current_version?.content_format || "text/plain"} />
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">Updated {formatDate(selectedTemplate.updated_at)}</p>
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[320px] items-center justify-center border-b border-dashed border-border/60 text-center">
+                <div>
+                  <FileText className="mx-auto size-6 text-muted-foreground" />
+                  <p className="mt-2 text-sm font-semibold text-foreground">Select a template to preview</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Click any template on the left.</p>
+                </div>
+              </div>
+            )}
           </div>
-        </>
+        </div>
       )}
 
       {message ? (
@@ -958,7 +935,6 @@ export default function TemplatesPage() {
           <Check className="size-3.5" /> {message}
         </p>
       ) : null}
-
     </div>
   )
 }
