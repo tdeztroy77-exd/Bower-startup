@@ -50,7 +50,7 @@ export function PaybillAccountForm() {
           nominated_phone: nominatedPhone,
         }
       : {
-          account_type: "Till (Hotspot)",
+          account_type: "Till",
           head_office_short_code: headOfficeShortCode,
           store_short_code: storeShortCode,
           store_till_number: storeTillNumber,
@@ -86,7 +86,7 @@ export function PaybillAccountForm() {
       <div className="grid gap-2"><Label htmlFor="account-type">Mpesa Account Type</Label>
         <select id="account-type" value={type} onChange={(e) => setType(e.target.value as AccountType)} className="h-10 rounded-md border bg-background px-3 text-sm">
           <option value="paybill">Paybill</option>
-          <option value="till">Till (Hotspot)</option>
+          <option value="till">Till</option>
         </select>
       </div>
 
