@@ -108,14 +108,14 @@ export default function TenantsPage() {
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/70 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px border-b border-border/60 sm:grid-cols-4">
         {[
           { label: "Total", value: total },
           { label: "Active", value: activeCount },
           { label: "Pending", value: pendingCount },
           { label: "Archived", value: archivedCount },
         ].map((metric) => (
-          <div key={metric.label} className="bg-card px-4 py-3.5">
+          <div key={metric.label} className="bg-transparent px-4 py-3.5">
             <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">{metric.label}</dt>
             <dd className="mt-1.5 text-[20px] font-semibold leading-none tabular text-foreground">{loading ? "â€”" : metric.value}</dd>
           </div>
@@ -140,7 +140,7 @@ export default function TenantsPage() {
                 onClick={() => setStatus(filter.value)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                  active ? "bg-[#0a0a0a] text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 {filter.label}
@@ -156,24 +156,19 @@ export default function TenantsPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="border-b border-border/60 bg-transparent p-4">
-              <div className="flex items-center gap-3">
-                <div className="size-11 shrink-0 animate-pulse rounded-full bg-muted" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-3 w-1/2 animate-pulse rounded-full bg-muted" />
-                  <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-muted/70" />
-                </div>
+        <ul className="divide-y divide-border/60">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <li key={index} className="flex items-center gap-3 px-3 py-2.5">
+              <div className="h-8 w-1 shrink-0 animate-pulse rounded-full bg-muted" />
+              <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-3 w-1/3 animate-pulse rounded-full bg-muted" />
+                <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-muted/70" />
               </div>
-              <div className="mt-4 h-9 animate-pulse rounded-xl bg-muted/60" />
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div className="h-8 animate-pulse rounded-lg bg-muted/60" />
-                <div className="h-8 animate-pulse rounded-lg bg-muted/60" />
-              </div>
-            </div>
+              <div className="hidden h-8 w-20 animate-pulse rounded-lg bg-muted sm:block" />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : filtered.length === 0 ? (
         <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-12 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
@@ -192,72 +187,52 @@ export default function TenantsPage() {
               <Link href="/dashboard/tenants/new"><Plus className="mr-1.5 size-4" />Add your first tenant</Link>
             </Button>
           ) : (
-            <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-card" onClick={() => { setQuery(""); setStatus("all") }}>
+            <Button variant="outline" size="sm" className="mt-4 rounded-lg bg-transparent" onClick={() => { setQuery(""); setStatus("all") }}>
               Clear filters
             </Button>
           )}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <ul className="divide-y divide-border/60">
           {filtered.map((tenant) => {
             const name = tenantName(tenant)
             const unit = tenant.property_units?.unit_code
             const rent = tenant.monthly_rent
             const hasEmail = Boolean(tenant.email)
             return (
-              <article
+              <li
                 key={tenant.id}
-                className="group flex flex-col border-b border-border/60 bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
+                className="group flex flex-col gap-2 px-3 py-3 transition-colors hover:bg-secondary/40 sm:flex-row sm:items-center sm:gap-4"
               >
-                <div className="flex items-start justify-between gap-3 p-4 pb-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#0a0a0a] text-[12px] font-semibold tracking-wide text-white">
-                      {initials(name)}
-                    </span>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/dashboard/tenants/${tenant.id}`}
-                        className="block truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground hover:underline hover:underline-offset-4"
-                      >
-                        {name}
-                      </Link>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {tenant.email || tenant.phone || "No contact details"}
-                      </p>
-                    </div>
-                  </div>
-                  <StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot className="shrink-0">
-                    {tenant.archived_at ? "archived" : tenant.status || "unknown"}
-                  </StatusPill>
-                </div>
-
-                <div className="mx-4 flex items-center gap-2 rounded-xl bg-muted/55 px-3 py-2">
-                  <Building2 className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.9} />
-                  <span className="min-w-0 truncate text-xs font-medium text-foreground">
+                <span
+                  className={cn(
+                    "h-8 w-1 shrink-0 rounded-full",
+                    tenant.archived_at ? "bg-muted" : tenant.status === "active" ? "bg-success" : tenant.status === "pending" ? "bg-warning" : "bg-border",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-semibold text-white">
+                  {initials(name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/dashboard/tenants/${tenant.id}`}
+                    className="block truncate text-[13px] font-semibold text-foreground hover:underline hover:underline-offset-4"
+                  >
+                    {name}
+                  </Link>
+                  <p className="truncate text-[11px] text-muted-foreground">
                     {tenant.properties?.name || "Not assigned"}
-                  </span>
-                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
-                    {unit ? `Unit ${unit}` : "Property-level"}
-                  </span>
+                    {unit ? ` · Unit ${unit}` : ""}
+                  </p>
                 </div>
-
-                <dl className="grid grid-cols-2 gap-4 px-4 py-4">
-                  <div className="min-w-0">
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Monthly rent</dt>
-                    <dd className="mt-1.5 truncate text-[19px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular">
-                      {rent != null && rent !== "" ? formatKenyaCurrency(Number(rent)) : "â€”"}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Lease ends</dt>
-                    <dd className="mt-1.5 truncate text-[13px] font-medium leading-5 text-foreground tabular">
-                      {tenant.lease_end_date ? formatDate(tenant.lease_end_date) : "Open-ended"}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="flex items-center justify-between gap-2 px-4 pb-3">
-                  <span className="text-[11px] text-muted-foreground">Document signature</span>
+                <div className="hidden shrink-0 text-right sm:block">
+                  <p className="text-[13px] font-semibold tabular text-foreground">
+                    {rent != null && rent !== "" ? formatKenyaCurrency(Number(rent)) : "—"}
+                  </p>
+                  <p className="text-[10.5px] text-muted-foreground">monthly rent</p>
+                </div>
+                <div className="hidden shrink-0 sm:block">
                   {tenant.signature_status === "signed" ? (
                     <StatusPill tone="success" dot>signed</StatusPill>
                   ) : tenant.signature_status === "viewed" ? (
@@ -266,46 +241,43 @@ export default function TenantsPage() {
                     <StatusPill tone="neutral" dot>unsigned</StatusPill>
                   )}
                 </div>
-
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5">
-                  <span className="truncate text-[11px] text-muted-foreground">
-                    {hasEmail && tenant.phone ? tenant.phone : `Ref ${String(tenant.id).slice(0, 8).toUpperCase()}`}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {tenant.archived_at ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                        disabled={archiveSavingId === tenant.id}
-                        onClick={() => void setTenantArchived(tenant.id, false)}
-                      >
-                        {archiveSavingId === tenant.id ? "Savingâ€¦" : "Restore"}
-                      </Button>
-                    ) : tenant.status === "inactive" ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                        disabled={archiveSavingId === tenant.id}
-                        onClick={() => void setTenantArchived(tenant.id, true)}
-                      >
-                        {archiveSavingId === tenant.id ? "Savingâ€¦" : "Archive"}
-                      </Button>
-                    ) : null}
-                    <Button asChild variant="outline" size="sm" className="h-8 rounded-lg bg-card px-2.5 text-xs">
-                      <Link href={`/dashboard/tenants/${tenant.id}`}>
-                        Open <ArrowUpRight className="ml-1 size-3.5" />
-                      </Link>
+                <StatusPill tone={statusTone(tenant.archived_at ? "archived" : tenant.status)} dot className="shrink-0">
+                  {tenant.archived_at ? "archived" : tenant.status || "unknown"}
+                </StatusPill>
+                <div className="flex shrink-0 items-center gap-1">
+                  {tenant.archived_at ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground"
+                      disabled={archiveSavingId === tenant.id}
+                      onClick={() => void setTenantArchived(tenant.id, false)}
+                    >
+                      {archiveSavingId === tenant.id ? "Saving…" : "Restore"}
                     </Button>
-                  </div>
+                  ) : tenant.status === "inactive" ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-foreground"
+                      disabled={archiveSavingId === tenant.id}
+                      onClick={() => void setTenantArchived(tenant.id, true)}
+                    >
+                      {archiveSavingId === tenant.id ? "Saving…" : "Archive"}
+                    </Button>
+                  ) : null}
+                  <Button asChild variant="outline" size="sm" className="h-7 rounded-lg bg-transparent px-2 text-xs">
+                    <Link href={`/dashboard/tenants/${tenant.id}`}>
+                      Open <ArrowUpRight className="ml-1 size-3" />
+                    </Link>
+                  </Button>
                 </div>
-              </article>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )
