@@ -31,10 +31,10 @@
   --popover-foreground: #151b17;
 
   /* Bower vibrant: actions, links, fills, charts, money-positive states. */
-  --primary: #6366f1;
+  --primary: #7c3aed;
   --primary-foreground: #ffffff;
-  --primary-light: #818cf8;
-  --primary-dark: #4f46e5;
+  --primary-light: #a78bfa;
+  --primary-dark: #5b21b6;
 
   /* Soft grey surface for icon tiles and selected states. */
   --secondary: #efefed;
@@ -48,12 +48,12 @@
   --accent-foreground: #111111;
 
   /* Bright gradient colors for visual interest. */
-  --gradient-1: #6366f1;
-  --gradient-2: #8b5cf6;
-  --gradient-3: #ec4899;
-  --gradient-4: #f59e0b;
-  --gradient-5: #10b981;
-  --gradient-6: #06b6d4;
+  --gradient-1: #7c3aed;
+  --gradient-2: #ec4899;
+  --gradient-3: #f59e0b;
+  --gradient-4: #10b981;
+  --gradient-5: #06b6d4;
+  --gradient-6: #8b5cf6;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
@@ -88,14 +88,14 @@
   --brand-ink-accent: #d4d4d4;
 
   /* Live — the signal hue for presence and activity states. */
-  --live: #6366f1;
+  --live: #7c3aed;
   --live-foreground: #ffffff;
 
   --border: #e2dccf;
   --input: #ffffff;
-  --ring: #6366f1;
+  --ring: #7c3aed;
 
-  --chart-1: #6366f1;
+  --chart-1: #7c3aed;
   --chart-2: #8b5cf6;
   --chart-3: #ec4899;
   --chart-4: #f59e0b;
@@ -105,12 +105,12 @@
 
   --sidebar: #ffffff;
   --sidebar-foreground: #4e5a52;
-  --sidebar-primary: #6366f1;
+  --sidebar-primary: #7c3aed;
   --sidebar-primary-foreground: #fdfbf5;
   --sidebar-accent: #f2f2f2;
   --sidebar-accent-foreground: #111111;
   --sidebar-border: #ece7db;
-  --sidebar-ring: #6366f1;
+  --sidebar-ring: #7c3aed;
 
   --shadow-card: 0 1px 2px rgba(28, 35, 29, 0.04), 0 8px 24px -20px rgba(28, 35, 29, 0.24);
   --shadow-lift: 0 2px 4px rgba(28, 35, 29, 0.05), 0 18px 40px -28px rgba(28, 35, 29, 0.38);
@@ -126,10 +126,17 @@
   --popover: #171d18;
   --popover-foreground: #edf1ea;
 
-  --primary: #818cf8;
+  --primary: #a78bfa;
   --primary-foreground: #0a0a0a;
-  --primary-light: #a5b4fc;
-  --primary-dark: #6366f1;
+  --primary-light: #c4b5fd;
+  --primary-dark: #7c3aed;
+
+  --gradient-1: #a78bfa;
+  --gradient-2: #f472b6;
+  --gradient-3: #fbbf24;
+  --gradient-4: #34d399;
+  --gradient-5: #22d3ee;
+  --gradient-6: #c4b5fd;
 
   --secondary: #242424;
   --secondary-foreground: #e5e5e5;
@@ -166,14 +173,14 @@
   --brand-ink-muted: #a3a3a3;
   --brand-ink-accent: #d4d4d4;
 
-  --live: #818cf8;
+  --live: #a78bfa;
   --live-foreground: #0a0a0a;
 
   --border: #334038;
   --input: #16201a;
   --ring: #818cf8;
 
-  --chart-1: #818cf8;
+  --chart-1: #a78bfa;
   --chart-2: #a78bfa;
   --chart-3: #f472b6;
   --chart-4: #fbbf24;
@@ -560,12 +567,9 @@
       radial-gradient(24rem 16rem at 4% 22%, rgba(0, 0, 0, 0.06) 0%, transparent 56%);
   }
 
-  /* The primary action: forest green with a light source at the top left,
-     so it reads as a physical button rather than a flat block of colour. */
+  /* The primary action: one shared gradient used by every button. */
   .btn-sheen {
-    background-image:
-      radial-gradient(120% 140% at 10% -12%, color-mix(in srgb, #ffffff 25%, transparent) 0%, transparent 54%),
-      linear-gradient(180deg, var(--primary-light) 0%, var(--primary) 50%, var(--primary-dark) 100%);
+    background-image: linear-gradient(135deg, var(--gradient-1), var(--gradient-2));
   }
 
   /* Colour that reads as a light source rather than a border. */
@@ -579,6 +583,10 @@
   /* Bright gradient utilities. */
   .gradient-primary {
     background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2));
+  }
+  .gradient-primary,
+  .btn-sheen {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
   .gradient-warm {
     background: linear-gradient(135deg, var(--gradient-3), var(--gradient-4));
