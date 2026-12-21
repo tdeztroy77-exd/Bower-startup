@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface ExpenseFormProps {
@@ -45,10 +45,13 @@ export function ExpenseForm({ expense, isEditing = false }: ExpenseFormProps) {
   // Fetch properties for dropdown
   useEffect(() => {
     const fetchProperties = async () => {
-      const supabase = createClient()
-      const { data, error } = await supabase.from("properties").select("id, name, address").order("name")
-      if (error) console.error("[bower] fetch properties error", error)
-      else setProperties(data || [])
+      try {
+        const res = await fetch("/api/properties", { cache: "no-store" })
+        const data = await res.json()
+        if (res.ok && Array.isArray(data)) setProperties(data)
+      } catch (err) {
+        console.error("[bower] fetch properties error", err)
+      }
     }
     fetchProperties()
   }, [])

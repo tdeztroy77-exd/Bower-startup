@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, AlertCircle } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+
 import { apiFetch, ApiError } from "@/lib/api/client"
 
 interface TenantFormProps {
@@ -41,15 +41,15 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
     notes: tenant?.notes || "",
   })
 
-  // Fetch properties for the dropdown (read-only — uses anon-safe select)
+  // Fetch properties for the dropdown
   useEffect(() => {
     const fetchProperties = async () => {
-      const supabase = createClient()
-      const { data, error } = await supabase.from("properties").select("id, name, address").order("name")
-      if (error) {
-        console.error("[bower] fetch properties error", error)
-      } else {
-        setProperties(data || [])
+      try {
+        const res = await fetch("/api/properties", { cache: "no-store" })
+        const data = await res.json()
+        if (res.ok && Array.isArray(data)) setProperties(data)
+      } catch (err) {
+        console.error("[bower] fetch properties error", err)
       }
     }
     fetchProperties()

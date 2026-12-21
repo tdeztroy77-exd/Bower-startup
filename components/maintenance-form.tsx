@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState, useEffect } from "react"
 import { useApiData } from "@/lib/hooks/use-api-data"
-import { createClient } from "@/lib/supabase/client"
+
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -52,21 +52,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
     notes: maintenanceRequest?.notes || "",
   })
 
-  // Fetch properties and tenants for dropdowns (read-only)
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = createClient()
-      const [propertiesResult, tenants] = await Promise.all([
-        supabase.from("properties").select("id, name, address").order("name"),
-        apiFetch<any[]>("/api/tenants?status=active").catch((error) => {
-          console.error("[bower] fetch tenants error", error)
-          return []
-        }),
-      ])
-      if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-    }
-    fetchData()
-  }, [])
+
 
   // Spaces and task types come from Settings > Features, so a workspace can
   // classify work orders with its own lists.

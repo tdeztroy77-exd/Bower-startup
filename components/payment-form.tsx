@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState, useEffect } from "react"
 import { useApiData } from "@/lib/hooks/use-api-data"
-import { createClient } from "@/lib/supabase/client"
+
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,23 +40,7 @@ export function PaymentForm({ payment, isEditing = false }: PaymentFormProps) {
     notes: payment?.notes || "",
   })
 
-  // Fetch tenants and properties for dropdowns
-  useEffect(() => {
-    const fetchData = async () => {
-      const supabase = createClient()
-      const [tenants, propertiesResult] = await Promise.all([
-        apiFetch<any[]>("/api/tenants?status=active").catch((error) => {
-          console.error("[bower] fetch tenants error", error)
-          return []
-        }),
-        supabase.from("properties").select("id, name, address").order("name"),
-      ])
 
-
-      if (propertiesResult.error) console.error("[bower] fetch properties error", propertiesResult.error)
-    }
-    fetchData()
-  }, [])
 
   // Auto-select property when tenant is selected
   useEffect(() => {
