@@ -328,7 +328,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="estimated_cost">Estimated Cost ($)</Label>
+              <Label htmlFor="estimated_cost">Estimated Cost (KES)</Label>
               <Input
                 id="estimated_cost"
                 type="number"
@@ -340,7 +340,7 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="actual_cost">Actual Cost ($)</Label>
+              <Label htmlFor="actual_cost">Actual Cost (KES)</Label>
               <Input
                 id="actual_cost"
                 type="number"
