@@ -234,7 +234,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="monthly_rent">Monthly Rent ($)</Label>
+              <Label htmlFor="monthly_rent">Monthly Rent (KES)</Label>
               <Input
                 id="monthly_rent"
                 type="number"
@@ -246,7 +246,7 @@ export function TenantForm({ tenant, isEditing = false }: TenantFormProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="deposit_paid">Deposit Paid ($)</Label>
+              <Label htmlFor="deposit_paid">Deposit Paid (KES)</Label>
               <Input
                 id="deposit_paid"
                 type="number"
