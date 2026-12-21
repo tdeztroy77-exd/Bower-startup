@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { Building2, FolderKanban, Loader2, Plus, X } from "lucide-react"
+import { Building, FolderKanban, Loader2, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
@@ -162,7 +162,7 @@ export default function PortfoliosPage() {
             return (
               <Panel key={portfolio.id} title={portfolio.name} description={portfolio.description || (company?.name ? `Company workspace · ${company.name}` : "Personal workspace")} action={<div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">{portfolio.status}</span><Button type="button" size="sm" variant="ghost" onClick={() => toggleArchive(portfolio)}>{portfolio.status === "active" ? "Archive" : "Restore"}</Button></div>}>
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Building2 className="size-4" />{portfolio.properties?.length ?? 0} properties</div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground"><Building className="size-4" />{portfolio.properties?.length ?? 0} properties</div>
                   {portfolio.properties?.length ? <div className="divide-y divide-border rounded-lg border border-border/70">
                     {portfolio.properties.map((item) => {
                       const property = linkedProperty(item.property)

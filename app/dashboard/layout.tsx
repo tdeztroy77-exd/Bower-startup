@@ -127,7 +127,7 @@ export default async function DashboardLayout({
     <SidebarProvider className="workspace-surface min-h-screen">
       {/* Full-width top bar: workspace switcher on the left, search in the
           middle, account tools on the right — the ClickUp frame. */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-border/70 bg-card/95 supports-[backdrop-filter]:bg-card/85">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-indigo-200/50 bg-gradient-to-r from-white via-indigo-50/50 to-white supports-[backdrop-filter]:bg-white/85">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 shrink items-center gap-1.5">
             <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
@@ -182,7 +182,7 @@ export default async function DashboardLayout({
 
       <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-300 ease-expo md:pl-[calc(var(--bower-rail-w,84px)+var(--bower-sidebar-w,264px))]">
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1520px] px-4 pb-24 pt-5 sm:px-6 md:pb-8 lg:px-10 lg:py-8">
+          <div className="mx-auto w-full max-w-[1280px] px-3 pb-20 pt-3 sm:px-4 md:pb-6 lg:px-6 lg:py-5">
             <TrialBanner />
             {children}
           </div>

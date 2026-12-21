@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, CornerDownLeft } from "lucide-react"
 import {
-  BarChart3, Briefcase, Building2, ClipboardList, Contact, CreditCard, FileStack, FileText,
+  BarChart3, Building2, ClipboardList, Contact, CreditCard, FileStack, FileText,
   GitMerge, LayoutDashboard, Map, Settings, ShieldAlert, Smartphone, StickyNote, Users, Wallet, Wrench,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -28,8 +28,8 @@ const destinations = [
   { name: "Notes", href: "/dashboard/notes", icon: StickyNote, group: "Operations" },
   { name: "Templates", href: "/dashboard/templates", icon: FileStack, group: "Operations" },
   { name: "Reports", href: "/dashboard/reports", icon: BarChart3, group: "Operations" },
-  { name: "Company", href: "/dashboard/company", icon: Briefcase, group: "Organisation" },
-  { name: "Settings", href: "/dashboard/settings", icon: Settings, group: "Organisation" },
+  { name: "Teams", href: "/dashboard/company", icon: Users, group: "Operations" },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings, group: "Operations" },
 ]
 
 /**

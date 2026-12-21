@@ -30,9 +30,11 @@
   --popover: #ffffff;
   --popover-foreground: #151b17;
 
-  /* Bower forest: actions, links, fills, charts, money-positive states. */
-  --primary: #111111;
-  --primary-foreground: #fafafa;
+  /* Bower vibrant: actions, links, fills, charts, money-positive states. */
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --primary-light: #818cf8;
+  --primary-dark: #4f46e5;
 
   /* Soft grey surface for icon tiles and selected states. */
   --secondary: #efefed;
@@ -44,6 +46,14 @@
   /* Clay: the one warm accent, used sparingly. */
   --accent: #f2f2f2;
   --accent-foreground: #111111;
+
+  /* Bright gradient colors for visual interest. */
+  --gradient-1: #6366f1;
+  --gradient-2: #8b5cf6;
+  --gradient-3: #ec4899;
+  --gradient-4: #f59e0b;
+  --gradient-5: #10b981;
+  --gradient-6: #06b6d4;
 
   --destructive: #b0443b;
   --destructive-foreground: #ffffff;
@@ -85,11 +95,11 @@
   --input: #ffffff;
   --ring: #111111;
 
-  --chart-1: #111111;
-  --chart-2: #d9a36a;
-  --chart-3: #a3a3a3;
-  --chart-4: #c08552;
-  --chart-5: #525252;
+  --chart-1: #6366f1;
+  --chart-2: #8b5cf6;
+  --chart-3: #ec4899;
+  --chart-4: #f59e0b;
+  --chart-5: #10b981;
 
   --radius: 0.75rem;
 
@@ -116,8 +126,10 @@
   --popover: #171d18;
   --popover-foreground: #edf1ea;
 
-  --primary: #e5e5e5;
+  --primary: #818cf8;
   --primary-foreground: #0a0a0a;
+  --primary-light: #a5b4fc;
+  --primary-dark: #6366f1;
 
   --secondary: #242424;
   --secondary-foreground: #e5e5e5;
@@ -161,11 +173,11 @@
   --input: #16201a;
   --ring: #e5e5e5;
 
-  --chart-1: #7fc3a4;
-  --chart-2: #d9a36a;
-  --chart-3: #a3a3a3;
-  --chart-4: #c08552;
-  --chart-5: #8a8a8a;
+  --chart-1: #818cf8;
+  --chart-2: #a78bfa;
+  --chart-3: #f472b6;
+  --chart-4: #fbbf24;
+  --chart-5: #34d399;
 
   --sidebar: #141414;
   --sidebar-foreground: #c4c4c4;
@@ -338,7 +350,8 @@
      a forest warmth in the corner so the canvas is not a dead flat sheet. */
   .workspace-surface {
     background:
-      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 60%),
+      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
+      radial-gradient(50rem 20rem at -5% 100%, color-mix(in srgb, #ec4899 8%, transparent), transparent 60%),
       color-mix(in srgb, var(--muted) 32%, var(--background));
   }
 
@@ -564,6 +577,26 @@
   }
   .shadow-glow-strong {
     box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--primary) 58%, transparent);
+  }
+
+  /* Bright gradient utilities. */
+  .gradient-primary {
+    background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2));
+  }
+  .gradient-warm {
+    background: linear-gradient(135deg, var(--gradient-3), var(--gradient-4));
+  }
+  .gradient-cool {
+    background: linear-gradient(135deg, var(--gradient-5), var(--gradient-6));
+  }
+  .gradient-rainbow {
+    background: linear-gradient(135deg, var(--gradient-1), var(--gradient-3), var(--gradient-4));
+  }
+  .text-gradient {
+    background: linear-gradient(135deg, var(--gradient-1), var(--gradient-3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
   .shadow-card {

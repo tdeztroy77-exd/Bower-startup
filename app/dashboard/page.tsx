@@ -5,13 +5,13 @@ import dynamic from "next/dynamic"
 import Link from "next/link"
 import {
   ArrowUpRight,
-  Building2,
+  Building,
   CalendarClock,
-  CircleDollarSign,
+  DollarSign,
   FileText,
   Plus,
   Users,
-  Wrench,
+  Zap,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/dashboard/page-header"
@@ -202,7 +202,7 @@ export default function DashboardPage() {
         meta: `${overdue.tenants} tenant${overdue.tenants === 1 ? "" : "s"} · oldest ${overdue.oldestDueDays} days`,
         value: formatKenyaCurrency(overdue.amount),
         valueLabel: "at stake",
-        icon: CircleDollarSign,
+        icon: DollarSign,
         href: "/dashboard/finances",
         severity: "urgent",
       })
@@ -215,7 +215,7 @@ export default function DashboardPage() {
         meta: "Same-day response required",
         value: String(urgentWorkOrders),
         valueLabel: "open",
-        icon: Wrench,
+        icon: Zap,
         href: "/dashboard/maintenance",
         severity: "urgent",
       })
@@ -275,19 +275,19 @@ export default function DashboardPage() {
   const servicePeak = Math.max(...serviceRows.map((row) => row.value), 1)
 
   return (
-    <div className="dashboard-page-enter space-y-5">
+    <div className="dashboard-page-enter space-y-4">
       <PageHeader
         eyebrow={data?.periodLabel ? `Workspace · ${data.periodLabel}` : "Workspace"}
         title="Overview"
         description="Rent, occupancy and service delivery — one clear view of your portfolio."
         actions={
           <>
-            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+            <Button asChild variant="outline" size="sm" className="rounded-lg bg-card hover:gradient-primary hover:text-white transition-all">
               <Link href="/dashboard/properties/new">
-                <Building2 /> Add property
+                <Building /> Add property
               </Link>
             </Button>
-            <Button asChild size="sm" className="rounded-lg">
+            <Button asChild size="sm" className="rounded-lg gradient-primary text-white shadow-glow">
               <Link href="/dashboard/finances/payments/new">
                 <Plus /> Record payment
               </Link>
@@ -307,7 +307,7 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild className="rounded-lg">
               <Link href="/dashboard/properties/new">
-                <Building2 /> Add your first property
+                <Building /> Add your first property
               </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-lg bg-card">
@@ -405,7 +405,7 @@ export default function DashboardPage() {
                   <div className="h-[132px] animate-pulse rounded-xl bg-muted/50" />
                 ) : data.maintenance.active === 0 ? (
                   <EmptyBlock
-                    icon={Wrench}
+                    icon={Zap}
                     title="The queue is clear"
                     description="Nothing open right now — new requests land here automatically."
                     className="py-6"
