@@ -204,11 +204,11 @@ Tenant: ____________________   Landlord / agent: ____________________`,
   },
 ]
 
-const FORMATS: { value: string; label: string; short: string }[] = [
-  { value: "all", label: "All formats", short: "All" },
-  { value: "text/plain", label: "Plain text", short: "Text" },
-  { value: "text/markdown", label: "Markdown", short: "Markdown" },
-  { value: "application/json", label: "Structured JSON", short: "JSON" },
+const FORMATS: { value: string; label: string }[] = [
+  { value: "all", label: "All formats" },
+  { value: "text/plain", label: "Plain text" },
+  { value: "text/markdown", label: "Markdown" },
+  { value: "application/json", label: "Structured JSON" },
 ]
 
 function formatLabel(format?: string | null): string {
@@ -429,7 +429,6 @@ export default function TemplatesPage() {
   const [templates, setTemplates] = useState<Template[] | null>(null)
   const [view, setView] = useState<"library" | "editor">("library")
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
   const [draft, setDraft] = useState<EditorDraft>({ name: "", description: "", contentFormat: "text/markdown", content: "" })
   const [formatFilter, setFormatFilter] = useState("all")
   const [query, setQuery] = useState("")
@@ -443,11 +442,9 @@ export default function TemplatesPage() {
     try {
       const rows = await apiFetch<Template[]>("/api/templates")
       setTemplates(Array.isArray(rows) ? rows : [])
-      setSelectedTemplateId(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load saved templates")
       setTemplates([])
-      setSelectedTemplateId(null)
     }
   }, [])
 
@@ -499,7 +496,6 @@ export default function TemplatesPage() {
   }
 
   function backToLibrary() {
-    setSelectedTemplateId(null)
     setView("library")
     setError(null)
     setMessage(null)
@@ -670,7 +666,7 @@ export default function TemplatesPage() {
                       <button
                         key={starter.id}
                         type="button"
-                        onClick={() => setDraft({ name: starter.name, description: starter.description, contentFormat: starter.contentFormat, content: starter.content })}
+                        onClick={() => openBlank(starter)}
                         className={cn(
                           "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
                           draft.name === starter.name
@@ -754,7 +750,6 @@ export default function TemplatesPage() {
   }
 
   /* ── Library view (corporate document library) ─────────────────────── */
-  const selectedTemplate = (templates || []).find((t) => t.id === selectedTemplateId) || null
 
   return (
     <div className="dashboard-page-enter space-y-5">
@@ -871,12 +866,12 @@ export default function TemplatesPage() {
           <ul className="divide-y divide-border/60 border-r border-border/60">
             {filtered.map((template) => {
               const format = template.current_version?.content_format || "text/plain"
-              const isActive = selectedTemplateId === template.id
+              const isActive = selectedId === template.id
               return (
                 <li key={template.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedTemplateId(template.id)}
+                    onClick={() => setSelectedId(template.id)}
                     className={cn(
                       "flex w-full items-center gap-3 px-3 py-3 text-left transition-colors",
                       isActive ? "bg-primary/10" : "hover:bg-secondary/40",
@@ -896,18 +891,18 @@ export default function TemplatesPage() {
             })}
           </ul>
           <div className="min-w-0">
-            {selectedTemplate ? (
+            {selected ? (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-3">
                   <div className="min-w-0">
-                    <h2 className="truncate text-[18px] font-semibold text-foreground">{selectedTemplate.name}</h2>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{selectedTemplate.description || "No description yet."}</p>
+                    <h2 className="truncate text-[18px] font-semibold text-foreground">{selected.name}</h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{selected.description || "No description yet."}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={() => openTemplate(selectedTemplate)} className="rounded-lg text-muted-foreground hover:text-foreground">
+                    <Button variant="ghost" size="sm" onClick={() => openTemplate(selected)} className="rounded-lg text-muted-foreground hover:text-foreground">
                       Open
                     </Button>
-                    <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void useTemplate(selectedTemplate)} className="rounded-lg bg-transparent">
+                    <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void useTemplate(selected)} className="rounded-lg bg-transparent">
                       {busy === "use" ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Copy className="mr-1 size-3.5" />}
                       Use
                     </Button>
@@ -915,10 +910,10 @@ export default function TemplatesPage() {
                 </div>
                 <div className="rounded-2xl border border-border/60 bg-muted/40 p-3 sm:p-5">
                   <div className="mx-auto min-h-[360px] max-w-[720px] border-b border-border/60 bg-transparent">
-                    <TemplateSheet content={contentText(selectedTemplate.current_version?.content)} format={selectedTemplate.current_version?.content_format || "text/plain"} />
+                    <TemplateSheet content={contentText(selected.current_version?.content)} format={selected.current_version?.content_format || "text/plain"} />
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground">Updated {formatDate(selectedTemplate.updated_at)}</p>
+                <p className="text-[11px] text-muted-foreground">Updated {formatDate(selected.updated_at)}</p>
               </div>
             ) : (
               <div className="flex h-full min-h-[320px] items-center justify-center border-b border-dashed border-border/60 text-center">
