@@ -15,11 +15,11 @@ export interface RouteAccessPolicy {
 
 const EXTERNAL_API_PATHS = new Set([
   "/api/health",
+  "/api/plans",
   "/api/cron/run",
   "/api/cron/billing",
   "/api/cron/late-fees",
   "/api/cron/sms",
-  "/api/stripe/webhook",
   "/api/auth/session",
   "/api/auth/signout",
   "/api/mpesa/callback",
@@ -33,7 +33,8 @@ export function getRouteAccessPolicy(pathname: string): RouteAccessPolicy {
   const isExternalApi =
     EXTERNAL_API_PATHS.has(pathname) ||
     pathname.startsWith("/api/portal/") ||
-    pathname.startsWith("/api/sign/")
+    pathname.startsWith("/api/sign/") ||
+    pathname.startsWith("/api/webhooks/")
   const isAuthPage =
     pathname.startsWith("/auth/login") ||
     pathname.startsWith("/auth/sign-up")

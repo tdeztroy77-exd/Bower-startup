@@ -15,7 +15,6 @@ type Readiness = {
     callback_https: boolean
     issues: string[]
   }
-  stripe: { configured: boolean }
   billing_database: boolean
 }
 
@@ -68,12 +67,6 @@ export function BillingReadiness() {
       detail: `${data.mpesa.shortcode_type === "till" ? "Till" : "PayBill"} · callback ${
         data.mpesa.callback_host || "not set"
       }`,
-    },
-    {
-      label: "Card payments",
-      value: data.stripe.configured ? "Configured" : "Not configured",
-      ok: data.stripe.configured,
-      detail: "Stripe Checkout for monthly card subscriptions.",
     },
   ]
 

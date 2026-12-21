@@ -15,16 +15,25 @@ export async function applyLateFeesForUser(
 ): Promise<{ applied: number; total: number; skipped: number }> {
   const now = options.now ?? new Date()
 
-  let policy = options.policy
-  if (!policy) {
-    const { data } = await db.from("late_fee_policies").select("*").eq("user_id", userId).maybeSingle()
-    policy = data ? (data as LateFeePolicy) : DEFAULT_POLICY
+  // One default policy per workspace, plus optional per-property overrides.
+  // An invoice uses its property's override when one exists, otherwise the
+  // workspace default.
+  let defaultPolicy: LateFeePolicy = DEFAULT_POLICY
+  const overrides = new Map<string, LateFeePolicy>()
+  if (options.policy) {
+    defaultPolicy = options.policy
+  } else {
+    const { data } = await db.from("late_fee_policies").select("*").eq("user_id", userId)
+    for (const row of (data || []) as Array<LateFeePolicy & { property_id?: string | null }>) {
+      if (row.property_id) overrides.set(row.property_id, row)
+      else defaultPolicy = row
+    }
   }
-  if (!policy.enabled) return { applied: 0, total: 0, skipped: 0 }
+  if (!defaultPolicy.enabled && overrides.size === 0) return { applied: 0, total: 0, skipped: 0 }
 
   const { data: invoices } = await db
     .from("rent_payments")
-    .select("id, amount, due_date, tenant_id, status, late_fee")
+    .select("id, amount, due_date, tenant_id, property_id, status, late_fee")
     .eq("user_id", userId)
     .in("status", ["pending", "late", "partial"])
     .not("due_date", "is", null)
@@ -45,6 +54,11 @@ export async function applyLateFeesForUser(
 
   for (const invoice of invoices as any[]) {
     if (charged.has(invoice.id)) {
+      skipped += 1
+      continue
+    }
+    const policy = overrides.get(invoice.property_id) ?? defaultPolicy
+    if (!policy.enabled) {
       skipped += 1
       continue
     }

@@ -24,7 +24,7 @@ const rows: Array<{ label: string; values: [Value, Value, Value] }> = [
   { label: "Documents with expiry reminders", values: ["no", "no", "yes"] },
   { label: "Owner-ready monthly report", values: ["manual", "no", "yes"] },
   { label: "Export everything you put in", values: ["yes", "no", "yes"] },
-  { label: "One flat monthly price", values: ["free", "free", "KES 2,490"] },
+  { label: "Simple monthly price, no rent commission", values: ["free", "free", "from KES 1,190"] },
 ]
 
 function Cell({ value }: { value: Value }) {

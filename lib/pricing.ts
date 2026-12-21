@@ -1,32 +1,36 @@
 /**
  * Pricing — the single source of truth.
  *
- * Why this file exists: the marketing pricing page, the public /api/plans
- * route, and the seeded `plans` table each used to carry their own copy of
- * the prices. They drifted. The website showed Solo as "Free" and Agency as
- * "Talk to us", while the API returned KES 990 and KES 7,900 for the same
- * two plans. Four surfaces, three different price lists.
+ * Two plans, one flat monthly price each, in Kenyan shillings, no commission
+ * on rent:
  *
- * The model is deliberately simple and deliberately flat:
+ *   STARTER — KES 1,190 per month. Up to 5 properties, 30 tenants.
+ *   PRO     — KES 2,490 per month. Unlimited properties and tenants,
+ *             plus e-signatures, SMS, late fees, automations and the new AI
+ *             tools when they ship.
  *
- *   PRO   — KES 2,490 per month, whether a landlord manages 3 units or 100.
- *
- * New users receive a 14-day trial. There is no free-forever plan and no
- * unit-based pricing tier.
+ * New users receive a 14-day trial on Pro so they can try every feature.
+ * There is no free-forever plan and no per-unit pricing tier.
  *
  * To change pricing, change it HERE and add a migration (see
- * supabase-setup/16-plans-single-price.sql). Do not edit an already-applied
+ * supabase-setup/105-multi-plan-pricing.sql). Do not edit an already-applied
  * migration file to change a price — the patch runner will never re-run it,
  * and the database will keep the old number.
  */
 
-/** The single paid price, in whole KES, per month. */
-export const MONTHLY_PRICE_KES = 2490
+/** Starter price, in whole KES, per month. */
+export const STARTER_PRICE_KES = 1190
+
+/** Pro price, in whole KES, per month. */
+export const PRO_PRICE_KES = 2490
+
+/** Kept for older imports: the headline (Pro) price. */
+export const MONTHLY_PRICE_KES = PRO_PRICE_KES
 
 /** Length of the paid trial offered at sign-up, in days. */
 export const TRIAL_DAYS = 14
 
-export type PlanCode = "pro"
+export type PlanCode = "starter" | "pro"
 
 export interface Plan {
   /** Stable identifier, shared with the `plans.code` column. */
@@ -39,6 +43,7 @@ export interface Plan {
   /** null = unlimited. */
   max_properties: number | null
   max_tenants: number | null
+  max_team_members: number | null
   features: string[]
   cta: string
   href: string
@@ -47,22 +52,46 @@ export interface Plan {
 
 export const PLANS: Plan[] = [
   {
+    code: "starter",
+    name: "Starter",
+    tagline: "For a small landlord getting organised",
+    price: STARTER_PRICE_KES,
+    cadence: "KES / month",
+    max_properties: 5,
+    max_tenants: 30,
+    max_team_members: 2,
+    features: [
+      "Up to 5 properties and 30 tenants",
+      "M-Pesa STK prompts and paybill collection",
+      "Rent invoices, receipts and reconciliation queue",
+      "Tenant records, leases and documents",
+      "Maintenance requests and owner statements",
+      "Reports and CSV/JSON export",
+      "Email support",
+    ],
+    cta: `Start ${TRIAL_DAYS}-day trial`,
+    href: "/auth/sign-up",
+    highlight: false,
+  },
+  {
     code: "pro",
     name: "Pro",
-    tagline: "For landlords running a real portfolio",
-    price: MONTHLY_PRICE_KES,
+    tagline: "For landlords and teams running a full portfolio",
+    price: PRO_PRICE_KES,
     cadence: "KES / month",
     max_properties: null,
     max_tenants: null,
+    max_team_members: 10,
     features: [
-      "Unlimited units and tenants",
-      "M-Pesa paybill and STK collection",
-      "Payment reconciliation queue",
-      "Recurring expenses and document expiry alerts",
-      "Reports, exports and workspace backups",
-      "CSV import for properties and tenants",
-      "Private document storage",
-      "One flat price, with no commission on rent",
+      "Unlimited properties, units and tenants",
+      "Everything in Starter",
+      "Electronic signatures and countersigned copies",
+      "SMS reminders with delivery receipts",
+      "Late fees, including per-property rules",
+      "Automations, time tracking and work schedules",
+      "Accounting exports, backups and audit logs",
+      "New AI tools included as they ship",
+      "Priority support",
     ],
     cta: `Start ${TRIAL_DAYS}-day trial`,
     href: "/auth/sign-up",
@@ -70,7 +99,15 @@ export const PLANS: Plan[] = [
   },
 ]
 
-/** Display helper — keeps "KES 2,490" formatting identical on every surface. */
+export function isPlanCode(value: unknown): value is PlanCode {
+  return PLANS.some((plan) => plan.code === value)
+}
+
+export function getPlan(code: string | null | undefined): Plan | undefined {
+  return PLANS.find((plan) => plan.code === code)
+}
+
+/** Display helper — keeps "KES 1,190" formatting identical on every surface. */
 export function formatPrice(price: number): string {
   return `KES ${price.toLocaleString("en-KE")}`
 }

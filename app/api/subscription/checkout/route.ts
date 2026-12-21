@@ -1,6 +1,7 @@
 import { withAuth, successResponse, errorResponse, HttpError } from "@/lib/api"
 import { darajaPaymentsAvailable, stkPush } from "@/lib/mpesa/daraja"
 import { createClient } from "@supabase/supabase-js"
+import { isPlanCode } from "@/lib/pricing"
 
 /**
  * POST /api/subscription/checkout
@@ -15,7 +16,7 @@ export const POST = withAuth(async (req, { supabase, userId }) => {
   const plan = (body.plan || "").toString()
   const rawPhone = (body.phone || "").toString().trim()
 
-  if (plan !== "pro") throw new HttpError("Bower currently has one subscription plan", 400)
+  if (!isPlanCode(plan)) throw new HttpError("Choose a valid Bower plan", 400)
 
   const phone = rawPhone.replace(/[^\d+]/g, "")
   if (!/^(?:\+?254|0)?7\d{8}$/.test(phone)) {

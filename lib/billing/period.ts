@@ -152,9 +152,8 @@ export function evaluateEntitlement(
 /**
  * Should the renewal job send an M-Pesa prompt for this subscription?
  *
- * Stripe subscriptions renew themselves via Stripe; only M-Pesa needs a
- * prompt. We stop after a few attempts so a dead SIM does not generate
- * prompts forever.
+ * M-Pesa subscriptions need a prompt. We stop after a few attempts so a
+ * dead SIM does not generate prompts forever.
  */
 export function isRenewalDue(row: SubscriptionRow, now = new Date()): boolean {
   if (!row.current_period_end) return false

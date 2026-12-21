@@ -1,6 +1,8 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
 import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
+import { createServiceClient } from "@/lib/supabase/service"
+import { runAutomations } from "@/lib/automations/runner"
 
 const TENANT_FIELDS = [
   "full_name",
@@ -36,7 +38,33 @@ export const GET = withAuth(async (req: NextRequest, { supabase }) => {
 
   const { data, error } = await query
   if (error) return dbError("tenants", error, 500)
-  return successResponse((data ?? []).map((row: Record<string, unknown>) => decryptRow("tenants", row)))
+  const rows = (data ?? []).map((row: Record<string, unknown>) => decryptRow("tenants", row)) as Array<Record<string, any>>
+
+  // Latest signature status per tenant, so the tenant list can show who still
+  // needs to sign without opening each tenant page.
+  const signatureByTenant = new Map<string, "unsigned" | "viewed" | "signed">()
+  const ids = rows.map((row) => String(row.id || "")).filter(Boolean)
+  if (ids.length) {
+    const service = createServiceClient()
+    if (service) {
+      const { data: requests } = await service
+        .from("esign_requests")
+        .select("tenant_id, status, created_at")
+        .in("tenant_id", ids)
+        .order("created_at", { ascending: false })
+      for (const request of requests || []) {
+        if (!request.tenant_id || signatureByTenant.has(request.tenant_id)) continue
+        // A withdrawn request does not count; keep looking at older ones.
+        if (request.status === "void") continue
+        signatureByTenant.set(
+          request.tenant_id,
+          request.status === "signed" ? "signed" : request.status === "viewed" ? "viewed" : "unsigned",
+        )
+      }
+    }
+  }
+
+  return successResponse(rows.map((row) => ({ ...row, signature_status: signatureByTenant.get(String(row.id || "")) || "unsigned" })))
 })
 
 export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
@@ -87,5 +115,13 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .single()
 
   if (error) return dbError("tenants", error, 500)
+
+  await runAutomations(userId, "tenant.created", {
+    tenant_id: data.id,
+    tenant_name: fullName,
+    property_id: propertyId,
+    link: `/dashboard/tenants/${data.id}`,
+  })
+
   return successResponse(decryptRow("tenants", data), 201)
 })

@@ -755,7 +755,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $$
 declare
   v_parent_user_id uuid;
   v_parent_company_id uuid;

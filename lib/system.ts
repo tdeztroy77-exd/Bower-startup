@@ -65,7 +65,9 @@ export const BACKUP_TABLES = [
   "automations",
   "time_entries",
   "work_schedules",
+  "automation_runs",
   "audit_log",
+  "teams",
 ] as const
 
 export type BackupTable = (typeof BACKUP_TABLES)[number]
@@ -79,7 +81,7 @@ export type BackupTable = (typeof BACKUP_TABLES)[number]
  * the `system_version.schema_version` row in the DB. When lower, the
  * patch runner knows there are migrations to apply.
  */
-export const CURRENT_SCHEMA_VERSION = 15
+export const CURRENT_SCHEMA_VERSION = 18
 
 export const APP_VERSION = "5.0.0"
 export const APP_NAME = "Bower"
@@ -135,6 +137,23 @@ export const PATCH_LOG: PatchDescriptor[] = [
   { id: "p_2026_11_006", description: "Company workspace: member directory, tokenised invitations, presence, team calendar, company notifications", sql: "26-company-directory.sql", kind: "schema" },
   { id: "p_2026_12_001", description: "Company platform: landlord allocation, member capacity, company-scoped properties/tenants/maintenance, company tasks, notification actors", sql: "27-company-platform.sql", kind: "schema" },
   { id: "p_2026_12_002", description: "Company chat: channels, messages, read cursors, landlord channels", sql: "28-company-chat.sql", kind: "schema" },
+  { id: "p_2026_12_003", description: "Settings tables: audit log, spaces, task types RLS", sql: "92-settings-tables-rls.sql", kind: "schema" },
+  { id: "p_2026_12_004", description: "Personal chat messages", sql: "93-chat-messages.sql", kind: "schema" },
+  { id: "p_2026_12_005", description: "OAuth connections: encrypted provider tokens", sql: "94-oauth-connections.sql", kind: "schema" },
+  { id: "p_2026_12_006", description: "Chat messages soft delete", sql: "95-chat-messages-soft-delete.sql", kind: "schema" },
+  { id: "p_2026_12_007", description: "Chat messages realtime publication", sql: "96-chat-messages-realtime.sql", kind: "config" },
+  { id: "p_2026_12_008", description: "Two-factor authentication (TOTP)", sql: "97-two-factor.sql", kind: "schema" },
+  { id: "p_2026_12_009", description: "Automations rules and runs", sql: "98-automations.sql", kind: "schema" },
+  { id: "p_2026_12_010", description: "Time tracking entries", sql: "99-time-entries.sql", kind: "schema" },
+  { id: "p_2026_12_011", description: "Work schedules", sql: "100-work-schedules.sql", kind: "schema" },
+  { id: "p_2026_12_012", description: "Teams: shared ownership groups", sql: "101-teams.sql", kind: "schema" },
+  { id: "p_2026_12_013", description: "User preferences storage and countersigned e-sign email status", sql: "102-preferences-and-countersign.sql", kind: "schema" },
+  { id: "p_2026_12_014", description: "SMS delivery receipts: delivered status and provider reference index", sql: "103-sms-delivery-receipts.sql", kind: "schema" },
+  { id: "p_2026_12_015", description: "Per-property late-fee policy override", sql: "104-property-late-fee-policy.sql", kind: "schema" },
+  { id: "p_2026_12_016", description: "Two plans: Starter (KES 1,190) and Pro (KES 2,490)", sql: "105-multi-plan-pricing.sql", kind: "config" },
+  { id: "p_2026_12_017", description: "Automation run log for the automation runtime", sql: "106-automations-runtime.sql", kind: "schema" },
+  { id: "p_2026_12_018", description: "Link maintenance requests to spaces and task types", sql: "107-maintenance-space-and-type.sql", kind: "schema" },
+  { id: "p_2026_12_019", description: "Store per-account M-Pesa Daraja credentials on paybills", sql: "108-paybill-credentials.sql", kind: "schema" },
 ]
 
 export function describePatches(): Array<{ id: string; description: string; kind: string }> {

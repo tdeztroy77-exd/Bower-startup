@@ -87,8 +87,8 @@ export type Integration = {
 
 /**
  * Only integrations that exist in the product. M-Pesa (Daraja) drives paybill
- * collection, STK prompts and reconciliation. Stripe handles subscription card
- * payments. Nothing else is wired in yet, so nothing else is listed.
+ * collection, STK prompts and reconciliation. Nothing else is wired in yet, so
+ * nothing else is listed.
  */
 export const integrations: Integration[] = [
   {
@@ -97,13 +97,6 @@ export const integrations: Integration[] = [
     description: "Paybill collection, STK Push prompts, C2B callbacks and payment reconciliation.",
     status: "Live",
     href: "https://developer.safaricom.co.ke",
-  },
-  {
-    name: "Stripe",
-    category: "Payments",
-    description: "Card payments for your Bower subscription, with receipts in billing history.",
-    status: "Live",
-    href: "https://stripe.com",
   },
 ]
 

@@ -1,15 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowUpRight, CreditCard, Plug, Smartphone } from "lucide-react"
+import { ArrowUpRight, Plug, Smartphone } from "lucide-react"
 import { integrations } from "@/lib/content/site"
 import { CtaBand, Pill, Section } from "@/components/marketing/blocks"
 
 export const metadata: Metadata = {
   title: "Integrations — Bower",
-  description: "M-Pesa collection and Stripe subscription payments — the integrations that exist today.",
+  description: "M-Pesa collection — the integration that exists today.",
 }
 
-const iconFor = (name: string) => (name.toLowerCase().includes("stripe") ? CreditCard : Smartphone)
+const iconFor = (name: string) => Smartphone
 
 export default function IntegrationsPage() {
   return (
@@ -21,7 +21,7 @@ export default function IntegrationsPage() {
             Two integrations. Both real.
           </h1>
           <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground">
-            Rent moves through M-Pesa, and subscriptions can be paid by card through Stripe. We will add
+            Rent moves through M-Pesa, and subscriptions are paid through M-Pesa. We will add
             another integration when it is genuinely finished — not to fill a logo wall.
           </p>
         </div>

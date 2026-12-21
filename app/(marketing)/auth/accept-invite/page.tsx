@@ -94,7 +94,6 @@ export default async function AcceptInvitePage({
       </div>
 
       <div className="flex items-center justify-center gap-3 text-[11px] text-muted-foreground">
-        <span>© {new Date().getFullYear()} Bower</span>
         <Link href="/legal/privacy" className="hover:text-foreground">Privacy</Link>
         <Link href="/legal/terms" className="hover:text-foreground">Terms</Link>
       </div>

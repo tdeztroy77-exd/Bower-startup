@@ -256,6 +256,17 @@ export default function TenantsPage() {
                   </div>
                 </dl>
 
+                <div className="flex items-center justify-between gap-2 px-4 pb-3">
+                  <span className="text-[11px] text-muted-foreground">Document signature</span>
+                  {tenant.signature_status === "signed" ? (
+                    <StatusPill tone="success" dot>signed</StatusPill>
+                  ) : tenant.signature_status === "viewed" ? (
+                    <StatusPill tone="warning" dot>viewed</StatusPill>
+                  ) : (
+                    <StatusPill tone="neutral" dot>unsigned</StatusPill>
+                  )}
+                </div>
+
                 <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5">
                   <span className="truncate text-[11px] text-muted-foreground">
                     {hasEmail && tenant.phone ? tenant.phone : `Ref ${String(tenant.id).slice(0, 8).toUpperCase()}`}

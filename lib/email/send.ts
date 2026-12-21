@@ -31,6 +31,8 @@ export interface SendEmailInput {
   /** Overrides the default From address. */
   from?: string
   replyTo?: string
+  /** Files to attach. `content` is base64, as Resend expects. */
+  attachments?: Array<{ filename: string; content: string }>
 }
 
 export interface SendEmailResult {
@@ -91,6 +93,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         html: input.html,
         text: input.text,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
       }),
     })
 

@@ -3,7 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Check, CreditCard, LifeBuoy, Sparkles, TriangleAlert } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
-import { PLANS, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
+import { PLANS, TRIAL_DAYS, formatPrice, getPlan } from "@/lib/pricing"
 import { SubscriptionControls } from "@/components/subscription-controls"
 import { BillingControls } from "@/components/billing-controls"
 import { BillingReadiness } from "@/components/billing-readiness"
@@ -101,7 +101,7 @@ export default async function BillingPage({
     .order("created_at", { ascending: false })
     .limit(20)
 
-  const plan = PLANS[0]
+  const plan = getPlan(status?.plan) || PLANS[0]
   const row: SubscriptionRow | null = status
     ? {
         status: status.is_trialing
@@ -235,11 +235,9 @@ export default async function BillingPage({
                 <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2">
                   <dt className="text-muted-foreground">Payment method</dt>
                   <dd className="font-medium capitalize text-foreground">
-                    {status?.payment_method === "stripe"
-                      ? "Card (Stripe)"
-                      : status?.payment_method
-                        ? "M-Pesa"
-                        : "None on file"}
+                    {status?.payment_method
+                      ? "M-Pesa"
+                      : "None on file"}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2">
@@ -297,10 +295,10 @@ export default async function BillingPage({
 
       <Panel
         title="Your plan"
-        description={`${TRIAL_DAYS}-day trial, then one flat monthly price`}
+        description={`${TRIAL_DAYS}-day trial on Pro, then pick Starter or Pro`}
         action={
           <span className="rounded-full bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-secondary-foreground">
-            Everything included
+            {plan.name}
           </span>
         }
       >
@@ -308,7 +306,9 @@ export default async function BillingPage({
           <div>
             <p className="text-[30px] font-semibold leading-none tracking-[-0.04em] tabular text-foreground">
               {formatPrice(plan.price)}
-              <span className="ml-1.5 text-[12.5px] font-medium tracking-normal text-muted-foreground">/ month</span>
+              <span className="ml-1.5 text-[12.5px] font-medium tracking-normal text-muted-foreground">
+                / month
+              </span>
             </p>
             <p className="mt-2 max-w-md text-[12.5px] leading-5 text-muted-foreground">{plan.tagline}</p>
           </div>
@@ -326,6 +326,46 @@ export default async function BillingPage({
               {feature}
             </p>
           ))}
+        </div>
+      </Panel>
+
+      <Panel title="Plans" description="Switch or upgrade at any time. Unused time is kept.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {PLANS.map((option) => {
+            const isCurrent = option.code === status?.plan
+            const href = `/dashboard/billing/checkout?plan=${option.code}${status?.payment_phone ? `&phone=${encodeURIComponent(status.payment_phone)}` : ""}`
+            return (
+              <div
+                key={option.code}
+                className={`flex flex-col rounded-xl border p-4 ${isCurrent ? "border-primary/40 bg-secondary/40" : "border-border/70 bg-background"}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[15px] font-semibold text-foreground">{option.name}</p>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">{option.tagline}</p>
+                  </div>
+                  {isCurrent ? (
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">Current</span>
+                  ) : null}
+                </div>
+                <p className="mt-3 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular text-foreground">
+                  {formatPrice(option.price)}
+                  <span className="ml-1.5 text-[12px] font-medium tracking-normal text-muted-foreground">/ month</span>
+                </p>
+                <ul className="mt-3 flex-1 space-y-1.5 border-t border-border/60 pt-3">
+                  {option.features.slice(0, 5).map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-[12px] leading-5 text-muted-foreground">
+                      <Check className="mt-0.5 size-3 shrink-0 text-primary" strokeWidth={2.8} />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <Button asChild size="sm" variant={isCurrent ? "outline" : "default"} className="mt-4 rounded-lg">
+                  <Link href={href}>{isCurrent ? "Renew this plan" : `Choose ${option.name}`}</Link>
+                </Button>
+              </div>
+            )
+          })}
         </div>
       </Panel>
 

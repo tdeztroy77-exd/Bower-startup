@@ -20,8 +20,8 @@ const assets = [
 const facts = [
   ["Product", "Property operations workspace for landlords and agencies"],
   ["Based", "Nairobi, Kenya"],
-  ["Payment rails", "M-Pesa (Safaricom Daraja) and card via Stripe"],
-  ["Pricing", "One plan, KES 2,490 per month, 14-day trial"],
+  ["Payment rails", "M-Pesa (Safaricom Daraja)"],
+  ["Pricing", "Starter KES 1,190 and Pro KES 2,490 per month, 14-day trial"],
 ]
 
 export default function PressPage() {

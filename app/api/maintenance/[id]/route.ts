@@ -1,10 +1,13 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
+import { runAutomations } from "@/lib/automations/runner"
 
 const MAINTENANCE_FIELDS = [
   "property_id",
   "tenant_id",
   "unit_id",
+  "space_id",
+  "task_type_id",
   "management_arrangement_id",
   "assigned_member_id",
   "title",
@@ -34,7 +37,7 @@ export const GET = withAuth(async (_req, { supabase }, params) => {
   return successResponse(row)
 })
 
-export const PUT = withAuth(async (req, { supabase }, params) => {
+export const PUT = withAuth(async (req, { supabase, userId }, params) => {
   const body = await req.json().catch(() => null)
   const fields = pickFields<Record<string, any>>(body, MAINTENANCE_FIELDS)
 
@@ -47,6 +50,8 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   if (fields.actual_cost !== undefined) update.actual_cost = toNumberOrNull(fields.actual_cost)
   if (fields.tenant_id !== undefined) update.tenant_id = blankToNull(fields.tenant_id)
   if (fields.unit_id !== undefined) update.unit_id = blankToNull(fields.unit_id)
+  if (fields.space_id !== undefined) update.space_id = blankToNull(fields.space_id)
+  if (fields.task_type_id !== undefined) update.task_type_id = blankToNull(fields.task_type_id)
   if (fields.management_arrangement_id !== undefined) update.management_arrangement_id = blankToNull(fields.management_arrangement_id)
   if (fields.assigned_member_id !== undefined) update.assigned_member_id = blankToNull(fields.assigned_member_id)
   if (fields.scheduled_date !== undefined) update.scheduled_date = blankToNull(fields.scheduled_date)
@@ -66,6 +71,20 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   if (!data) return errorResponse("Maintenance request not found", 404)
   const row = decryptRow("maintenance_requests", data as Record<string, any>)
   if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+
+  const payload = {
+    maintenance_id: row.id,
+    title: row.title,
+    status: row.status,
+    priority: row.priority,
+    link: `/dashboard/maintenance/${row.id}`,
+  }
+  if (fields.status !== undefined) {
+    await runAutomations(userId, "maintenance.status_changed", payload)
+  } else {
+    await runAutomations(userId, "maintenance.updated", payload)
+  }
+
   return successResponse(row)
 })
 

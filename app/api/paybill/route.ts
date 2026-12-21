@@ -16,6 +16,7 @@ const CreateSchema = z.object({
   type: Type,
   property_ids: z.array(z.string().uuid()).min(1).max(50),
   c2b_validation_url: z.string().url().optional(),
+  credentials: z.record(z.string(), z.any()).optional(),
 }).superRefine((value, context) => {
   const digits = value.number.replace(/\\s+/g, "")
   const valid = value.type === "till" ? /^\\d{6}$/.test(digits) : /^\\d{5,7}$/.test(digits)
@@ -49,7 +50,7 @@ export const POST = withAuth(async (request, { userId }) => {
   const { createServiceClient } = await import("@/lib/supabase/service")
   const supabase = createServiceClient()
   if (!supabase) return NextResponse.json({ error: "Payment service is temporarily unavailable." }, { status: 503 })
-  const { data: account, error } = await supabase.from("paybills").insert({ user_id: userId, label: parsed.data.label, number, type: parsed.data.type, c2b_validation_url: parsed.data.c2b_validation_url || null }).select("id, label, number, type, active, created_at").single()
+  const { data: account, error } = await supabase.from("paybills").insert({ user_id: userId, label: parsed.data.label, number, type: parsed.data.type, c2b_validation_url: parsed.data.c2b_validation_url || null, credentials: parsed.data.credentials || null }).select("id, label, number, type, active, created_at").single()
   if (error?.code === "23505") return NextResponse.json({ error: "That account is already configured." }, { status: 409 })
   if (error) return NextResponse.json({ error: "Could not save this payment account." }, { status: 500 })
   const { data: properties } = await supabase.from("properties").select("id").eq("user_id", userId).in("id", parsed.data.property_ids)

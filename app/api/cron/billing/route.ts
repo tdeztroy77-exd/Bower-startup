@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { darajaConfigured, darajaMockMode, stkPush } from "@/lib/mpesa/daraja"
 import { billingConfigured, billingDb, notifyUser } from "@/lib/billing/server"
+import { timingSafeEqualString } from "@/lib/api/secure-compare"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -15,8 +16,7 @@ export const dynamic = "force-dynamic"
  *   3. send M-Pesa renewal prompts for subscriptions that renew automatically
  *   4. nudge past-due accounts once a day
  *
- * Stripe renewals do not appear here: Stripe charges on its own schedule and
- * the webhook applies the result. This job is the M-Pesa equivalent.
+ * This job is the M-Pesa renewal rail.
  *
  * Auth: `Authorization: Bearer $BILLING_CRON_SECRET` (falling back to
  * `CRON_SECRET`). In production an unset secret is a hard failure.
@@ -27,7 +27,7 @@ function authorised(req: NextRequest): boolean {
   const header = req.headers.get("authorization") || ""
   const headerSecret = header.replace(/^Bearer\s+/i, "").trim()
   const alt = req.headers.get("x-cron-secret") || ""
-  return headerSecret === expected || alt === expected
+  return timingSafeEqualString(headerSecret, expected) || timingSafeEqualString(alt, expected)
 }
 
 async function run(request: NextRequest) {

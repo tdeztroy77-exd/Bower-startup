@@ -29,9 +29,6 @@ export const GET = withAuth(async () => {
       callback_https: /^https:\/\//i.test(cfg.callbackUrl),
       issues: darajaConfigIssues(),
     },
-    stripe: {
-      configured: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET),
-    },
     billing_database: billingConfigured(),
   })
 })

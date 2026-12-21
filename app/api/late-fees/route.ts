@@ -9,14 +9,18 @@ import { decryptRow } from "@/lib/crypto/pii-columns"
  * GET /api/late-fees — current policy and recent charges.
  * PATCH /api/late-fees — update the policy (service role; browser cannot write).
  */
-export const GET = withAuth(async (_request, { userId }) => {
+export const GET = withAuth(async (request, { userId }) => {
   const supabase = await createClient()
-  const { data: policy, error } = await supabase
+  const propertyId = new URL(request.url).searchParams.get("property_id") || null
+  const { data: policies, error } = await supabase
     .from("late_fee_policies")
     .select("*")
     .eq("user_id", userId)
-    .maybeSingle()
   if (error) return dbError("late-fees policy", error, 500)
+  const rows = (policies || []) as any[]
+  const matching = rows.find((row) => (row.property_id || null) === propertyId) || null
+  const fallback = rows.find((row) => !row.property_id) || null
+  const overrides = rows.filter((row) => Boolean(row.property_id))
 
   const { data: charges } = await supabase
     .from("late_fee_charges")
@@ -26,13 +30,25 @@ export const GET = withAuth(async (_request, { userId }) => {
     .limit(10)
 
   const safeCharges = (charges || []).map((source: any) => ({ ...source, tenants: source.tenants ? decryptRow("tenants", source.tenants) : source.tenants }))
-  return successResponse({ policy: policy || DEFAULT_POLICY, charges: safeCharges })
+  return successResponse({ policy: matching || fallback || DEFAULT_POLICY, is_override: Boolean(matching), overrides, charges: safeCharges })
 })
 
 export const PATCH = withAuth(async (request, { userId }) => {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const service = createServiceClient()
   if (!service) return errorResponse("Late fees are not configured", 503)
+
+  const propertyId = typeof body.property_id === "string" && body.property_id.trim() ? body.property_id.trim() : null
+  if (propertyId) {
+    const { data: property, error: propertyError } = await service
+      .from("properties")
+      .select("id")
+      .eq("id", propertyId)
+      .eq("user_id", userId)
+      .maybeSingle()
+    if (propertyError) return dbError("late-fees property lookup", propertyError, 500)
+    if (!property) throw new HttpError("That property is not in your workspace", 404)
+  }
 
   const enabled = body.enabled === true
   const graceDays = Number(body.grace_days)
@@ -59,6 +75,7 @@ export const PATCH = withAuth(async (request, { userId }) => {
     .upsert(
       {
         user_id: userId,
+        property_id: propertyId,
         enabled,
         grace_days: Math.round(graceDays),
         fee_type: feeType,
@@ -67,7 +84,7 @@ export const PATCH = withAuth(async (request, { userId }) => {
         cap,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "user_id" },
+      { onConflict: "user_id,property_id" },
     )
     .select()
     .single()

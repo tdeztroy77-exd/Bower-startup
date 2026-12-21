@@ -46,7 +46,6 @@ export async function GET() {
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />
     <description>${escape(FEED_DESCRIPTION)}</description>
     <language>en-GB</language>
-    <copyright>© ${new Date().getUTCFullYear()} Bower</copyright>
     <ttl>60</ttl>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     ${items}

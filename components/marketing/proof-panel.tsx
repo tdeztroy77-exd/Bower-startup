@@ -18,7 +18,7 @@ const proof = [
   },
   {
     title: "The price, in full",
-    body: "One flat monthly price in KES. No commission on rent, no setup fee, no per-feature paywall.",
+    body: "Two flat monthly prices in KES. No commission on rent, no setup fee, no per-feature paywall.",
     href: "/pricing",
     label: "See the price",
   },

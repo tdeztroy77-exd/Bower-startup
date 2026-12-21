@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label"
 import {
   ArrowLeft,
   CheckCircle2,
-  CreditCard,
   Loader2,
   Lock,
   ShieldCheck,
@@ -30,7 +29,7 @@ interface Plan {
 export default function CheckoutPage() {
   const router = useRouter()
   const search = useSearchParams()
-  const planCode = search.get("plan") || "pro"
+  const planCode = search.get("plan") || "starter"
   const [plan, setPlan] = useState<Plan | null>(null)
   const [phone, setPhone] = useState(search.get("phone") || "")
   const [pushing, setPushing] = useState(false)
@@ -38,7 +37,6 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null)
   const [desc, setDesc] = useState<string | null>(null)
   const [pollHandle, setPollHandle] = useState<ReturnType<typeof setInterval> | null>(null)
-  const [cardLoading, setCardLoading] = useState(false)
 
   useEffect(() => {
     fetch("/api/plans")
@@ -56,24 +54,6 @@ export default function CheckoutPage() {
       if (pollHandle) clearInterval(pollHandle)
     }
   }, [pollHandle])
-
-  const payByCard = async () => {
-    setError(null)
-    setCardLoading(true)
-    try {
-      const response = await fetch("/api/subscription/stripe-checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan: planCode }),
-      })
-      const data = await response.json()
-      if (!response.ok || !data.url) throw new Error(data.error || "Card checkout is unavailable right now")
-      window.location.assign(data.url)
-    } catch (e: any) {
-      setError(e.message)
-      setCardLoading(false)
-    }
-  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -138,7 +118,7 @@ export default function CheckoutPage() {
         <PageHeader
           eyebrow="Subscription"
           title={`Subscribe to ${plan?.name || "Bower"}`}
-          description="M-Pesa or card payment."
+          description="M-Pesa payment."
         />
       </div>
 
@@ -171,7 +151,7 @@ export default function CheckoutPage() {
 
           <div className="mt-5 space-y-2 border-t border-border/70 pt-4 text-[11.5px] text-muted-foreground">
             <p className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-primary" /> Card details never touch our servers
+              <ShieldCheck className="size-3.5 text-primary" /> Payments go through M-Pesa
             </p>
             <p className="flex items-center gap-1.5">
               <Lock className="size-3.5 text-primary" /> M-Pesa PIN is entered on your phone
@@ -250,27 +230,6 @@ export default function CheckoutPage() {
                 <Smartphone className="size-4" />
                 Send the M-Pesa prompt
               </Button>
-
-              <div className="relative py-1 text-center">
-                <span className="absolute left-0 right-0 top-1/2 border-t border-border" />
-                <span className="relative bg-card px-2 text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
-                  or
-                </span>
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 w-full rounded-xl bg-card"
-                onClick={payByCard}
-                disabled={cardLoading || !plan}
-              >
-                {cardLoading ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
-                Pay by card
-              </Button>
-              <p className="text-center text-[11px] text-muted-foreground">
-                Card payments are processed by Stripe. You stay on Stripe&apos;s page until it completes.
-              </p>
             </form>
           )}
         </Panel>

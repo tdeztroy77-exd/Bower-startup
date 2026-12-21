@@ -147,7 +147,11 @@ export default async function ReportsPage({
                 </Link>
               ))}
             </div>
-            {!selectedPortfolio ? <OwnerStatementButton /> : null}
+            {!selectedPortfolio ? (
+              <OwnerStatementButton
+                properties={((properties.data || []) as any[]).map((row) => ({ id: row.id, name: row.name }))}
+              />
+            ) : null}
             {!selectedPortfolio ? <Link
               href="/api/export?format=csv"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12px] font-medium text-foreground hover:border-primary/30 hover:text-primary"

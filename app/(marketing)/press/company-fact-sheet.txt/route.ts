@@ -10,7 +10,7 @@
  * cannot drift from the site.
  */
 import { BRAND } from "@/lib/brand"
-import { MONTHLY_PRICE_KES, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
+import { PLANS, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
 import { APP_NAME, APP_VERSION } from "@/lib/system"
 
 export const dynamic = "force-static"
@@ -49,9 +49,10 @@ function factSheet(): string {
     "",
     "PRICING",
     "",
-    `  One plan: ${APP_NAME} Pro — ${formatPrice(MONTHLY_PRICE_KES)} per month,`,
-    `  regardless of portfolio size. Every new workspace starts with a`,
-    `  ${TRIAL_DAYS}-day trial. No credit card required to start.`,
+    `  Two plans: ${APP_NAME} Starter — ${formatPrice(PLANS[0].price)} per month,`,
+    `  and ${APP_NAME} Pro — ${formatPrice(PLANS[1].price)} per month.`,
+    `  Every new workspace starts with a ${TRIAL_DAYS}-day Pro trial.`,
+    `  No credit card required to start.`,
     "",
     "QUESTIONS",
     "",

@@ -1,11 +1,14 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
 import { decryptRow, encryptRow } from "@/lib/crypto/pii-columns"
+import { runAutomations } from "@/lib/automations/runner"
 
 const MAINTENANCE_FIELDS = [
   "property_id",
   "tenant_id",
   "unit_id",
+  "space_id",
+  "task_type_id",
   "management_arrangement_id",
   "assigned_member_id",
   "title",
@@ -65,6 +68,8 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     property_id: propertyId,
     company_id: property.company_id,
     unit_id: blankToNull(fields.unit_id),
+    space_id: blankToNull(fields.space_id),
+    task_type_id: blankToNull(fields.task_type_id),
     management_arrangement_id: blankToNull(fields.management_arrangement_id),
     assigned_member_id: blankToNull(fields.assigned_member_id),
     tenant_id: blankToNull(fields.tenant_id),
@@ -89,5 +94,13 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
   if (error) return dbError("maintenance", error, 500)
   const row = decryptRow("maintenance_requests", data as Record<string, any>)
   if (row.tenants) row.tenants = decryptRow("tenants", row.tenants)
+
+  await runAutomations(userId, "maintenance.created", {
+    maintenance_id: row.id,
+    title: row.title,
+    priority: row.priority,
+    link: `/dashboard/maintenance/${row.id}`,
+  })
+
   return successResponse(row, 201)
 })

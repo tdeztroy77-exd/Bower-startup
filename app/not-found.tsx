@@ -5,7 +5,7 @@ import { MarketingHeader, MarketingFooter } from "@/components/marketing-site"
 const links = [
   { label: "Home", href: "/", description: "What Bower is" },
   { label: "Features", href: "/features", description: "Every workflow in the product" },
-  { label: "Pricing", href: "/pricing", description: "One plan, one price" },
+  { label: "Pricing", href: "/pricing", description: "Starter KES 1,190, Pro KES 2,490" },
   { label: "Help centre", href: "/help", description: "Answers to common questions" },
 ]
 

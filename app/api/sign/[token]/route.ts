@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 import { loadSignRequest, toSignView } from "@/lib/esign/request"
 import { appendSignatureCertificate, sha256 } from "@/lib/esign/signature"
+import { sendCountersignedCopy } from "@/lib/esign/countersign"
 import { renderTemplate } from "@/lib/templates/templates"
 import {
   encryptDocumentOriginalFileName,
@@ -114,7 +115,27 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ token:
         metadata: { request_id: loaded.request.id, document_id: loaded.documentId, signed_version_id: finalizedVersionId },
       })
 
+      // Email the signed copy to both parties. Best effort: a mail failure must
+      // never undo a recorded signature.
+      let countersignedStatus: "sent" | "failed" | "skipped" = "skipped"
+      try {
+        countersignedStatus = await sendCountersignedCopy({
+          service: loaded.service,
+          requestId: loaded.request.id,
+          ownerId: loaded.request.user_id,
+          workspaceId: loaded.workspaceId,
+          documentId: loaded.documentId,
+          signedVersionId: finalizedVersionId,
+          documentTitle: loaded.documentTitle || "Document",
+          signed,
+          signerEmail: loaded.recipientEmail,
+        })
+      } catch (error) {
+        console.error("[sign] countersigned copy email failed", error)
+      }
+
       return NextResponse.json({
+        countersigned_email_status: countersignedStatus,
         ok: true,
         signed_at: signedAt,
         document_hash: signedHash,

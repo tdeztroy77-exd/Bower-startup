@@ -29,6 +29,10 @@ import { TwoFactorManager } from "@/components/settings/two-factor-manager"
 import { AutomationsManager } from "@/components/settings/automations-manager"
 import { TimeEntriesManager } from "@/components/settings/time-entries-manager"
 import { WorkSchedulesManager } from "@/components/settings/work-schedules-manager"
+import { PaybillAccountForm } from "@/components/paybill-account-form"
+import { TeamManager } from "@/components/settings/team-manager"
+import { ThemePreference } from "@/components/settings/theme-preference"
+import { isEmailConfigured, fromAddress } from "@/lib/email/send"
 import { SignOutAllDevicesButton } from "@/components/settings/sign-out-all-devices-button"
 import {
   updateProfile,
@@ -112,21 +116,19 @@ function CategoryTitle({ children }: { children: React.ReactNode }) {
   )
 }
 
-const spaces = [
-  { name: "Maintenance", owner: "Dez Troy", shared: "Everyone in workspace" },
-  { name: "Finance", owner: "Dez Troy", shared: "Finance team" },
+const connectedApps: string[] = []
+
+const appConnections = [
+  { key: "google", name: "Google Calendar", description: "Add company events to your calendar." },
+  { key: "slack", name: "Slack", description: "Send workspace notifications to Slack." },
+  { key: "quickbooks", name: "QuickBooks", description: "Connection for your accountant's books." },
 ]
-
-const taskTypes = ["Task", "Bug", "Feature", "Maintenance request"]
-
-const connectedApps = ["Stripe"]
 
 // Only services with real credentials or stored links count as connected.
 const connectionConfigured: Record<string, boolean> = {
   Slack: false,
   "Google Calendar": false,
   QuickBooks: false,
-  Stripe: Boolean(process.env.STRIPE_SECRET_KEY),
 }
 
 export default async function SettingsPage({
@@ -190,6 +192,7 @@ export default async function SettingsPage({
     "Your workspace"
   const notificationPreferences = (profile?.notification_preferences as Record<string, boolean> | null) || {}
   const savedPrefs = (profile?.preferences as Record<string, string> | null) || {}
+  const emailReady = isEmailConfigured()
 
   const [propertiesCount, tenantsCount, paymentsCount] = await Promise.all([
     supabase.from("properties").select("id", { count: "exact", head: true }).eq("user_id", user.id),
@@ -202,8 +205,12 @@ export default async function SettingsPage({
     : { data: [] }
   const auditHasMore = section === "admin-audit" && (auditLogs?.length ?? 0) >= 20
 
-  const { data: teamMembers } = section === "admin-roles"
+  const { data: teamMembers } = section === "admin-roles" || section === "admin-team"
     ? await supabase.from("team_members").select("id, name, email, role, status, job_title, avatar_url").order("name")
+    : { data: [] }
+
+  const { data: dbTeams } = section === "admin-team"
+    ? await supabase.from("teams").select("id, name, description, member_ids, created_at").eq("user_id", user.id).order("created_at", { ascending: false })
     : { data: [] }
 
   const { data: dbSpaces } = section === "features-spaces"
@@ -223,7 +230,7 @@ export default async function SettingsPage({
     ? await supabase.from("subscriptions").select("plan_code, plans(name)").eq("user_id", user.id).maybeSingle()
     : { data: null }
 
-  const { data: dbConnections } = section === "admin-connections"
+  const { data: dbConnections } = section === "admin-connections" || section === "integrations-apps"
     ? await supabase.from("oauth_connections").select("provider, account_email, expires_at").eq("user_id", user.id)
     : { data: [] }
 
@@ -288,9 +295,7 @@ export default async function SettingsPage({
 
       {section === "admin-team" && (
 <SettingsCard id="admin-team" title="Team" description="Team structure and shared ownership.">
-        <div className="px-5 py-4">
-          <p className="text-[13px] text-muted-foreground">Create teams and assign shared spaces, tasks and reports.</p>
-        </div>
+        <TeamManager initial={(dbTeams as any) || []} members={(teamMembers as any) || []} />
       </SettingsCard>
 )}
 
@@ -299,7 +304,7 @@ export default async function SettingsPage({
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <p className="text-[13.5px] font-medium text-foreground">Current plan: {(upgradeSub as any)?.plans?.name || (upgradeSub as any)?.plan_code || "Starter"}</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Upgrade for more spaces, automations and storage.</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Starter is KES 1,190 a month. Pro is KES 2,490 and adds e-sign, SMS, late fees, automations and new AI tools.</p>
           </div>
           <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/billing">Upgrade plan</Link></Button>
         </div>
@@ -311,6 +316,14 @@ export default async function SettingsPage({
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <p className="text-[13px] text-muted-foreground">Manage billing and view invoices.</p>
           <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><Link href="/dashboard/billing">Open billing</Link></Button>
+        </div>
+      </SettingsCard>
+)}
+
+      {section === "admin-payment-accounts" && (
+<SettingsCard id="admin-payment-accounts" title="M-Pesa payment accounts" description="Paybill and Till accounts used to collect rent from tenants.">
+        <div className="p-5">
+          <PaybillAccountForm />
         </div>
       </SettingsCard>
 )}
@@ -471,256 +484,206 @@ export default async function SettingsPage({
 
 
       {section === "integrations-apps" && (
-<SettingsCard id="integrations-apps" title="App center" description="Install and manage integrations.">
+<SettingsCard id="integrations-apps" title="App center" description="Connect the tools this workspace already uses.">
         <div className="divide-y divide-border/60">
-          {connectedApps.map((app) => (
-            <div key={app} className="flex items-center justify-between gap-3 px-5 py-3">
-              <p className="text-[13.5px] font-medium text-foreground">{app}</p>
-              <div className="flex items-center gap-2">
-                {connectionConfigured[app] ? (
-                  <>
+          {appConnections.map((app) => {
+            const connected = ((dbConnections as any[]) || []).some((c) => c.provider === app.key)
+            return (
+              <div key={app.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-medium text-foreground">{app.name}</p>
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">{app.description}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {connected ? (
                     <StatusPill tone="success" dot>Connected</StatusPill>
-                    <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
-                      <Link href="/dashboard/billing">Open billing</Link>
-                    </Button>
-                  </>
-                ) : (
-                  <StatusPill tone="neutral" dot>Not connected</StatusPill>
-                )}
+                  ) : (
+                    <StatusPill tone="neutral" dot>Not connected</StatusPill>
+                  )}
+                  <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
+                    <Link href="/dashboard/settings?section=admin-connections">{connected ? "Manage" : "Connect"}</Link>
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
-          <div className="px-5 py-4">
-            <p className="text-[12px] text-muted-foreground">More apps appear here when their connection is ready.</p>
-          </div>
-        </div>
-      </SettingsCard>
-)}
-
-      {section === "integrations-import-export" && (
-<SettingsCard id="integrations-import-export" title="Imports & exports" description="Bring in tasks, docs and chats from another tool or a file.">
-        <div className="divide-y divide-border/60">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <p className="text-[13.5px] font-medium text-foreground">Import data</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">Bring tasks, docs and chats from another tool or file.</p>
-            </div>
-            <Button asChild size="sm" className="rounded-lg"><Link href="/dashboard/settings/backup">Import</Link></Button>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <p className="text-[13.5px] font-medium text-foreground">Export data</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">Download a snapshot of this workspace.</p>
-            </div>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><a href="/api/export?format=json" download>JSON</a></Button>
-              <Button asChild variant="outline" size="sm" className="rounded-lg bg-card"><a href="/api/export?format=csv" download>CSV</a></Button>
-            </div>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Accounting export</p>
-            <p className="mb-3 mt-0.5 text-[12px] text-muted-foreground">Balanced double-entry journal for an accountant.</p>
-            <AccountingExport />
-          </div>
+            )
+          })}
         </div>
       </SettingsCard>
 )}
 
       {section === "integrations-email" && (
-<SettingsCard id="integrations-email" title="Email integration" description="Send and receive emails without leaving Bower.">
-        <form action={updatePreferences} className="divide-y divide-border/60">
-          <SettingRow label="Enable email integration" hint="Send and receive email in this workspace.">
-            <div className="flex sm:justify-end"><input type="hidden" name="email_integration_enabled" value="off" /><Switch name="email_integration_enabled" defaultChecked={savedPrefs.email_integration_enabled !== "off"} /></div>
-          </SettingRow>
-          <SettingRow label="Enabled in" hint="Choose which spaces can send and receive email.">
-            <Select name="email_integration_space" defaultValue={savedPrefs.email_integration_space || "maintenance"}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(spaces || []).map((space: any) => <SelectItem key={space.name} value={space.name.toLowerCase()}>{space.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </SettingRow>
-          <SettingRow label="Post email replies as" hint="How replies are posted.">
-            <Select name="email_reply_mode" defaultValue={savedPrefs.email_reply_mode || "comments"}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="comments">Comments</SelectItem>
-                <SelectItem value="tasks">Tasks</SelectItem>
-              </SelectContent>
-            </Select>
+<SettingsCard id="integrations-email" title="Email" description="How Bower sends email on behalf of this workspace.">
+        <div className="divide-y divide-border/60">
+          <SettingRow label="Outgoing email" hint="Used for invitations, signature requests and signed copies.">
+            <div className="flex items-center justify-between gap-3">
+              <StatusPill tone={emailReady ? "success" : "neutral"} dot>{emailReady ? "Ready" : "Not configured"}</StatusPill>
+              <span className="truncate text-[12px] text-muted-foreground">{fromAddress()}</span>
+            </div>
           </SettingRow>
           <div className="px-5 py-4">
-            <p className="text-[13px] text-muted-foreground">No email accounts linked yet.</p>
-            <Button type="submit" size="sm" className="mt-3 rounded-lg">Save</Button>
+            <p className="text-[13.5px] font-medium text-foreground">What Bower sends</p>
+            <ul className="mt-2 space-y-1.5 text-[12.5px] leading-5 text-muted-foreground">
+              <li>Workspace invitations to new team members.</li>
+              <li>Signature requests to tenants and other signers.</li>
+              <li>The signed copy to both parties once a document is signed.</li>
+            </ul>
+            {!emailReady ? (
+              <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
+                Add RESEND_API_KEY and a verified EMAIL_FROM address on the server to turn email sending on.
+                Until then, Bower records each message as not sent instead of pretending it went out.
+              </p>
+            ) : null}
           </div>
-        </form>
+          <form action={updatePreferences} className="divide-y divide-border/60">
+            <SettingRow label="Email me a signed copy" hint="Send the owner a copy when a tenant signs a document.">
+              <div className="flex sm:justify-end">
+                <input type="hidden" name="email_sign_copy_to_owner" value="off" />
+                <Switch name="email_sign_copy_to_owner" defaultChecked={savedPrefs.email_sign_copy_to_owner !== "off"} />
+              </div>
+            </SettingRow>
+            <div className="px-5 py-4">
+              <Button type="submit" size="sm" className="rounded-lg">Save</Button>
+            </div>
+          </form>
+        </div>
       </SettingsCard>
 )}
 
-
       {section === "my-preferences" && (
-<SettingsCard id="my-preferences" title="Preferences" description="Personal information, appearance, language and typing.">
+        <>
+<SettingsCard id="my-preferences" title="Preferences" description="Your profile, how Bower looks, and how money and dates are shown.">
         <form action={updatePreferences} className="divide-y divide-border/60">
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Profile</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Your personal information and account security settings.</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Your name and contact details on records you create.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <Label className="text-[12px]">Avatar</Label>
-                <div className="mt-1 grid size-12 place-items-center rounded-2xl bg-secondary text-[16px] font-semibold text-primary">{avatarInitial}</div>
+                <Label htmlFor="pref_full_name" className="text-[12px]">Full name</Label>
+                <Input id="pref_full_name" name="full_name" defaultValue={profile?.full_name || ""} placeholder="e.g. Wanjiku Kamau" className="mt-1" />
               </div>
               <div>
-                <Label className="text-[12px]">Full name</Label>
-                <Input defaultValue={profile?.full_name || ""} className="mt-1" />
+                <Label htmlFor="pref_phone" className="text-[12px]">Phone number</Label>
+                <Input id="pref_phone" name="phone" defaultValue={profile?.phone || ""} placeholder="+254 700 000 000" className="mt-1" />
               </div>
               <div>
-                <Label className="text-[12px]">Email</Label>
-                <Input defaultValue={user.email || ""} disabled className="mt-1 bg-muted" />
+                <Label htmlFor="pref_email" className="text-[12px]">Email</Label>
+                <Input id="pref_email" defaultValue={user.email || ""} disabled className="mt-1 bg-muted" />
               </div>
               <div>
                 <Label className="text-[12px]">Password</Label>
-                <Button variant="outline" size="sm" className="mt-1 rounded-lg bg-card">Change password</Button>
+                <Button asChild variant="outline" size="sm" className="mt-1 rounded-lg bg-card">
+                  <Link href="/dashboard/settings?section=admin-security">Change password</Link>
+                </Button>
               </div>
             </div>
           </div>
 
           <div className="px-5 py-4">
             <p className="text-[13.5px] font-medium text-foreground">Appearance</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">Light, dark, or follow your device. This is the same setting as the top-bar switch.</p>
+            <div className="mt-3"><ThemePreference /></div>
+          </div>
+
+          <div className="px-5 py-4">
+            <p className="text-[13.5px] font-medium text-foreground">Money &amp; dates</p>
             <div className="mt-3 space-y-3">
-              <SettingRow label="Theme color" hint="Choose a preferred theme.">
-                <Select name="theme_color" defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem></SelectContent></Select>
+              <SettingRow label="Currency" hint="Used on reports, statements and rent amounts.">
+                <Select name="currency" defaultValue={profile?.currency || "KES"}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="KES">Kenyan shilling (KES)</SelectItem>
+                    <SelectItem value="USD">US dollar (USD)</SelectItem>
+                    <SelectItem value="UGX">Ugandan shilling (UGX)</SelectItem>
+                    <SelectItem value="TZS">Tanzanian shilling (TZS)</SelectItem>
+                    <SelectItem value="NGN">Nigerian naira (NGN)</SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingRow>
-              <SettingRow label="Color mode" hint="Light, dark or auto.">
-                <Select name="color_mode" defaultValue="light"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem><SelectItem value="auto">Auto</SelectItem></SelectContent></Select>
+              <SettingRow label="Timezone" hint="Used for due dates, reminders and timestamps.">
+                <Select name="timezone" defaultValue={profile?.timezone || "Africa/Nairobi"}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Africa/Nairobi">East Africa Time (Nairobi)</SelectItem>
+                    <SelectItem value="Africa/Kampala">East Africa Time (Kampala)</SelectItem>
+                    <SelectItem value="Africa/Dar_es_Salaam">East Africa Time (Dar es Salaam)</SelectItem>
+                    <SelectItem value="Africa/Lagos">West Africa Time (Lagos)</SelectItem>
+                    <SelectItem value="Africa/Johannesburg">South Africa Standard Time</SelectItem>
+                    <SelectItem value="UTC">UTC</SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingRow>
-              <SettingRow label="High contrast mode" hint="High contrast for increased accessibility.">
-                <div className="flex sm:justify-end"><input type="hidden" name="high_contrast_mode" value="off" /><Switch name="high_contrast_mode" defaultChecked={savedPrefs.high_contrast_mode === "on"} /></div>
+              <SettingRow label="Date format">
+                <Select name="date_format" defaultValue={profile?.date_format || "DD/MM/YYYY"}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
+                    <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
+                    <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingRow>
-              <SettingRow label="Brain" hint="Pick the look the mascot wears.">
-                <Select name="brain" defaultValue="default"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">Default</SelectItem><SelectItem value="classic">Classic</SelectItem><SelectItem value="pencil">Pencil</SelectItem><SelectItem value="headset">Headset</SelectItem><SelectItem value="coffee">Coffee mug</SelectItem></SelectContent></Select>
+              <SettingRow label="Time format">
+                <Select name="time_format" defaultValue={savedPrefs.time_format || "24"}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="24">24 hour</SelectItem>
+                    <SelectItem value="12">12 hour</SelectItem>
+                  </SelectContent>
+                </Select>
+              </SettingRow>
+              <SettingRow label="First day of the week">
+                <Select name="start_of_week" defaultValue={savedPrefs.start_of_week || "monday"}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="monday">Monday</SelectItem>
+                    <SelectItem value="sunday">Sunday</SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingRow>
             </div>
           </div>
 
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Language & region</p>
-            <div className="mt-3 space-y-3">
-              <SettingRow label="Language"><Select name="language" defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Timezone"><Select name="timezone" defaultValue="Africa/Nairobi"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Africa/Nairobi">East Africa Time</SelectItem><SelectItem value="UTC">UTC</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Notify me of timezone changes"><div className="flex sm:justify-end"><input type="hidden" name="notify_timezone_changes" value="off" /><Switch name="notify_timezone_changes" defaultChecked={savedPrefs.notify_timezone_changes !== "off"} /></div></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Time & date format</p>
-            <div className="mt-3 space-y-3">
-              <SettingRow label="Start of the calendar week"><Select name="start_of_week" defaultValue="monday"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sunday">Sunday</SelectItem><SelectItem value="monday">Monday</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Time format"><Select name="time_format" defaultValue="24"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="24">24 hour</SelectItem><SelectItem value="12">12 hour</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Date format"><Select name="date_format" defaultValue="DD/MM/YYYY"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem><SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem><SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem></SelectContent></Select></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Choose where Bower opens</p>
-            <div className="mt-3">
-              <SettingRow label="Opens to"><Select name="opens_to" defaultValue="home"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="home">Home</SelectItem><SelectItem value="tasks">Tasks</SelectItem></SelectContent></Select></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Writing & shortcuts</p>
-            <div className="mt-3 space-y-2">
-              <SettingRow label="Don't post comments with Enter" hint="Use Control Enter to send comments."><div className="flex sm:justify-end"><input type="hidden" name="comments_enter_to_send" value="off" /><Switch name="comments_enter_to_send" defaultChecked={savedPrefs.comments_enter_to_send === "on"} /></div></SettingRow>
-              <SettingRow label="Markdown" hint="Format as you type with Markdown."><div className="flex sm:justify-end"><input type="hidden" name="markdown_enabled" value="off" /><Switch name="markdown_enabled" defaultChecked={savedPrefs.markdown_enabled !== "off"} /></div></SettingRow>
-              <SettingRow label="Keyboard shortcuts" hint="Use keyboard shortcuts to navigate."><div className="flex sm:justify-end"><input type="hidden" name="keyboard_shortcuts" value="off" /><Switch name="keyboard_shortcuts" defaultChecked={savedPrefs.keyboard_shortcuts !== "off"} /></div></SettingRow>
-              <SettingRow label="Block select all" hint="Press Control A to select all text."><div className="flex sm:justify-end"><input type="hidden" name="block_select_all" value="off" /><Switch name="block_select_all" defaultChecked={savedPrefs.block_select_all !== "off"} /></div></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Talk to text</p>
-            <div className="mt-3 space-y-3">
-              <SettingRow label="Writing style"><Select defaultValue="cleaned"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cleaned">Cleaned up and easy to read</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Dictation language"><Select defaultValue="en"><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem></SelectContent></Select></SettingRow>
-              <SettingRow label="Voice commands" hint="Say commands while you talk."><div className="flex sm:justify-end"><input type="hidden" name="voice_commands" value="off" /><Switch name="voice_commands" defaultChecked={savedPrefs.voice_commands !== "off"} /></div></SettingRow>
-              <SettingRow label="Instructions" hint="Anything else to follow when dictating." align="start">
-                <Textarea defaultValue="Use British spelling. No emoji." />
-              </SettingRow>
-              <SettingRow label="Use what you're working on" hint="Names from the current item help spell words."><div className="flex sm:justify-end"><input type="hidden" name="use_working_context" value="off" /><Switch name="use_working_context" defaultChecked={savedPrefs.use_working_context !== "off"} /></div></SettingRow>
-              <SettingRow label="Learn from my corrections" hint="Add corrected terms to your dictionary."><div className="flex sm:justify-end"><input type="hidden" name="learn_from_corrections" value="off" /><Switch name="learn_from_corrections" defaultChecked={savedPrefs.learn_from_corrections !== "off"} /></div></SettingRow>
-              <SettingRow label="Dictionary" hint="No words yet."><Button variant="outline" size="sm" className="rounded-lg bg-card">Manage</Button></SettingRow>
-              <SettingRow label="Microphone shortcut" hint="Hold to talk in a comment."><Input defaultValue="Alt V" /></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Feedback & delight</p>
-            <div className="mt-3 space-y-2">
-              <SettingRow label="Toast messages" hint="Show a short message after each action."><div className="flex sm:justify-end"><input type="hidden" name="toast_messages" value="off" /><Switch name="toast_messages" defaultChecked={savedPrefs.toast_messages !== "off"} /></div></SettingRow>
-              <SettingRow label="Inbox quotes" hint="Show celebratory quotes."><div className="flex sm:justify-end"><input type="hidden" name="inbox_quotes" value="off" /><Switch name="inbox_quotes" defaultChecked={savedPrefs.inbox_quotes === "on"} /></div></SettingRow>
-              <SettingRow label="Celebrations" hint="Show confetti on completion."><div className="flex sm:justify-end"><input type="hidden" name="celebrations" value="off" /><Switch name="celebrations" defaultChecked={savedPrefs.celebrations === "on"} /></div></SettingRow>
-              <SettingRow label="Verified checkmark" hint="Show your verified checkmark."><div className="flex sm:justify-end"><input type="hidden" name="verified_checkmark" value="off" /><Switch name="verified_checkmark" defaultChecked={savedPrefs.verified_checkmark === "on"} /></div></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Performance & desktop</p>
-            <div className="mt-3 space-y-2">
-              <SettingRow label="Performance mode" hint="Turn off non-essential features."><div className="flex sm:justify-end"><input type="hidden" name="performance_mode" value="off" /><Switch name="performance_mode" defaultChecked={savedPrefs.performance_mode === "on"} /></div></SettingRow>
-              <SettingRow label="Detect desktop app"><div className="flex sm:justify-end"><input type="hidden" name="detect_desktop_app" value="off" /><Switch name="detect_desktop_app" defaultChecked={savedPrefs.detect_desktop_app !== "off"} /></div></SettingRow>
-              <SettingRow label="Browser tab limits" hint="Set how many tabs stay active."><Input type="number" defaultValue="8" /></SettingRow>
-              <SettingRow label="Use cursor pointer" hint="Pointer cursor on interactive elements."><div className="flex sm:justify-end"><input type="hidden" name="use_cursor_pointer" value="off" /><Switch name="use_cursor_pointer" defaultChecked={savedPrefs.use_cursor_pointer === "on"} /></div></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Link & mention display</p>
-            <div className="mt-3 space-y-2">
-              <SettingRow label="Rich link previews" hint="Paste a link and turn it into a preview card."><div className="flex sm:justify-end"><input type="hidden" name="rich_link_previews" value="off" /><Switch name="rich_link_previews" defaultChecked={savedPrefs.rich_link_previews !== "off"} /></div></SettingRow>
-              <SettingRow label="Ask to add task to priorities" hint="Prompt after assigning a task."><div className="flex sm:justify-end"><input type="hidden" name="ask_add_task_priorities" value="off" /><Switch name="ask_add_task_priorities" defaultChecked={savedPrefs.ask_add_task_priorities === "on"} /></div></SettingRow>
-              <SettingRow label="Show status in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_status_in_mentions" value="off" /><Switch name="show_status_in_mentions" defaultChecked={savedPrefs.show_status_in_mentions !== "off"} /></div></SettingRow>
-              <SettingRow label="Show assignee in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_assignee_in_mentions" value="off" /><Switch name="show_assignee_in_mentions" defaultChecked={savedPrefs.show_assignee_in_mentions === "on"} /></div></SettingRow>
-              <SettingRow label="Show custom ID in mentions"><div className="flex sm:justify-end"><input type="hidden" name="show_custom_id_in_mentions" value="off" /><Switch name="show_custom_id_in_mentions" defaultChecked={savedPrefs.show_custom_id_in_mentions === "on"} /></div></SettingRow>
-              <SettingRow label="Show task IDs in mentions picker"><div className="flex sm:justify-end"><input type="hidden" name="show_task_ids_in_mentions_picker" value="off" /><Switch name="show_task_ids_in_mentions_picker" defaultChecked={savedPrefs.show_task_ids_in_mentions_picker === "on"} /></div></SettingRow>
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Marketing phone number</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">For sales outreach only. Separate from your 2FA number.</p>
-            <div className="mt-3">
-              <Input defaultValue="0712 123456" />
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">ClickUp support login permissions</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Allow support specialists to access your account to troubleshoot.</p>
-            <div className="mt-3 flex sm:justify-start">
-              <input type="hidden" name="support_login_permissions" value="off" /><Switch name="support_login_permissions" defaultChecked={savedPrefs.support_login_permissions === "on"} />
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground">Sessions</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Log out of all sessions.</p>
-            <div className="mt-3">
-              <SignOutAllDevicesButton />
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <p className="text-[13.5px] font-medium text-foreground text-destructive">Danger zone</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Proceed with caution.</p>
-            <div className="mt-3">
-              <DeleteAccountButton />
-            </div>
-          </div>
+          <CardFooter note="Personal preferences are saved to your account.">
+            <Button type="submit" size="sm" className="rounded-lg">Save preferences</Button>
+          </CardFooter>
         </form>
-        <CardFooter note="Personal preferences are saved to your account.">
-          <Button type="submit" size="sm" className="rounded-lg">Save preferences</Button>
-        </CardFooter>
-      </SettingsCard>
+</SettingsCard>
+
+<SettingsCard title="Shortcuts" description="Jump to the settings you use most.">
+        <div className="grid gap-px bg-border/60 sm:grid-cols-2">
+          {[
+            { href: "/dashboard/settings?section=my-notifications", title: "Notifications", detail: "Rent alerts, maintenance and monthly reports." },
+            { href: "/dashboard/settings?section=my-workspaces", title: "Workspaces", detail: "Switch or review your workspaces." },
+            { href: "/dashboard/settings?section=admin-security", title: "Security", detail: "Password, two-factor and active sessions." },
+            { href: "/dashboard/settings/backup", title: "Backups", detail: "Download or restore workspace data." },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="block bg-card px-5 py-4 transition-colors hover:bg-muted/40">
+              <p className="text-[13.5px] font-medium text-foreground">{item.title}</p>
+              <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">{item.detail}</p>
+            </Link>
+          ))}
+        </div>
+</SettingsCard>
+
+<SettingsCard title="Account" description="Sign out everywhere, or close your account.">
+        <div className="divide-y divide-border/60">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p className="text-[13.5px] font-medium text-foreground">Active sessions</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">Sign out everywhere if you no longer trust a device.</p>
+            </div>
+            <SignOutAllDevicesButton />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <p className="text-[13.5px] font-medium text-destructive">Delete account</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">Permanently remove your account and its data. This cannot be undone.</p>
+            </div>
+            <DeleteAccountButton />
+          </div>
+        </div>
+</SettingsCard>
+        </>
 )}
 
       {section === "my-notifications" && (
@@ -825,21 +788,6 @@ export default async function SettingsPage({
       </SettingsCard>
 )}
 
-      <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[13.5px] font-medium text-foreground">Log out</p>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">Sign out of this workspace.</p>
-          </div>
-          <Button variant="outline" size="sm" className="rounded-lg bg-card">Log out</Button>
-        </div>
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pb-4 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground/70">Bower</span>
-        <span aria-hidden>·</span>
-        <span>© {new Date().getFullYear()}</span>
-      </footer>
     </div>
   )
 }

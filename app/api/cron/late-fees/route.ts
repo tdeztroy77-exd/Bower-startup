@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabase/service"
 import { applyLateFeesForUser } from "@/lib/late-fees/apply"
 import type { LateFeePolicy } from "@/lib/late-fees/compute"
+import { timingSafeEqualString } from "@/lib/api/secure-compare"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -16,7 +17,7 @@ function authorised(request: NextRequest): boolean {
   const expected = process.env.CRON_SECRET
   if (!expected) return process.env.NODE_ENV !== "production"
   const header = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim()
-  return header === expected || request.headers.get("x-cron-secret") === expected
+  return timingSafeEqualString(header, expected) || timingSafeEqualString(request.headers.get("x-cron-secret"), expected)
 }
 
 async function run(request: NextRequest) {

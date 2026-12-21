@@ -49,7 +49,7 @@ const groups = [
     items: [
       {
         q: "How much does it cost?",
-        a: "One plan at KES 2,490 per month after a 14-day trial, regardless of portfolio size. There is no commission on rent.",
+        a: "Two plans after a 14-day Pro trial: Starter at KES 1,190 per month for up to 5 properties and 30 tenants, and Pro at KES 2,490 per month for unlimited use plus e-sign, SMS, late fees, automations and new AI tools. There is no commission on rent.",
       },
       {
         q: "How do I cancel?",

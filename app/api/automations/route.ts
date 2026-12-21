@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { AUTOMATION_TRIGGERS } from "@/lib/automations/triggers"
 
 export const runtime = "nodejs"
 
@@ -19,9 +20,13 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}))
   const name = typeof body?.name === "string" ? body.name.trim() : ""
   if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 })
-  const trigger_event = typeof body?.trigger_event === "string" ? body.trigger_event : "task.created"
-  const action_type = typeof body?.action_type === "string" ? body.action_type : "notify"
-  const config = body?.config && typeof body.config === "object" ? body.config : {}
+  const allowedTriggers = new Set(AUTOMATION_TRIGGERS.map((item) => item.value as string))
+  const trigger_event = typeof body?.trigger_event === "string" && allowedTriggers.has(body.trigger_event)
+    ? body.trigger_event
+    : "maintenance.created"
+  const action_type = "notify"
+  const rawConfig = body?.config && typeof body.config === "object" ? body.config : {}
+  const config = typeof rawConfig.message === "string" ? { message: rawConfig.message.slice(0, 400) } : {}
   const { data, error } = await supabase.from("automations").insert({
     user_id: user.id, name, trigger_event, action_type, config,
   }).select("*").single()

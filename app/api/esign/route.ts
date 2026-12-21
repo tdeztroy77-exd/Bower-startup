@@ -157,10 +157,10 @@ export const GET = withAuth(async (request, { supabase, userId }) => {
     if (!service) return errorResponse("E-signature is not configured", 503)
 
     let currentQuery = service.from("esign_requests")
-      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext")
+      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext, countersigned_email_status")
       .eq("workspace_id", workspace.workspaceId).order("created_at", { ascending: false }).limit(25)
     let legacyQuery = service.from("esign_requests")
-      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext")
+      .select("id, tenant_id, template_id, document_id, workspace_id, status, created_at, signed_at, signer_name, signer_name_ciphertext, countersigned_email_status")
       .eq("user_id", userId).is("workspace_id", null).order("created_at", { ascending: false }).limit(25)
     if (tenantId) {
       currentQuery = currentQuery.eq("tenant_id", tenantId)
@@ -186,6 +186,7 @@ export const GET = withAuth(async (request, { supabase, userId }) => {
       document_id: row.document_id,
       document_name: row.document_id ? names.get(row.document_id) || "Document" : null,
       status: row.status,
+      countersigned_email_status: row.countersigned_email_status || null,
       created_at: row.created_at,
       signed_at: row.signed_at,
       signer_name: row.signer_name_ciphertext

@@ -177,11 +177,14 @@ export async function renderOwnerStatementPdf(data: OwnerStatementData): Promise
   ].join("     ·     ")
   text(page, facts, margin, cursor, { size: 8.5, color: muted, maxWidth: pageWidth - margin * 2 })
 
-  // Tables
+  // Tables. A statement for the whole portfolio names the property on every
+  // row; a single-property statement already names it once in the header.
+  const multiProperty = !data.propertyName
   const drawTableHeader = (y: number) => {
     page.drawRectangle({ x: margin, y: y - 4, width: pageWidth - margin * 2, height: 18, color: rgb(0.945, 0.96, 0.952) })
     text(page, "DATE", margin + 6, y, { size: 7.5, font: bold, color: muted })
     text(page, "DESCRIPTION", margin + 70, y, { size: 7.5, font: bold, color: muted })
+    if (multiProperty) text(page, "PROPERTY", margin + 258, y, { size: 7.5, font: bold, color: muted })
     text(page, "STATUS", pageWidth - margin - 170, y, { size: 7.5, font: bold, color: muted })
     text(page, "AMOUNT", pageWidth - margin - 72, y, { size: 7.5, font: bold, color: muted })
   }
@@ -199,9 +202,12 @@ export async function renderOwnerStatementPdf(data: OwnerStatementData): Promise
       drawTableHeader(cursor)
       cursor -= 18
     }
-    const description = `${payment.tenant_name || "Tenant"}${payment.property_name ? ` · ${payment.property_name}` : ""}`
+    const description = multiProperty
+      ? (payment.tenant_name || "Tenant").slice(0, 38)
+      : `${payment.tenant_name || "Tenant"}${payment.property_name ? ` · ${payment.property_name}` : ""}`.slice(0, 62)
     text(page, shortDate(payment.paid_date || payment.due_date), margin + 6, cursor, { size: 8 })
-    text(page, description.slice(0, 62), margin + 70, cursor, { size: 8 })
+    text(page, description, margin + 70, cursor, { size: 8 })
+    if (multiProperty) text(page, (payment.property_name || "—").slice(0, 22), margin + 258, cursor, { size: 8, color: muted })
     text(page, (payment.payment_method || "payment").replace(/_/g, " "), pageWidth - margin - 170, cursor, { size: 8, color: muted })
     text(page, money(Number(payment.amount || 0), data.currency), pageWidth - margin - 72, cursor, { size: 8, font: bold })
     page.drawLine({ start: { x: margin, y: cursor - 5 }, end: { x: pageWidth - margin, y: cursor - 5 }, thickness: 0.5, color: line })
@@ -227,7 +233,8 @@ export async function renderOwnerStatementPdf(data: OwnerStatementData): Promise
       cursor -= 18
     }
     text(page, shortDate(expense.expense_date), margin + 6, cursor, { size: 8 })
-    text(page, `${(expense.description || expense.category || "Expense").slice(0, 62)}`, margin + 70, cursor, { size: 8 })
+    text(page, `${(expense.description || expense.category || "Expense").slice(0, multiProperty ? 38 : 62)}`, margin + 70, cursor, { size: 8 })
+    if (multiProperty) text(page, (expense.property_name || "—").slice(0, 22), margin + 258, cursor, { size: 8, color: muted })
     text(page, (expense.category || "other").replace(/_/g, " "), pageWidth - margin - 170, cursor, { size: 8, color: muted })
     text(page, money(Number(expense.amount || 0), data.currency), pageWidth - margin - 72, cursor, { size: 8, font: bold })
     page.drawLine({ start: { x: margin, y: cursor - 5 }, end: { x: pageWidth - margin, y: cursor - 5 }, thickness: 0.5, color: line })

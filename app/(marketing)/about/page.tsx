@@ -33,7 +33,7 @@ const principles = [
     icon: HeartHandshake,
     eyebrow: "Long relationships",
     title: "No dark patterns.",
-    body: "One flat price, cancellation you can do yourself, and no attempt to make leaving harder than staying.",
+    body: "Two flat prices, cancellation you can do yourself, and no attempt to make leaving harder than staying.",
   },
 ]
 

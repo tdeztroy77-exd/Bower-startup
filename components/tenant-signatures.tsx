@@ -11,6 +11,7 @@ type Request = {
   document_id?: string | null
   document_name?: string | null
   status: "sent" | "viewed" | "signed" | "void"
+  countersigned_email_status?: "sent" | "failed" | "skipped" | null
   created_at: string
   signed_at: string | null
   signer_name: string | null
@@ -92,6 +93,9 @@ export function TenantSignatures({ tenantId }: { tenantId: string }) {
               Sent {new Date(request.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               {request.signed_at
                 ? ` · signed ${new Date(request.signed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${request.signer_name ? ` by ${request.signer_name}` : ""}`
+                : ""}
+              {request.status === "signed" && request.countersigned_email_status
+                ? ` · ${request.countersigned_email_status === "sent" ? "signed copy emailed to both parties" : request.countersigned_email_status === "failed" ? "signed copy email failed" : "signed copy email not configured"}`
                 : ""}
             </p>
           </div>

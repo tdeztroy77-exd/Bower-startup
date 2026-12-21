@@ -1,6 +1,7 @@
 import { withAuth, successResponse, errorResponse, pickFields, blankToNull, toNumberOrNull, HttpError, dbError } from "@/lib/api"
 import type { NextRequest } from "next/server"
 import { decryptRow } from "@/lib/crypto/pii-columns"
+import { runAutomations } from "@/lib/automations/runner"
 
 const PAYMENT_FIELDS = [
   "tenant_id",
@@ -130,5 +131,16 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     .single()
 
   if (error) return dbError("payments", error, 500)
+
+  if (["paid", "completed"].includes(String(insert.status))) {
+    await runAutomations(userId, "payment.received", {
+      payment_id: data.id,
+      tenant_id: data.tenant_id,
+      amount: Number(data.amount || 0),
+      title: `Payment of KES ${Number(data.amount || 0).toLocaleString("en-KE")} recorded`,
+      link: "/dashboard/finances",
+    })
+  }
+
   return successResponse(decryptPaymentTenant(data), 201)
 })

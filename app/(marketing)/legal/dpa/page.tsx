@@ -75,7 +75,6 @@ export default function DPAPage() {
               <li>Supabase — authentication and private file storage.</li>
               <li>Neon — application database.</li>
               <li>Vercel — application hosting and delivery.</li>
-              <li>Stripe — card payments for subscriptions.</li>
               <li>Safaricom Daraja — M-Pesa payment processing (data subject to Daraja's own policies).</li>
               
             </ul>

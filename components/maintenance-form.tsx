@@ -29,10 +29,15 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
   const { data: tenants = [] } = useApiData<any[]>("/api/tenants?status=active")
   const [availableUnits, setAvailableUnits] = useState<any[]>([])
   const [loadingUnits, setLoadingUnits] = useState(false)
+  const [spaces, setSpaces] = useState<Array<{ id: string; name: string }>>([])
+  const [taskTypes, setTaskTypes] = useState<Array<{ id: string; name: string }>>([])
+  const [workSchedules, setWorkSchedules] = useState<Array<{ name: string; start_time: string | null; end_time: string | null; days: string[] }>>([])
   const [formData, setFormData] = useState({
     property_id: maintenanceRequest?.property_id || "",
     tenant_id: maintenanceRequest?.tenant_id || "",
     unit_id: maintenanceRequest?.unit_id || "",
+    space_id: maintenanceRequest?.space_id || "",
+    task_type_id: maintenanceRequest?.task_type_id || "",
     title: maintenanceRequest?.title || "",
     description: maintenanceRequest?.description || "",
     priority: maintenanceRequest?.priority || "medium",
@@ -63,6 +68,29 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
     fetchData()
   }, [])
 
+  // Spaces and task types come from Settings > Features, so a workspace can
+  // classify work orders with its own lists.
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      apiFetch<{ spaces?: Array<{ id: string; name: string }> }>("/api/spaces")
+        .then((data) => data?.spaces || [])
+        .catch(() => []),
+      apiFetch<{ task_types?: Array<{ id: string; name: string }> }>("/api/task-types")
+        .then((data) => data?.task_types || [])
+        .catch(() => []),
+      apiFetch<{ schedules?: Array<{ name: string; start_time: string | null; end_time: string | null; days: string[] }> }>("/api/work-schedules")
+        .then((data) => data?.schedules || [])
+        .catch(() => []),
+    ]).then(([spaceRows, typeRows, scheduleRows]) => {
+      if (!active) return
+      setSpaces(spaceRows)
+      setTaskTypes(typeRows)
+      setWorkSchedules(scheduleRows)
+    })
+    return () => { active = false }
+  }, [])
+
   useEffect(() => {
     let active = true
     if (!formData.property_id) {
@@ -91,6 +119,8 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
         property_id: formData.property_id || null,
         tenant_id: formData.tenant_id && formData.tenant_id !== "no_tenant" ? formData.tenant_id : null,
         unit_id: formData.unit_id || null,
+        space_id: formData.space_id || null,
+        task_type_id: formData.task_type_id || null,
         priority: formData.priority,
         status: formData.status,
         category: formData.category,
@@ -267,6 +297,35 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
             </div>
           </div>
 
+          {(spaces.length > 0 || taskTypes.length > 0) ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {spaces.length > 0 ? (
+                <div className="space-y-2">
+                  <Label htmlFor="space_id">Space (Optional)</Label>
+                  <Select value={formData.space_id || "no_space"} onValueChange={(value) => handleChange("space_id", value === "no_space" ? "" : value)}>
+                    <SelectTrigger><SelectValue placeholder="No space" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="no_space">No space</SelectItem>
+                      {spaces.map((space) => <SelectItem key={space.id} value={space.id}>{space.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+              {taskTypes.length > 0 ? (
+                <div className="space-y-2">
+                  <Label htmlFor="task_type_id">Task type (Optional)</Label>
+                  <Select value={formData.task_type_id || "no_type"} onValueChange={(value) => handleChange("task_type_id", value === "no_type" ? "" : value)}>
+                    <SelectTrigger><SelectValue placeholder="No task type" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="no_type">No task type</SelectItem>
+                      {taskTypes.map((type) => <SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="estimated_cost">Estimated Cost ($)</Label>
@@ -324,6 +383,11 @@ export function MaintenanceForm({ maintenanceRequest, isEditing = false }: Maint
                 value={formData.scheduled_date}
                 onChange={(e) => handleChange("scheduled_date", e.target.value)}
               />
+              {workSchedules.length > 0 ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Working hours: {workSchedules.slice(0, 2).map((schedule) => `${schedule.name} ${schedule.start_time || ""}–${schedule.end_time || ""}`.trim()).join(" · ")}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="completed_date">Completed Date</Label>

@@ -41,7 +41,7 @@ begin
 
     if v_parent_company_id is null then
       if v_parent_user_id <> private.current_bower_user_id() then
-        raise exception 'You cannot modify another user's tenant identity';
+        raise exception 'You cannot modify another user''s tenant identity';
       end if;
     elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this tenant workspace';
@@ -71,10 +71,10 @@ begin
 
       if v_property_company_id is null then
         if v_property_user_id <> private.current_bower_user_id() then
-          raise exception 'You cannot create a household against another user's property';
+          raise exception 'You cannot create a household against another user''s property';
         end if;
       elsif not public.is_company_member(v_property_company_id, private.current_bower_user_id()) then
-        raise exception 'You are not a member of the property's workspace';
+        raise exception 'You are not a member of the property''s workspace';
       end if;
     elsif new.company_id is null then
       if new.user_id <> private.current_bower_user_id() then
@@ -103,7 +103,7 @@ begin
       end if;
 
       if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
-        raise exception 'You cannot assign another user's tenant as primary leaseholder';
+        raise exception 'You cannot assign another user''s tenant as primary leaseholder';
       elsif v_parent_company_id is not null
         and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of the primary tenant workspace';
@@ -140,7 +140,7 @@ begin
 
     if v_parent_company_id is null then
       if v_parent_user_id <> private.current_bower_user_id() then
-        raise exception 'You cannot modify another user's household';
+        raise exception 'You cannot modify another user''s household';
       end if;
     elsif not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
       raise exception 'You are not a member of this household workspace';
@@ -165,7 +165,7 @@ begin
       end if;
 
       if v_parent_company_id is null and v_parent_user_id <> private.current_bower_user_id() then
-        raise exception 'You cannot link another user's tenant identity';
+        raise exception 'You cannot link another user''s tenant identity';
       elsif v_parent_company_id is not null
         and not public.is_company_member(v_parent_company_id, private.current_bower_user_id()) then
         raise exception 'You are not a member of the linked tenant workspace';

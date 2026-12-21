@@ -1,6 +1,6 @@
 # Billing architecture
 
-One plan, two payment rails, one entitlement rule.
+Two plans (Starter and Pro), two payment rails, one entitlement rule.
 
 ## What is real today
 

@@ -24,11 +24,11 @@ test("ordinary API routes require an application session", () => {
 test("explicit external callbacks remain outside browser-session enforcement", () => {
   const paths = [
     "/api/health",
+    "/api/plans",
     "/api/cron/run",
     "/api/cron/billing",
     "/api/cron/late-fees",
     "/api/cron/sms",
-    "/api/stripe/webhook",
     "/api/auth/session",
     "/api/auth/signout",
     "/api/mpesa/callback",

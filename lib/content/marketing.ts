@@ -459,10 +459,10 @@ We are a small team and we do not claim certifications we have not completed. If
     slug: "billing-and-trials",
     category: "billing",
     title: "Trials, plans and receipts",
-    excerpt: "The trial, the single plan, and how to cancel without a conversation.",
+    excerpt: "The trial, the two plans, and how to cancel without a conversation.",
     readingMinutes: 3,
     updated: "2026-11-10",
-    body: `Billing is deliberately simple: one plan, one price, one monthly receipt.
+    body: `Billing is deliberately simple: two plans, two flat prices, one monthly receipt.
 
 ## The trial
 
@@ -470,11 +470,11 @@ A new workspace starts with a 14-day trial of the full product. No card is requi
 
 ## The plan
 
-After the trial the plan is KES 2,490 per month for the whole workspace. Portfolio size does not change the price, and Bower does not take a percentage of rent.
+After the trial you pick Starter at KES 1,190 per month or Pro at KES 2,490 per month. Bower does not take a percentage of rent.
 
 ## Paying
 
-Checkout offers an M-Pesa prompt or a card payment. Every payment appears in Billing with its status and M-Pesa receipt where one exists.
+Checkout uses an M-Pesa prompt. Every payment appears in Billing with its status and M-Pesa receipt where one exists.
 
 ## Cancelling
 
@@ -498,5 +498,4 @@ export const subProcessors: SubProcessor[] = [
   { name: "Resend", purpose: "Transactional email", data: "Recipient email address and message content", region: "Provider-managed", policy: "resend.com/legal/privacy-policy" },
   { name: "Vercel", purpose: "Application hosting and delivery", data: "Request logs, performance data", region: "Global edge", policy: "vercel.com/legal/privacy" },
   { name: "Safaricom (Daraja)", purpose: "M-Pesa collection and reconciliation", data: "Payer phone number, amount, account reference", region: "Kenya", policy: "safaricom.co.ke/privacy" },
-  { name: "Stripe", purpose: "Subscription card payments", data: "Payment metadata handled by Stripe", region: "Provider-managed", policy: "stripe.com/privacy" },
 ]

@@ -1,13 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
-import { PLANS, MONTHLY_PRICE_KES, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
+import { PLANS, STARTER_PRICE_KES, TRIAL_DAYS, formatPrice } from "@/lib/pricing"
 import { CheckList, CtaBand, FaqList, Pill, Section, SectionHeader } from "@/components/marketing/blocks"
 
 export const metadata: Metadata = {
   title: "Pricing — Bower",
   description:
-    "One flat monthly price for the whole workspace. No percentage of rent, no per-unit tiers, no setup fee.",
+    "Two simple monthly plans: Starter at KES 1,190 and Pro at KES 2,490. No percentage of rent, no setup fee.",
 }
 
 const faqs = [
@@ -21,11 +21,11 @@ const faqs = [
   },
   {
     q: "What happens when the trial ends?",
-    a: `Your ${TRIAL_DAYS}-day trial includes the full workspace. If you choose to continue, it is ${formatPrice(MONTHLY_PRICE_KES)} per month. If you do not, the workspace pauses — your records are not deleted.`,
+    a: `Your ${TRIAL_DAYS}-day trial runs on Pro with every feature on. After that you choose Starter at ${formatPrice(STARTER_PRICE_KES)} a month or Pro at ${formatPrice(PLANS[1].price)} a month. If you do not choose, the workspace pauses — your records are not deleted.`,
   },
   {
-    q: "Is pricing different for agencies or larger portfolios?",
-    a: "No. The plan is the same at three units or three hundred. If you need procurement paperwork, a DPA or a walkthrough for a larger team, contact us and we will handle it directly.",
+    q: "Which plan should I pick?",
+    a: "Starter is for up to 5 properties and 30 tenants. Choose Pro when you need unlimited portfolio size, e-signatures, SMS reminders, late fees, automations, team tools or the new AI features as they ship.",
   },
   {
     q: "How do I pay?",
@@ -34,8 +34,6 @@ const faqs = [
 ]
 
 export default function PricingPage() {
-  const plan = PLANS[0]
-
   return (
     <>
       <section className="border-b border-border/70">
@@ -43,95 +41,76 @@ export default function PricingPage() {
           <div className="mx-auto max-w-3xl text-center">
             <Pill className="mx-auto">Pricing</Pill>
             <h1 className="m-h1 mt-6 text-foreground">
-              One plan. One price.
+              Two plans. One honest price each.
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[16px]">
-              The whole workspace for {formatPrice(plan.price)} a month after a {TRIAL_DAYS}-day trial.
-              No percentage of your rent, no per-unit tiers, no setup fee.
+              Start with {TRIAL_DAYS} days of Pro. Then choose Starter from {formatPrice(STARTER_PRICE_KES)} a month
+              or Pro at {formatPrice(PLANS[1].price)} a month.
+              No percentage of your rent, no setup fee.
             </p>
           </div>
         </div>
       </section>
 
       <Section>
-        <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[1.25fr_0.75fr]">
-          <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-card sm:p-8">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  {plan.name} — everything included
-                </p>
-                <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.045em] tabular sm:text-[42px]">
-                    {formatPrice(plan.price)}
-                  </span>
-                  <span className="whitespace-nowrap text-[13px] font-medium text-muted-foreground">/ month</span>
-                </p>
-                <p className="mt-2 text-[13px] text-muted-foreground">{plan.tagline}</p>
-              </div>
-              <span className="w-fit whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-secondary-foreground">
-                {TRIAL_DAYS} days free
-              </span>
-            </div>
-
-            <div className="mt-7 divide-y divide-border/70 border-t border-border/70">
-              {plan.features.map((feature) => (
-                <div key={feature} className="flex items-center gap-3 py-3">
-                  <span className="grid size-4 shrink-0 place-items-center rounded-full bg-secondary text-primary">
-                    <Check className="size-2.5" strokeWidth={3} />
-                  </span>
-                  <span className="text-[13.5px] text-foreground">{feature}</span>
+        <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.code}
+              className={`flex flex-col rounded-3xl border bg-card p-6 shadow-card sm:p-8 ${
+                plan.highlight ? "border-primary/40" : "border-border/80"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {plan.name}
+                  </p>
+                  <p className="mt-2 text-[13px] text-muted-foreground">{plan.tagline}</p>
                 </div>
-              ))}
-            </div>
+                <span className="w-fit whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-[10.5px] font-semibold text-secondary-foreground">
+                  {TRIAL_DAYS} days free
+                </span>
+              </div>
 
-            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[13.5px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Start free <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-[13.5px] font-semibold text-foreground transition-colors hover:border-primary/30 hover:text-primary"
-              >
-                Ask a question
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-card">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                What you never pay
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="whitespace-nowrap text-[34px] font-semibold leading-none tracking-[-0.045em] tabular sm:text-[40px]">
+                  {formatPrice(plan.price)}
+                </span>
+                <span className="whitespace-nowrap text-[13px] font-medium text-muted-foreground">/ month</span>
               </p>
-              <div className="mt-4 space-y-4">
-                {[
-                  { value: "0%", label: "Commission on rent" },
-                  { value: "KES 0", label: "Setup or onboarding fee" },
-                  { value: "KES 0", label: "Per-unit or per-tenant charge" },
-                  { value: `KES ${MONTHLY_PRICE_KES.toLocaleString("en-KE")}`, label: "Same price at any portfolio size" },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-3 last:border-0 last:pb-0">
-                    <span className="text-[13px] text-muted-foreground">{item.label}</span>
-                    <span className="text-[15px] font-semibold tabular text-foreground">{item.value}</span>
+
+              <div className="mt-6 flex-1 divide-y divide-border/70 border-t border-border/70">
+                {plan.features.map((feature) => (
+                  <div key={feature} className="flex items-center gap-3 py-2.5">
+                    <span className="grid size-4 shrink-0 place-items-center rounded-full bg-secondary text-primary">
+                      <Check className="size-2.5" strokeWidth={3} />
+                    </span>
+                    <span className="text-[13px] text-foreground">{feature}</span>
                   </div>
                 ))}
               </div>
-            </div>
 
-            <div className="rounded-3xl border border-primary/15 bg-secondary p-6">
-              <p className="text-[13px] font-semibold text-secondary-foreground">Need a purchase order or DPA?</p>
-              <p className="mt-2 text-[12.5px] leading-6 text-secondary-foreground/70">
-                We can provide a data-processing agreement, invoice and security overview for procurement.
-              </p>
-              <Link href="/contact/sales" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-secondary-foreground hover:underline">
-                Talk to sales <ArrowRight className="size-3.5" />
+              <Link
+                href={plan.href}
+                className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold transition-colors ${
+                  plan.highlight
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "border border-border bg-card text-foreground hover:border-primary/30 hover:text-primary"
+                }`}
+              >
+                Start free <ArrowRight className="size-4" />
               </Link>
             </div>
-          </div>
+          ))}
         </div>
+        <p className="mx-auto mt-5 max-w-2xl text-center text-[12.5px] leading-6 text-muted-foreground">
+          Need a purchase order, a DPA or a walkthrough?{" "}
+          <Link href="/contact/sales" className="font-semibold text-foreground hover:underline">
+            Talk to sales
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section muted bordered>
@@ -146,7 +125,7 @@ export default function PricingPage() {
               className="mt-6"
               items={[
                 "Add a building without renegotiating a plan",
-                "Add tenants without a per-seat charge",
+                "No commission on rent",
                 "Keep your accounting clean with one monthly line item",
               ]}
             />
@@ -158,9 +137,9 @@ export default function PricingPage() {
               <span className="text-right">% of rent model</span>
             </div>
             {[
-              ["3 units", formatPrice(plan.price), "KES 3,150"],
-              ["20 units", formatPrice(plan.price), "KES 21,000"],
-              ["120 units", formatPrice(plan.price), "KES 126,000"],
+              ["3 units", formatPrice(STARTER_PRICE_KES), "KES 3,150"],
+              ["20 units", formatPrice(PLANS[1].price), "KES 21,000"],
+              ["120 units", formatPrice(PLANS[1].price), "KES 126,000"],
             ].map(([size, bower, percentage]) => (
               <div key={size} className="grid grid-cols-3 items-center border-b border-border/60 px-5 py-3.5 text-[13px] last:border-0">
                 <span className="font-medium text-foreground">{size}</span>
@@ -183,8 +162,8 @@ export default function PricingPage() {
       </Section>
 
       <CtaBand
-        title="Try the whole product for two weeks."
-        body="Every workflow is available from the first sign-in. No card, no sales call, no feature gate."
+        title={`Try Pro free for ${TRIAL_DAYS} days.`}
+        body="Every workflow is available from the first sign-in. No card, no sales call."
         primary={{ label: "Start free", href: "/auth/sign-up" }}
         secondary={{ label: "Book a walkthrough", href: "/contact" }}
         note={`${TRIAL_DAYS}-day trial · cancel anytime`}

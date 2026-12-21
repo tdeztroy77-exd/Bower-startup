@@ -3,7 +3,9 @@ import { getRouteAccessPolicy } from "@/lib/auth/route-policy"
 import { getFirebaseSessionCookieName } from "@/lib/auth/firebase-session"
 import { createFirebaseServerContextFromToken } from "@/lib/supabase/firebase-server"
 
-export async function updateFirebaseSession(request: NextRequest) {
+export async function updateFirebaseSession(request: NextRequest, requestHeaders?: Headers) {
+  const passThrough = () =>
+    requestHeaders ? NextResponse.next({ request: { headers: requestHeaders } }) : NextResponse.next()
   const { pathname, search } = request.nextUrl
   const policy = getRouteAccessPolicy(pathname)
 
@@ -13,7 +15,7 @@ export async function updateFirebaseSession(request: NextRequest) {
     policy.isExternalApi ||
     (!policy.isDashboard && !policy.isAuthPage && !policy.requiresApiSession)
   ) {
-    return NextResponse.next()
+    return passThrough()
   }
 
   const token = request.cookies.get(getFirebaseSessionCookieName())?.value
@@ -23,7 +25,7 @@ export async function updateFirebaseSession(request: NextRequest) {
   if (!token) {
     if (policy.isDashboard) return NextResponse.redirect(loginUrl(request, pathname + search))
     if (policy.requiresApiSession) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    return NextResponse.next()
+    return passThrough()
   }
 
   const context = await createFirebaseServerContextFromToken(token, true)
@@ -32,7 +34,7 @@ export async function updateFirebaseSession(request: NextRequest) {
       ? NextResponse.redirect(loginUrl(request, pathname + search))
       : policy.requiresApiSession
         ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-        : NextResponse.next()
+        : passThrough()
 
     response.cookies.set(getFirebaseSessionCookieName(), "", {
       httpOnly: true,
@@ -74,7 +76,7 @@ export async function updateFirebaseSession(request: NextRequest) {
     }
   }
 
-  return NextResponse.next()
+  return passThrough()
 }
 
 function loginUrl(request: NextRequest, next: string) {

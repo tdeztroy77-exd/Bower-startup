@@ -1,8 +1,8 @@
 # Settings and connections inventory
 
 Source: `app/dashboard/settings/page.tsx`, `components/dashboard-sidebar.tsx`,
-`lib/actions/settings.ts`, `lib/sms/provider.ts`, `lib/mpesa/daraja.ts`,
-`lib/stripe.ts`, `components/sms-settings-card.tsx`, `components/backup-manager.tsx`.
+`components/settings/*`, `lib/actions/settings.ts`, `lib/email/send.ts`,
+`lib/sms/provider.ts`, `lib/mpesa/daraja.ts`, `lib/stripe.ts`.
 
 Status key:
 - **REAL** — reads and writes a real data source; has an effect.
@@ -17,41 +17,41 @@ Status key:
 |---|---|---|---|
 | `admin-general` | General | REAL | `updateProfile` writes `user_profiles` + `companies`. |
 | `admin-people` | People | REAL (link) | Opens `/dashboard/company` (real member management). |
-| `admin-team` | Team | PLACEHOLDER | Static text; "Create teams" has no handler. |
-| `admin-upgrade` | Upgrade | PLACEHOLDER | Hardcoded "Current plan: Starter"; "Upgrade plan" button has no handler. |
+| `admin-team` | Team | REAL | `teams` table (101), `/api/teams` + `/api/teams/[id]`, `TeamManager`. |
+| `admin-upgrade` | Upgrade | REAL (link) | Reads `subscriptions` + `plans`; opens `/dashboard/billing`. |
 | `admin-billing` | Billing | REAL (link) | Opens `/dashboard/billing`. |
-| `admin-roles` | Roles & permissions | PLACEHOLDER | Five roles with "Edit" buttons that do nothing. |
-| `admin-audit` | Audit logs | PLACEHOLDER | "Recent admin actions will appear here"; no data source. |
-| `admin-connections` | Connections | PARTIAL | Status is now honest: only Stripe shows Connected, and only when `STRIPE_SECRET_KEY` is set. No connect/disconnect action yet. |
-| `admin-security` | Security | PARTIAL | Change password + sign-out-all-devices are real (Firebase). 2FA switches (SMS/TOTP) have no backend. |
+| `admin-roles` | Roles & permissions | REAL | `RolesManager` writes `team_members.role` through `/api/company/members`. |
+| `admin-audit` | Audit logs | REAL | `AuditLogsManager` reads `/api/audit-logs` with cursor pagination. |
+| `admin-connections` | Connections | REAL | Google, Slack and QuickBooks OAuth (stored in `oauth_connections`) plus Stripe when `STRIPE_SECRET_KEY` is set. |
+| `admin-security` | Security | REAL | Password, sign-out-all-devices and TOTP two-factor (`/api/2fa`), all via Firebase/Supabase. |
 
 ### Features
 
 | Section | Title | Status | Notes |
 |---|---|---|---|
-| `features-automations` | Automations | PLACEHOLDER | Switch `defaultChecked` not persisted; "Open automations manager" no handler. |
-| `features-spaces` | Spaces | PLACEHOLDER | Hardcoded `spaces`; "Edit"/"Create space" no handlers. |
-| `features-task-types` | Task types | PLACEHOLDER | Hardcoded `taskTypes`; "Edit"/"Add task type" no handlers. |
-| `features-time-tracking` | Time tracking | PLACEHOLDER | Switches/selects not persisted. |
-| `features-work-schedules` | Work schedules | PLACEHOLDER | Select/input not persisted. |
+| `features-automations` | Automations | REAL | `automations` + `automation_runs` (98); `AutomationsManager` + `/api/automations`. |
+| `features-spaces` | Spaces | REAL | `spaces` table (92); `SpacesManager` + `/api/spaces`. |
+| `features-task-types` | Task types | REAL | `task_types` table (92); `TaskTypesManager` + `/api/task-types`. |
+| `features-time-tracking` | Time tracking | REAL | `time_entries` (99); preferences persist; `TimeEntriesManager` + `/api/time-entries`. |
+| `features-work-schedules` | Work schedules | REAL | `work_schedules` (100); preferences persist; `WorkSchedulesManager` + `/api/work-schedules`. |
 
 ### Integrations
 
 | Section | Title | Status | Notes |
 |---|---|---|---|
-| `integrations-apps` | App center | PARTIAL | Status is honest (Stripe conditional on env; others Not connected). No install action yet. |
-| `integrations-import-export` | Imports & exports | PARTIAL | JSON/CSV export (`/api/export`) and accounting export are real. "Import" button has no handler. |
-| `integrations-email` | Email integration | PLACEHOLDER | Switches not persisted; "Link email account" no handler; "No email accounts linked yet" always. |
+| `integrations-apps` | App center | REAL | Shows real state of Google, Slack, QuickBooks (`oauth_connections`) and Stripe (env); links to Connections or Billing. |
+| `integrations-import-export` | Imports & exports | REAL | JSON/CSV export, accounting export, and backup import at `/dashboard/settings/backup`. |
+| `integrations-email` | Email | REAL | Shows outgoing mail status (`RESEND_API_KEY` / `EMAIL_FROM`) and what Bower sends (invitations, signature requests, signed copies). Owner copy switch persists. |
 
 ### My settings
 
 | Section | Title | Status | Notes |
 |---|---|---|---|
-| `my-preferences` | Preferences | PLACEHOLDER | No form action; "Save preferences" button does nothing; cosmetic switches only. |
+| `my-preferences` | Preferences | REAL | Profile (name, phone, password link), theme (bound to `next-themes`), currency, timezone, date/time format, first day of week. Save button is inside the form. `updatePreferences` only writes submitted columns and merges the `preferences` jsonb. |
 | `my-notifications` | Notifications | REAL | `updateNotifications` writes `notification_preferences`. SMS card is real (`/api/sms/settings`). |
-| `my-workspaces` | Workspaces | REAL | Lists canonical workspaces (`listUserWorkspaces`), marks the active one, switches via `/api/workspaces/active`. |
-| `my-chat` | Chat | PLACEHOLDER | Switches not persisted. |
-| `my-backups` | Backups | PLACEHOLDER | "Create backup"/"Restore" buttons do nothing. (Real backup UI exists at `/dashboard/settings/backup`.) |
+| `my-workspaces` | Workspaces | REAL | Lists canonical workspaces, marks the active one, switches via `/api/workspaces/active`. |
+| `my-chat` | Chat | REAL | `chat_messages` (93/95/96) with realtime; `ChatManager` + `/api/chat-messages`. |
+| `my-backups` | Backups | REAL (link) | Opens `/dashboard/settings/backup`. |
 
 ### Help
 
@@ -59,63 +59,29 @@ Status key:
 |---|---|---|---|
 | `help-center` | Help center | REAL (link) | Opens `/help`. |
 
-### Separate pages
-
-| Route | Status | Notes |
-|---|---|---|
-| `/dashboard/settings/backup` | REAL | `BackupManager` with list, schedule (`auto_backup`, `auto_backup_frequency`), runs. |
-| `/dashboard/settings/system` | n/a | Not present in current tree. |
-
 ## Connection types
 
-### UI-listed (admin-connections / integrations-apps)
-
-Connection state is now honest: Stripe shows Connected only when `STRIPE_SECRET_KEY` is configured; the others show Not connected. None has a stored record or a connect/disconnect action yet.
-
-| App | Listed as | Real integration? |
-|---|---|---|
-| Slack | Not connected | No |
-| Google Calendar | Not connected | No |
-| QuickBooks | Not connected | No |
-| Stripe | Connected when `STRIPE_SECRET_KEY` is set | Partial — Stripe is used for billing (`lib/stripe.ts`, `/dashboard/billing`), but the connection card is not wired to it. |
-
-### Real integrations (env-based, no settings UI except where noted)
-
-| Integration | Configured via | Persisted settings | UI |
+| App | Configured via | Persisted | UI |
 |---|---|---|---|
-| Supabase (auth + storage) | env (`SUPABASE_*`) | n/a | n/a |
-| M-Pesa / Daraja | env (`MPESA_*`) | `paybills`, `c2b_transactions` | `/dashboard/paybill` (real) |
-| Stripe (billing) | env (`STRIPE_SECRET_KEY`) | billing tables | `/dashboard/billing` (real) |
-| SMS (Africa's Talking) | env (`AFRICASTALKING_*`) | `sms_settings`, `sms_messages` | `SmsSettingsCard` (real) |
-| Email | none | none | None (placeholder card) |
-| Accounting export | n/a (derived) | none | `AccountingExport` (real, CSV) |
+| Google Calendar | OAuth (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`) | `oauth_connections` | App center + Connections |
+| Slack | OAuth (`SLACK_CLIENT_ID`/`SLACK_CLIENT_SECRET`) | `oauth_connections` | App center + Connections |
+| QuickBooks | OAuth (`QUICKBOOKS_CLIENT_ID`/`QUICKBOOKS_CLIENT_SECRET`) | `oauth_connections` | App center + Connections |
+| Stripe | env (`STRIPE_SECRET_KEY`) | billing tables | App center + Billing |
+| Supabase | env (`SUPABASE_*`) | n/a | n/a |
+| M-Pesa / Daraja | env (`MPESA_*`) | `paybills`, `c2b_transactions` | `/dashboard/paybill` |
+| SMS (Africa's Talking) | env (`AFRICASTALKING_*`) | `sms_settings`, `sms_messages` | SMS card; delivery receipts at `/api/webhooks/sms` |
+| Email (Resend) | env (`RESEND_API_KEY`, `EMAIL_FROM`) | `document_deliveries` | Email section |
 
-## Placeholder-only settings that need purpose
+## Removed placeholder-only settings
 
-Grouped by what is missing. These are the items to make applicable or remove from the UI.
+The earlier ClickUp-copied fields were removed or replaced with real Bower
+settings: Brain mascot, talk-to-text, marketing phone, ClickUp support login,
+inbox quotes, celebrations, verified checkmark, browser tab limits, mentions
+display, performance mode, desktop detection, link previews and the
+non-existent "Tasks" destination.
 
-1. **Fake connection state** — `admin-connections` and `integrations-apps` claim Slack/Google Calendar/QuickBooks/Stripe are connected. Either store real connection records (OAuth tokens, status) or show "Not connected" with a real connect action.
-2. **Team/roles/audit** — `admin-team`, `admin-roles`, `admin-audit` have no data model. Either implement (teams, role permissions, audit log table) or remove the sections.
-3. **Upgrade/billing upsell** — `admin-upgrade` has no plan/billing logic. Wire to `/dashboard/billing` or the subscription tables (`subscriptions`, `subscription_payments`).
-4. **Automations** — no automation rules table or runner. Either implement or remove.
-5. **Spaces** — no spaces table or sharing model. Either implement or remove.
-6. **Task types** — no custom task-type storage. Either implement or remove.
-7. **Time tracking / work schedules** — no time-entry or schedule storage. Either implement or remove.
-8. **Email integration** — no email account linking. Either implement (OAuth) or remove.
-9. **Preferences** — `my-preferences` collects theme, language, timezone, format, shortcuts, etc. with no persistence. Wire to `user_profiles` (extend columns) or a `user_preferences` JSON column.
-10. **Workspaces** — DONE: top bar has a real workspace switcher and `my-workspaces` lists real canonical workspaces. Migration 82 is applied on the live database (`workspaces`, `workspace_memberships`, property ownership policies); every existing account has a personal workspace plus its company workspace(s).
-11. **Chat** — no chat storage in settings context (chat tables may exist). Wire or remove.
-12. **Backups (my-backups)** — duplicate stub; point it at the real `/dashboard/settings/backup` page or remove.
-13. **2FA** — switches have no backend. Implement TOTP/SMS OTP or remove.
-14. **Import** — button has no handler. Wire to an import endpoint or remove.
+## Migrations still to apply on the live database
 
-## Real settings that already have effect (keep as-is)
-
-- `admin-general` (profile + company)
-- `admin-people`, `admin-billing`, `help-center` (links)
-- `my-notifications` (notification preferences + SMS card)
-- `/dashboard/settings/backup`
-- `integrations-import-export` (export + accounting export)
-- `admin-security` (password + session revocation)
-- SMS settings (`SmsSettingsCard`)
-- Paybill accounts (`/dashboard/paybill`)
+`92-settings-tables-rls.sql` through `104-property-late-fee-policy.sql`
+(`p_2026_12_003` through `p_2026_12_015` in `lib/system.ts`). Apply them with
+the migration runner or the Supabase SQL editor.

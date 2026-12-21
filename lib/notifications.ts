@@ -9,7 +9,7 @@
  * The pattern every serious product converged on is the same: an
  * event LINE that answers three questions in the order a person asks
  * them — who did it, what they did, and to what. Linear, GitHub,
- * Slack, Stripe and Notion all render notifications as a sentence
+ * Slack and Notion all render notifications as a sentence
  * because the sentence is scannable and the eye learns where to
  * look.
  *

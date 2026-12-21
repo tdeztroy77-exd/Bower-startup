@@ -26,6 +26,8 @@ type Charge = {
   tenants?: { full_name?: string | null; first_name?: string | null; last_name?: string | null } | null
 }
 
+type PropertyOption = { id: string; name: string }
+
 const money = (value: number) =>
   new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value)
 
@@ -38,6 +40,9 @@ const DEFAULT: Policy = { enabled: false, grace_days: 5, fee_type: "flat", amoun
 export function LateFeePolicyCard() {
   const [policy, setPolicy] = useState<Policy>(DEFAULT)
   const [charges, setCharges] = useState<Charge[]>([])
+  const [properties, setProperties] = useState<PropertyOption[]>([])
+  const [propertyId, setPropertyId] = useState("")
+  const [isOverride, setIsOverride] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [running, setRunning] = useState(false)
@@ -45,16 +50,32 @@ export function LateFeePolicyCard() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetch("/api/late-fees")
+    fetch("/api/properties")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!data) return
+        const list = Array.isArray(data) ? data : []
+        setProperties(list.map((row: any) => ({ id: row.id, name: row.name || "Property" })))
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError(null)
+    setNotice(null)
+    fetch(`/api/late-fees${propertyId ? `?property_id=${encodeURIComponent(propertyId)}` : ""}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!active || !data) return
         setPolicy({ ...DEFAULT, ...data.policy })
+        setIsOverride(Boolean(data.is_override))
         setCharges(data.charges || [])
       })
-      .catch(() => setError("Could not load the late fee policy"))
-      .finally(() => setLoading(false))
-  }, [])
+      .catch(() => { if (active) setError("Could not load the late fee policy") })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [propertyId])
 
   async function save() {
     setSaving(true)
@@ -64,12 +85,13 @@ export function LateFeePolicyCard() {
       const response = await fetch("/api/late-fees", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(policy),
+        body: JSON.stringify({ ...policy, property_id: propertyId || null }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || "Could not save the policy")
       setPolicy({ ...DEFAULT, ...data })
-      setNotice("Policy saved.")
+      setIsOverride(Boolean(propertyId))
+      setNotice(propertyId ? "Property policy saved." : "Default policy saved.")
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save the policy")
     } finally {
@@ -119,6 +141,30 @@ export function LateFeePolicyCard() {
         </span>
       }
     >
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="late-fee-property" className="text-[12px]">Applies to</Label>
+          <Select value={propertyId || "default"} onValueChange={(value) => setPropertyId(value === "default" ? "" : value)}>
+            <SelectTrigger id="late-fee-property" className="h-9 rounded-lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">All properties (default policy)</SelectItem>
+              {properties.map((property) => (
+                <SelectItem key={property.id} value={property.id}>{property.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="self-end text-[11.5px] leading-5 text-muted-foreground">
+          {propertyId
+            ? isOverride
+              ? "This property has its own policy. It overrides the default."
+              : "This property uses the default policy. Saving creates an override for it."
+            : "The default policy applies to every property without its own override."}
+        </p>
+      </div>
+
       <div className="flex items-start justify-between gap-4 rounded-xl border border-border/70 bg-background p-3.5">
         <div>
           <p className="text-[12.5px] font-semibold text-foreground">Apply late fees automatically</p>

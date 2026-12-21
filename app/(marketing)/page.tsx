@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: "Is Bower free for landlords?",
-    a: `You can start with ${TRIAL_DAYS} days of full access. After the trial, the available plan and its price are shown before you choose to continue. You are not charged a percentage of the rent you collect.`,
+    a: `You can start with ${TRIAL_DAYS} days of full access. After the trial you choose Starter at KES 1,190 a month or Pro at KES 2,490 a month. You are not charged a percentage of the rent you collect.`,
   },
   {
     q: "How do I get alerts when rent is late or a lease is due?",
@@ -201,7 +201,7 @@ function DarkPanel({
 }
 
 export default function MarketingHome() {
-  const plan = PLANS[0]
+  const plan = PLANS[1] ?? PLANS[0]
 
   return (
     <>
@@ -323,7 +323,7 @@ export default function MarketingHome() {
               note: "Every paybill payment is matched to its tenancy automatically, so the ledger is right on the first look.",
             },
             {
-              label: "One flat price a month",
+              label: "Two flat prices a month",
               note: "Whatever the size of the portfolio. We never take a cut of what you collect.",
             },
             {
@@ -501,16 +501,16 @@ export default function MarketingHome() {
                 eyebrow="Pricing"
                 title={
                   <>
-                    One price. <strong>No percentage</strong> of your rent.
+                    Simple plans. <strong>No percentage</strong> of your rent.
                   </>
                 }
-                intro={`Start with ${TRIAL_DAYS} days of full access. After that it is ${formatPrice(plan.price)} a month — whether you manage three units or three hundred.`}
+                intro={`Start with ${TRIAL_DAYS} days of Pro. After that choose Starter at ${formatPrice(PLANS[0].price)} a month or Pro at ${formatPrice(plan.price)} a month.`}
               />
               <ul className="mt-7 space-y-3">
                 {[
-                  "Unlimited units and tenants",
-                  "No setup fee, no per-feature paywall",
-                  "Cancel from the workspace at any time",
+                  "Starter covers up to 5 properties and 30 tenants",
+                  "Pro adds e-sign, SMS, late fees, automations and new AI tools",
+                  "No setup fee and cancel from the workspace at any time",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3 m-small leading-6 text-ink/80">
                     <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full bg-[var(--m-clay)] text-ink">
@@ -536,6 +536,9 @@ export default function MarketingHome() {
               <p className="mt-5 m-price text-ink">
                 {formatPrice(plan.price)}
                 <span className="ml-2 m-body font-normal tracking-normal text-muted-foreground">/ month</span>
+              </p>
+              <p className="mt-2 m-caption text-muted-foreground">
+                Starter is {formatPrice(PLANS[0].price)} / month.
               </p>
               <div className="mt-7 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
                 {plan.features.slice(0, 8).map((feature) => (

@@ -11,6 +11,7 @@ import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { DeleteButton } from "@/components/delete-button"
+import { OwnerStatementButton } from "@/components/owner-statement-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { PropertyOwnershipTransferPanel } from "@/components/property-ownership-transfer-panel"
@@ -114,6 +115,7 @@ export default function PropertyPage() {
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StatusPill tone={propertyTone(property.status)} dot>{property.status || "unknown"}</StatusPill>
+            <OwnerStatementButton propertyId={property.id} />
             {canManageProperty ? (
               <>
                 <Button asChild size="sm" className="rounded-lg">

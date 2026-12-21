@@ -27,33 +27,49 @@ const asAction = (r: ActionResult): void => r as unknown as void
 export async function updatePreferences(formData: FormData) {
   const { supabase, user } = await requireUser()
 
-  const preferencesData = {
-    currency: (formData.get("currency") as string) || "KES",
-    date_format: (formData.get("date_format") as string) || "DD/MM/YYYY",
-    timezone: (formData.get("timezone") as string) || "Africa/Nairobi",
+  // Only write the columns this form actually sent. Other settings sections
+  // (automations, time tracking, work schedules, email) share this action and
+  // must not reset timezone, currency or date format to defaults.
+  const patch: Record<string, unknown> = { user_id: user.id, updated_at: new Date().toISOString() }
+  for (const key of ["currency", "date_format", "timezone"] as const) {
+    const value = formData.get(key)
+    if (typeof value === "string" && value.trim()) patch[key] = value.trim()
   }
 
-  // Collect every other submitted preference field into a jsonb blob so the
-  // remaining appearance/language/typing switches persist instead of being
-  // silently dropped.
-  const handled = new Set(["currency", "date_format", "timezone"])
+  const fullName = formData.get("full_name")
+  if (typeof fullName === "string" && fullName.trim()) {
+    const name = fullName.trim()
+    patch.full_name = name
+    patch.first_name = name.split(" ")[0] || null
+    patch.last_name = name.split(" ").slice(1).join(" ") || null
+  }
+  const phone = formData.get("phone")
+  if (typeof phone === "string") patch.phone = phone.trim() || null
+
+  // Collect every other submitted preference field into the jsonb blob so
+  // switches and selects persist instead of being silently dropped.
+  const handled = new Set(["full_name", "phone", "currency", "date_format", "timezone"])
   const extra: Record<string, string> = {}
   for (const [key, value] of formData.entries()) {
     if (handled.has(key)) continue
-    if (typeof value === "string") extra[key] = value
+    if (Object.keys(extra).length >= 100) break
+    if (key.length > 64 || key.startsWith("__")) continue
+    if (typeof value === "string") extra[key] = value.slice(0, 500)
   }
 
-  // Merge into existing preferences so saving one section does not wipe others.
-  const { data: existing } = await supabase
-    .from("user_profiles")
-    .select("preferences")
-    .eq("user_id", user.id)
-    .maybeSingle()
-  const merged = { ...((existing?.preferences as Record<string, string>) || {}), ...extra }
+  if (Object.keys(extra).length > 0) {
+    // Merge into existing preferences so saving one section does not wipe others.
+    const { data: existing } = await supabase
+      .from("user_profiles")
+      .select("preferences")
+      .eq("user_id", user.id)
+      .maybeSingle()
+    patch.preferences = { ...((existing?.preferences as Record<string, string>) || {}), ...extra }
+  }
 
   const { error } = await supabase
     .from("user_profiles")
-    .upsert({ user_id: user.id, ...preferencesData, preferences: merged, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
+    .upsert(patch, { onConflict: "user_id" })
 
   if (error) {
     console.error("[bower] preferences update error", error)
