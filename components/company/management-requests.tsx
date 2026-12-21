@@ -150,7 +150,7 @@ export function CompanyManagementRequests({ canRequest }: { canRequest: boolean 
       {notice ? <div role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">{notice}</div> : null}
 
       {canRequest ? (
-        <section className="rounded-xl border border-border bg-card p-4">
+        <section className="border-b border-border/60 bg-transparent p-4">
           <div className="mb-4">
             <h2 className="font-semibold text-foreground">Request to manage a property</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -193,7 +193,7 @@ export function CompanyManagementRequests({ canRequest }: { canRequest: boolean 
         </section>
       ) : null}
 
-      <section className="rounded-xl border border-border bg-card">
+      <section className="border-b border-border/60 bg-transparent">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="font-semibold text-foreground">Company management requests</h2>
           <span className="text-xs text-muted-foreground">{requests.length} records</span>

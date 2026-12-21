@@ -136,7 +136,7 @@ export default function ApplicationsPage() {
         </div>
       ) : null}
 
-      <div className="rounded-2xl border border-border/70 bg-card px-4 py-3">
+      <div className="border-b border-border/60 bg-transparent px-4 py-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter applications by status">
           {filters.map((filter) => (
             <button
@@ -169,7 +169,7 @@ export default function ApplicationsPage() {
       {loading ? (
         <p role="status" aria-live="polite" className="py-8 text-sm text-muted-foreground">Loading applications…</p>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-12 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
             <ClipboardList className="size-5" strokeWidth={1.8} />
           </span>
@@ -186,7 +186,7 @@ export default function ApplicationsPage() {
           ) : null}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+        <div className="overflow-hidden border-b border-border/60 bg-transparent">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left">
               <thead>

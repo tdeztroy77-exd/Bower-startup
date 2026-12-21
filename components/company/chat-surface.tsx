@@ -311,7 +311,7 @@ export function ChatSurface({
         )}
       >
         {open ? (
-          <div className="flex h-[70vh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card">
+          <div className="flex h-[70vh] min-h-[420px] flex-col overflow-hidden border-b border-border/60 bg-transparent">
             <div className="flex items-start gap-2 border-b border-border/70 px-4 py-3">
               <button
                 type="button"

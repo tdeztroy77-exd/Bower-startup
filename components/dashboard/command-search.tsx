@@ -80,7 +80,7 @@ export function CommandSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group flex h-8 w-full max-w-[440px] items-center gap-2 rounded-full border border-border/70 bg-background px-3 text-left text-[12.5px] text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-border hover:text-foreground"
+        className="group flex h-8 w-full max-w-[440px] items-center gap-2 rounded-full border border-border/70 bg-background px-3 text-left text-[12.5px] text-muted-foreground transition-colors hover:border-border hover:text-foreground"
       >
         <Search className="size-3.5 shrink-0" strokeWidth={2} />
         <span className="truncate">Search properties, tenants, pages…</span>
@@ -99,7 +99,7 @@ export function CommandSearch() {
           <div
             role="dialog"
             aria-label="Jump to a page"
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-popover shadow-lift"
+            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-popover"
           >
             <div className="flex items-center gap-2.5 border-b border-border px-4">
               <Search className="size-4 text-muted-foreground" />

@@ -132,7 +132,7 @@ export default async function ReportsPage({
         description={selectedPortfolio ? `Performance and arrears for ${selectedPortfolio.name}. Figures remain limited by property-service permissions.` : "Portfolio performance and arrears."}
         actions={
           <>
-            <div className="hidden items-center gap-1 rounded-lg border border-border bg-card p-0.5 sm:flex">
+            <div className="hidden items-center gap-1 border-b border-border/60 bg-transparent p-0.5 sm:flex">
               {[3, 6, 12].map((option) => (
                 <Link
                   key={option}
@@ -154,17 +154,17 @@ export default async function ReportsPage({
             ) : null}
             {!selectedPortfolio ? <Link
               href="/api/export?format=csv"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-[12px] font-medium text-foreground hover:border-primary/30 hover:text-primary"
+              className="inline-flex h-9 items-center gap-1.5 border-b border-border/60 bg-transparent px-3 text-[12px] font-medium text-foreground hover:border-primary/30 hover:text-primary"
             >
               <Download className="size-3.5" /> Export
             </Link> : null}
             <form action="/dashboard/reports" method="get" className="flex items-center gap-1.5">
               <input type="hidden" name="months" value={months} />
-              <select name="portfolio_id" defaultValue={selectedPortfolio?.id ?? ""} aria-label="Filter reports by portfolio" className="h-9 max-w-[170px] rounded-lg border border-border bg-card px-2 text-xs">
+              <select name="portfolio_id" defaultValue={selectedPortfolio?.id ?? ""} aria-label="Filter reports by portfolio" className="h-9 max-w-[170px] border-b border-border/60 bg-transparent px-2 text-xs">
                 <option value="">All my properties</option>
                 {portfolioOptions.map((portfolio: PortfolioOption) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
               </select>
-              <button type="submit" className="h-9 rounded-lg border border-border bg-card px-2.5 text-xs font-medium hover:text-primary">Apply</button>
+              <button type="submit" className="h-9 border-b border-border/60 bg-transparent px-2.5 text-xs font-medium hover:text-primary">Apply</button>
             </form>
           </>
         }
@@ -389,7 +389,7 @@ export default async function ReportsPage({
         </Panel>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border/60 bg-transparent px-4 py-3">
         <Wrench className="size-4 text-muted-foreground" />
         <p className="min-w-0 flex-1 text-[12px] leading-5 text-muted-foreground">
           The numbers here are computed from live records. If something looks wrong, fix the record — the report

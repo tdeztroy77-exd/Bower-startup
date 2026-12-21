@@ -68,7 +68,7 @@ export default function TenantHouseholdPage() {
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+      <div className="overflow-hidden border-b border-border/60 bg-transparent">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-left text-sm">
             <thead>

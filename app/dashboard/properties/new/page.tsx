@@ -15,7 +15,7 @@ export default function NewPropertyPage() {
         </Button>
       </div>
 
-      <div className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+      <div className="border-b border-border/60 bg-transparent p-5 sm:p-6">
         <PropertyForm />
       </div>
     </div>

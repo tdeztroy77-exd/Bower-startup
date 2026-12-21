@@ -110,7 +110,7 @@ export default function PropertiesPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={query} onChange={setQuery} placeholder="Search name, address, city or type…" className="w-full sm:w-[320px]" />
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{filtered.length} shown</span>
@@ -139,7 +139,7 @@ export default function PropertiesPage() {
         view === "grid" ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+              <div key={index} className="overflow-hidden border-b border-border/60 bg-transparent">
                 <div className="aspect-[16/10] animate-pulse bg-muted" />
                 <div className="space-y-2 p-4">
                   <div className="h-3 w-2/3 animate-pulse rounded-full bg-muted" />
@@ -149,7 +149,7 @@ export default function PropertiesPage() {
             ))}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+          <div className="overflow-hidden border-b border-border/60 bg-transparent">
             <div className="divide-y divide-border/60">
               {Array.from({ length: 5 }).map((_, index) => (
                 <div key={index} className="flex items-center gap-4 px-5 py-4">
@@ -164,7 +164,7 @@ export default function PropertiesPage() {
           </div>
         )
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-12 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
             <Building2 className="size-5" strokeWidth={1.8} />
           </span>
@@ -194,7 +194,7 @@ export default function PropertiesPage() {
             return (
               <article
                 key={property.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
+                className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
               >
                 <Link href={`/dashboard/properties/${property.id}`} className="block">
                   <div className="relative aspect-[16/10] overflow-hidden bg-muted">
@@ -254,7 +254,7 @@ export default function PropertiesPage() {
           })}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+        <div className="overflow-hidden border-b border-border/60 bg-transparent">
           <div className="overflow-x-auto">
             <table className="pd-table">
               <thead>

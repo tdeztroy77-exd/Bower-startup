@@ -323,7 +323,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
       {error ? <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="mt-0.5 size-4 shrink-0" />{error}</div> : null}
       {notice ? <p className="rounded-lg border border-neutral-500/25 bg-neutral-500/5 p-3 text-sm text-neutral-700">{notice}</p> : null}
 
-      <div className="rounded-xl border border-border bg-card">
+      <div className="border-b border-border/60 bg-transparent">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
           <Building2 className="size-4 text-primary" />
           <h3 className="font-semibold text-foreground">Property units</h3>
@@ -372,7 +372,7 @@ export function PropertyManagementPanel({ propertyId }: { propertyId: string }) 
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
+      <div className="border-b border-border/60 bg-transparent">
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
           <Users className="size-4 text-primary" />
           <h3 className="font-semibold text-foreground">Management agreements</h3>

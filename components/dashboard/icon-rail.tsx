@@ -97,7 +97,7 @@ export function IconRail({
       aria-label="Workspace shortcuts"
       onMouseEnter={cancelPreviewClose}
       onMouseLeave={schedulePreviewClose}
-      className="fixed bottom-3 left-2 top-14 z-40 hidden max-h-[calc(100dvh-68px)] w-[72px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[var(--brand-ink)] via-[color-mix(in_srgb,var(--primary)_15%,var(--brand-ink))] to-[var(--brand-ink)] px-1.5 py-2 text-white shadow-[0_10px_30px_-18px_color-mix(in_srgb,var(--primary)_40%,transparent)] md:flex"
+      className="fixed bottom-3 left-2 top-14 z-40 hidden max-h-[calc(100dvh-68px)] w-[72px] flex-col items-center justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[var(--brand-ink)] via-[color-mix(in_srgb,var(--primary)_15%,var(--brand-ink))] to-[var(--brand-ink)] px-1.5 py-2 text-white md:flex"
     >
       {collapsed ? (
         <div className="flex w-full shrink-0 flex-col items-center">

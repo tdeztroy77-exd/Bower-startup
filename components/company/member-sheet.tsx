@@ -148,7 +148,7 @@ export function MemberSheet({
                 className={cn(
                   "rounded-full p-[2px] transition-shadow duration-300",
                   presence === "online"
-                    ? "bg-live/45 shadow-[0_0_0_4px_color-mix(in_srgb,var(--live)_14%,transparent)]"
+                    ? "bg-live/45"
                     : presence === "away"
                       ? "bg-warning/45"
                       : "bg-border",

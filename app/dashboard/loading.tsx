@@ -33,15 +33,15 @@ export default function DashboardLoading() {
 
       {/* Queue + context rail */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-5">
+        <div className="space-y-3 border-b border-border/60 bg-transparent p-5">
           <div className="h-4 w-32 animate-pulse rounded-full bg-muted" />
           <div className="h-14 animate-pulse rounded-lg bg-muted/50" />
           <div className="h-14 animate-pulse rounded-lg bg-muted/50" />
           <div className="h-14 animate-pulse rounded-lg bg-muted/50" />
         </div>
         <div className="space-y-5">
-          <div className="h-[220px] animate-pulse rounded-2xl border border-border/70 bg-card" />
-          <div className="h-[180px] animate-pulse rounded-2xl border border-border/70 bg-card" />
+          <div className="h-[220px] animate-pulse border-b border-border/60 bg-transparent" />
+          <div className="h-[180px] animate-pulse border-b border-border/60 bg-transparent" />
         </div>
       </div>
     </div>

@@ -24,7 +24,7 @@ export function OwnerStatementButton({
   const effectiveProperty = propertyId || selectedProperty
 
   return (
-    <div className="inline-flex h-9 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card px-2">
+    <div className="inline-flex h-9 flex-wrap items-center gap-1.5 border-b border-border/60 bg-transparent px-2">
       <input
         type="month"
         value={month}

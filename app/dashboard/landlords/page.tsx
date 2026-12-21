@@ -85,7 +85,7 @@ export default function LandlordsPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-14 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 border-b border-border/60 bg-transparent py-14 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Loading landlord directory
         </div>
       ) : filtered.length === 0 ? (

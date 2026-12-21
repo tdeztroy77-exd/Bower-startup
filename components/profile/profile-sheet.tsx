@@ -194,7 +194,7 @@ export function ProfileSheet({
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
                 aria-label="Change your photo"
-                className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-lift transition-transform duration-200 ease-spring hover:scale-105 disabled:opacity-60"
+                className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground transition-transform duration-200 ease-spring hover:scale-105 disabled:opacity-60"
               >
                 {uploading ? (
                   <Loader2 className="size-3.5 animate-spin" />

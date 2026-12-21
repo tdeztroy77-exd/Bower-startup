@@ -21,7 +21,7 @@
  * only ever appears as a mark, a wash or a highlight.
  */
 :root {
-  --background: #f7f4ec;
+  --background: #ffffff;
   --foreground: #151b17;
 
   --card: #ffffff;
@@ -349,10 +349,7 @@
   /* Workspace surface: the off-white canvas behind dashboard cards, with
      a forest warmth in the corner so the canvas is not a dead flat sheet. */
   .workspace-surface {
-    background:
-      radial-gradient(70rem 30rem at 105% -10%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
-      radial-gradient(50rem 20rem at -5% 100%, color-mix(in srgb, #ec4899 8%, transparent), transparent 60%),
-      color-mix(in srgb, var(--muted) 32%, var(--background));
+    background: var(--background);
   }
 
   .card-surface {

@@ -56,7 +56,7 @@ export default function NoteDetailPage() {
 
   if (notFound || !note) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/80 bg-card py-14 text-center">
+      <div className="flex flex-col items-center gap-3 border-b border-border/60 bg-transparent py-14 text-center">
         <p className="text-sm text-muted-foreground">This note no longer exists.</p>
         <Button asChild variant="outline" size="sm" className="rounded-lg bg-card">
           <Link href="/dashboard/notes">Back to notes</Link>

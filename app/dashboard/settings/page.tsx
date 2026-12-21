@@ -60,7 +60,7 @@ function SettingsCard({
         <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
         {description ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">{description}</p> : null}
       </div>
-      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
+      <div className="overflow-hidden border-b border-border/60 bg-transparent">
         {children}
       </div>
     </section>

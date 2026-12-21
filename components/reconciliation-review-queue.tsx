@@ -178,7 +178,7 @@ export function ReconciliationReviewQueue({ matches, tenants, methodLabel }: Pro
                           onChange={(event) =>
                             setSelectedTenant((current) => ({ ...current, [match.id]: event.target.value }))
                           }
-                          className="h-8 max-w-[180px] rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                          className="h-8 max-w-[180px] border-b border-border/60 bg-transparent px-2 text-xs text-foreground"
                         >
                           <option value="">Select tenant</option>
                           {tenants.map((tenant) => (

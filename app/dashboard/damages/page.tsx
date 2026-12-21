@@ -230,7 +230,7 @@ export default async function DamagesPage() {
             <Link
               key={template.name}
               href="/templates"
-              className="group flex flex-col rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-primary/30 hover:bg-secondary/30"
+              className="group flex flex-col border-b border-border/60 bg-transparent p-4 transition-colors hover:border-primary/30 hover:bg-secondary/30"
             >
               <span className="grid size-8 place-items-center rounded-lg bg-secondary text-primary">
                 <ShieldAlert className="size-4" strokeWidth={1.9} />

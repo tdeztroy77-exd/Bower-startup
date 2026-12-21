@@ -127,7 +127,7 @@ export default async function DashboardLayout({
     <SidebarProvider className="workspace-surface min-h-screen">
       {/* Full-width top bar: workspace switcher on the left, search in the
           middle, account tools on the right — the ClickUp frame. */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-primary/20 bg-gradient-to-r from-[var(--background)] via-[color-mix(in_srgb,var(--primary)_5%,var(--background))] to-[var(--background)] supports-[backdrop-filter]:bg-[var(--background)]/85">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-border/60 bg-[var(--background)]">
         <div className="flex h-12 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 shrink items-center gap-1.5">
             <SidebarMobileTrigger userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
@@ -180,9 +180,9 @@ export default async function DashboardLayout({
       <IconRail userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
       <DashboardSidebar userEmail={email} userName={userName} companyName={companyName} avatarUrl={avatarUrl} />
 
-      <div className="flex min-h-screen flex-col pt-12 transition-[padding-left] duration-300 ease-expo md:pl-[calc(var(--bower-rail-w,84px)+var(--bower-sidebar-w,264px))]">
+      <div className="flex min-h-screen flex-col bg-[var(--background)] pt-12 transition-[padding-left] duration-300 ease-expo md:pl-[calc(var(--bower-rail-w,84px)+var(--bower-sidebar-w,240px))]">
         <main className="flex-1">
-          <div className="mx-auto w-full max-w-[1280px] px-3 pb-20 pt-3 sm:px-4 md:pb-6 lg:px-6 lg:py-5">
+          <div className="w-full px-4 pb-20 pt-4 sm:px-5 md:pb-6 lg:px-6 lg:py-5">
             <TrialBanner />
             {children}
           </div>

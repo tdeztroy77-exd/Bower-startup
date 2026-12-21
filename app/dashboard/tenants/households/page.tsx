@@ -94,7 +94,7 @@ export default function HouseholdsPage() {
       ) : null}
 
       {showCreate ? (
-        <form onSubmit={create} className="grid gap-4 rounded-2xl border border-border/70 bg-card p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <form onSubmit={create} className="grid gap-4 border-b border-border/60 bg-transparent p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="household-name">Household name</Label>
             <Input id="household-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wanjiku household" required />
@@ -115,7 +115,7 @@ export default function HouseholdsPage() {
         </form>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search household or property…" />
@@ -123,7 +123,7 @@ export default function HouseholdsPage() {
         <p className="text-xs tabular-nums text-muted-foreground">{filtered.length} households</p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+      <div className="overflow-hidden border-b border-border/60 bg-transparent">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead>

@@ -33,7 +33,7 @@ export function CompanyBand({
   const overflow = Math.max(0, online.length - stack.length)
 
   return (
-    <section className={cn("brand-sweep relative overflow-hidden rounded-2xl border border-brand-ink/40 shadow-lift", className)}>
+    <section className={cn("brand-sweep relative overflow-hidden rounded-2xl border border-brand-ink/40", className)}>
       <div className="brand-grain pointer-events-none absolute inset-0 opacity-[0.035]" aria-hidden="true" />
       <div className="pointer-events-none absolute -left-24 -top-32 size-80 rounded-full bg-live/20 blur-3xl" aria-hidden="true" />
       <div className="relative flex flex-col gap-6 px-5 py-6 sm:px-7 sm:py-7 lg:flex-row lg:items-end lg:justify-between">

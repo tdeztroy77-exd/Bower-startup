@@ -131,7 +131,7 @@ function NavDropdown({ group, solid }: { group: NavGroup; solid: boolean }) {
       </Link>
       {open ? (
         <div className={cn("absolute top-full z-50 pt-2", group.label === "Product" ? "left-0" : "left-1/2 -translate-x-1/2")}>
-          <div className="w-[620px] max-w-[92vw] overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_70px_-40px_rgba(12,20,17,0.45)]">
+          <div className="w-[620px] max-w-[92vw] overflow-hidden border-b border-border/60 bg-transparent">
             <div className="grid grid-cols-2 gap-1 p-2.5">
               {group.columns.map((column) => (
                 <div key={column.heading} className="p-2">
@@ -240,7 +240,7 @@ export function MarketingHeader() {
 
       {mobileOpen ? (
         <div className="mx-auto w-full max-w-[1060px] px-5 pb-4 sm:px-6 lg:hidden">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card p-2.5 shadow-[0_30px_60px_-40px_rgba(12,20,17,0.45)]">
+          <div className="overflow-hidden border-b border-border/60 bg-transparent p-2.5">
             <div className="space-y-1">
               {navigation.map((group) => (
                 <div key={group.label}>
@@ -339,7 +339,7 @@ const footerColumns = [
 export function MarketingFooter() {
   return (
     <footer className="bg-[#f2f3ef] px-4 py-10 text-ink sm:px-6 lg:py-14">
-      <div className="mx-auto max-w-[1040px] overflow-hidden rounded-[26px] bg-[#101512] text-white shadow-[0_24px_70px_-38px_rgba(12,20,17,.42)]">
+      <div className="mx-auto max-w-[1040px] overflow-hidden rounded-[26px] bg-[#101512] text-white">
         <div className="px-6 py-8 sm:px-9 sm:py-10 lg:px-11">
           <div className="grid gap-7 border-b border-white/15 pb-8 md:grid-cols-[1fr_.9fr] md:items-end">
             <div>

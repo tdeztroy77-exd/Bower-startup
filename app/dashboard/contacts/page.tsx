@@ -126,7 +126,7 @@ export default function ContactsPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card py-16 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 border-b border-border/60 bg-transparent py-16 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
           Loading your contacts
         </div>

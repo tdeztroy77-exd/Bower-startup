@@ -85,7 +85,7 @@ export default function LandlordProfilePage() {
     return () => { active = false }
   }, [params.id, source])
 
-  if (loading) return <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-16 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading landlord profile</div>
+  if (loading) return <div className="flex items-center justify-center gap-2 border-b border-border/60 bg-transparent py-16 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading landlord profile</div>
   if (error || !profile) return <div className="space-y-4"><Link href="/dashboard/landlords" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Back to landlords</Link><div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error || "Landlord profile not found"}</div></div>
 
   const owner = profile.owner
@@ -103,17 +103,17 @@ export default function LandlordProfilePage() {
         description={[owner.email, owner.phone].filter(Boolean).join(" · ") || "Owner identity and connected property relationships"}
       />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Connected properties</p><p className="mt-1 text-2xl font-semibold tabular-nums">{properties.length}</p></div>
-        <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Open tasks</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tasks.filter((task) => !["done", "completed", "cancelled"].includes(task.status.toLowerCase())).length}</p></div>
-        <div className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-muted-foreground">Maintenance records</p><p className="mt-1 text-2xl font-semibold tabular-nums">{maintenance.length}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-4"><p className="text-sm text-muted-foreground">Connected properties</p><p className="mt-1 text-2xl font-semibold tabular-nums">{properties.length}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-4"><p className="text-sm text-muted-foreground">Open tasks</p><p className="mt-1 text-2xl font-semibold tabular-nums">{tasks.filter((task) => !["done", "completed", "cancelled"].includes(task.status.toLowerCase())).length}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-4"><p className="text-sm text-muted-foreground">Maintenance records</p><p className="mt-1 text-2xl font-semibold tabular-nums">{maintenance.length}</p></div>
       </div>
 
       <p className="text-xs text-muted-foreground">Operational and financial counts include only records exposed by your existing property-service permissions. Legal ownership alone does not grant access to tenant or accounting details.</p>
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible tenant records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.tenants ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible rent payment records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.rentPayments ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible expense records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.expenses ?? 0}</p></div>
-        <div className="rounded-xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Visible documents</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.documents ?? 0}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-3"><p className="text-xs text-muted-foreground">Visible tenant records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.tenants ?? 0}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-3"><p className="text-xs text-muted-foreground">Visible rent payment records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.rentPayments ?? 0}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-3"><p className="text-xs text-muted-foreground">Visible expense records</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.expenses ?? 0}</p></div>
+        <div className="border-b border-border/60 bg-transparent p-3"><p className="text-xs text-muted-foreground">Visible documents</p><p className="mt-1 text-xl font-semibold tabular-nums">{profile.relatedCounts?.documents ?? 0}</p></div>
       </div>
 
       <Panel title="Properties & ownership" description="Legal ownership links and property-level operations.">

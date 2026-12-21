@@ -64,7 +64,7 @@ export function CookieConsent() {
       aria-label="Cookie notice"
       className="fixed inset-x-2 bottom-2 z-50 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[440px]"
     >
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-[0_18px_55px_-24px_rgba(0,0,0,0.45)] backdrop-blur sm:flex-row sm:items-start sm:gap-4">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent/95 p-4 backdrop-blur sm:flex-row sm:items-start sm:gap-4">
         <p className="text-[12px] leading-[1.5] text-muted-foreground">
           We use essential browser storage to keep your session secure, remember your appearance and store your cookie
           notice choice. View our{" "}

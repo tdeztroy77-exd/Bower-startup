@@ -254,7 +254,7 @@ export default function TenantPersonalDetailsPage() {
     <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[34px]">Personal details</h1>
     {error ? <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div> : null}
     {!canManage ? <p className="border-y border-border/60 py-3 text-xs text-muted-foreground">Read-only access: ask a workspace administrator or manager to update this tenant identity.</p> : null}
-    <form onSubmit={save} className="rounded-lg border border-border/70 bg-card px-4 sm:px-6">
+    <form onSubmit={save} className="border-b border-border/60 bg-transparent px-4 sm:px-6">
       <fieldset disabled={!canManage} className="contents">
       <Section title="Identity type" description="Choose the identity record type. This does not change the tenancy or lease.">
         <Field label="Tenant type"><Select value={form.tenant_type} onValueChange={v => set("tenant_type",v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="individual">Individual</SelectItem><SelectItem value="organisation">Organisation</SelectItem></SelectContent></Select></Field>

@@ -649,10 +649,10 @@ export default function TemplatesPage() {
         </header>
 
         {error ? <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">{error}</p> : null}
-        {message ? <p role="status" className="rounded-xl border border-border/70 bg-card px-4 py-2.5 text-xs text-foreground">{message}</p> : null}
+        {message ? <p role="status" className="border-b border-border/60 bg-transparent px-4 py-2.5 text-xs text-foreground">{message}</p> : null}
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)]">
+          <section className="border-b border-border/60 bg-transparent">
             <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
               <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Details</h2>
               <span className="text-[11px] tabular-nums text-muted-foreground">{wordCount(draft.content)} words</span>
@@ -739,7 +739,7 @@ export default function TemplatesPage() {
               </span>
             </div>
             <div className="rounded-2xl border border-border/70 bg-muted/50 p-3 sm:p-5">
-              <div className="mx-auto min-h-[420px] max-w-[640px] rounded-xl border border-border/70 bg-card shadow-[0_10px_30px_-24px_rgba(0,0,0,0.4)]">
+              <div className="mx-auto min-h-[420px] max-w-[640px] border-b border-border/60 bg-transparent">
                 <TemplateSheet content={draft.content} format={draft.contentFormat} />
               </div>
             </div>
@@ -780,7 +780,7 @@ export default function TemplatesPage() {
         <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">{error}</p>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter templates by format">
           {FORMATS.map((format) => {
             const active = formatFilter === format.value
@@ -809,7 +809,7 @@ export default function TemplatesPage() {
       {!templates ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="overflow-hidden rounded-2xl border border-border/70 bg-card">
+            <div key={index} className="overflow-hidden border-b border-border/60 bg-transparent">
               <div className="h-[168px] animate-pulse bg-muted/60" />
               <div className="space-y-2.5 p-4">
                 <div className="h-3 w-1/2 animate-pulse rounded-full bg-muted" />
@@ -821,7 +821,7 @@ export default function TemplatesPage() {
         </div>
       ) : templates.length === 0 ? (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-8 text-center">
+          <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-8 text-center">
             <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
               <FileText className="size-5" strokeWidth={1.8} />
             </span>
@@ -841,10 +841,10 @@ export default function TemplatesPage() {
                   key={starter.id}
                   type="button"
                   onClick={() => openBlank(starter)}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
+                  className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
                 >
                   <div className="relative h-[168px] overflow-hidden border-b border-border/70 bg-muted/50 p-3">
-                    <div className="h-full overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_10px_26px_-22px_rgba(0,0,0,0.4)]">
+                    <div className="h-full overflow-hidden border-b border-border/60 bg-transparent">
                       <TemplateSheet content={starter.content} format={starter.contentFormat} compact />
                     </div>
                     <div className="pointer-events-none absolute inset-x-3 bottom-3 h-10 bg-gradient-to-t from-muted/80 to-transparent" />
@@ -864,7 +864,7 @@ export default function TemplatesPage() {
           </div>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-12 text-center">
           <Search className="mx-auto size-5 text-muted-foreground" />
           <p className="mt-2 text-sm font-semibold text-foreground">No templates match</p>
           <p className="mt-1 text-xs text-muted-foreground">Try another word, or clear the format filter.</p>
@@ -886,7 +886,7 @@ export default function TemplatesPage() {
               return (
                 <article
                   key={template.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
+                  className="group flex flex-col overflow-hidden border-b border-border/60 bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lift"
                 >
                   <button
                     type="button"
@@ -894,7 +894,7 @@ export default function TemplatesPage() {
                     aria-label={`Open ${template.name}`}
                     className="relative block h-[190px] overflow-hidden border-b border-border/70 bg-muted/50 p-3 text-left"
                   >
-                    <div className="h-full overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_10px_26px_-22px_rgba(0,0,0,0.4)]">
+                    <div className="h-full overflow-hidden border-b border-border/60 bg-transparent">
                       <TemplateSheet content={content} format={format} compact />
                     </div>
                     <div className="pointer-events-none absolute inset-x-3 bottom-3 h-12 bg-gradient-to-t from-muted/90 to-transparent" />
@@ -954,7 +954,7 @@ export default function TemplatesPage() {
       )}
 
       {message ? (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-border/70 bg-card px-4 py-2.5 text-xs text-foreground">
+        <p role="status" className="flex items-center gap-2 border-b border-border/60 bg-transparent px-4 py-2.5 text-xs text-foreground">
           <Check className="size-3.5" /> {message}
         </p>
       ) : null}

@@ -32,7 +32,7 @@ export default function TenantsLayout({ children }: { children: React.ReactNode 
     <div className="min-w-0 space-y-4">
       <nav
         aria-label="Tenant sections"
-        className="sticky top-[3.25rem] z-20 flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-card/95 p-1.5 shadow-[0_1px_2px_rgba(12,20,17,0.04)] supports-[backdrop-filter]:bg-card/85"
+        className="sticky top-[3.25rem] z-20 flex items-center gap-1 overflow-x-auto border-b border-border/60 bg-transparent/95 p-1.5 supports-[backdrop-filter]:bg-card/85"
       >
         <span className="hidden shrink-0 items-center gap-2 pl-2.5 pr-3 text-[12px] font-semibold text-foreground sm:inline-flex">
           <span className="grid size-6 place-items-center rounded-lg bg-[#0a0a0a] text-white">
@@ -68,7 +68,7 @@ export default function TenantsLayout({ children }: { children: React.ReactNode 
       {contextualItems.length > 0 ? (
         <nav
           aria-label="Tenant workspace"
-          className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-card px-2 py-1.5"
+          className="flex items-center gap-1 overflow-x-auto border-b border-border/60 bg-transparent px-2 py-1.5"
         >
           <span className="inline-flex shrink-0 items-center gap-1 pl-1.5 pr-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             <ChevronRight className="size-3" /> This tenant

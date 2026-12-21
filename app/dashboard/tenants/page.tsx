@@ -128,7 +128,7 @@ export default function TenantsPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border/60 bg-transparent px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter tenants by status">
           {filters.map((filter) => {
             const active = status === filter.value
@@ -158,7 +158,7 @@ export default function TenantsPage() {
       {loading ? (
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="rounded-2xl border border-border/70 bg-card p-4">
+            <div key={index} className="border-b border-border/60 bg-transparent p-4">
               <div className="flex items-center gap-3">
                 <div className="size-11 shrink-0 animate-pulse rounded-full bg-muted" />
                 <div className="min-w-0 flex-1 space-y-2">
@@ -175,7 +175,7 @@ export default function TenantsPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <div className="border-b border-dashed border-border/60 bg-transparent px-6 py-12 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
             {tenants.length === 0 ? <Users className="size-5" strokeWidth={1.8} /> : <Search className="size-5" strokeWidth={1.8} />}
           </span>
@@ -207,7 +207,7 @@ export default function TenantsPage() {
             return (
               <article
                 key={tenant.id}
-                className="group flex flex-col rounded-2xl border border-border/70 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
+                className="group flex flex-col border-b border-border/60 bg-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lift"
               >
                 <div className="flex items-start justify-between gap-3 p-4 pb-3">
                   <div className="flex min-w-0 items-center gap-3">

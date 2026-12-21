@@ -145,7 +145,7 @@ export function DashboardPreview({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "bower-product overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lift",
+        "bower-product overflow-hidden border-b border-border/60 bg-transparent",
         className,
       )}
     >
@@ -304,7 +304,7 @@ export function ReconciliationPreview({ className }: { className?: string }) {
     { ref: "SK9F2L1C", name: "—", amount: "35,000", matched: false },
   ]
   return (
-    <div className={cn("bower-product overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card", className)}>
+    <div className={cn("bower-product overflow-hidden border-b border-border/60 bg-transparent", className)}>
       <WindowChrome label="Paybill · live feed" />
       <div className="p-3.5">
         <div className="flex items-center justify-between">
@@ -362,7 +362,7 @@ export function MaintenancePreview({ className }: { className?: string }) {
     { title: "Service water pump", property: "Westlands Loft", priority: "Low" },
   ]
   return (
-    <div className={cn("bower-product overflow-hidden rounded-2xl border border-border/80 bg-card shadow-card", className)}>
+    <div className={cn("bower-product overflow-hidden border-b border-border/60 bg-transparent", className)}>
       <div className="flex items-center justify-between border-b border-border/70 px-3.5 py-2.5">
         <p className="text-[11px] font-semibold text-foreground">Work orders</p>
         <span className="text-[8px] text-muted-foreground">3 open</span>
@@ -393,7 +393,7 @@ export function MaintenancePreview({ className }: { className?: string }) {
 
 export function MpesaPromptPreview({ className }: { className?: string }) {
   return (
-    <div className={cn("bower-product mx-auto w-full max-w-[220px] rounded-[26px] border border-border bg-card p-2 shadow-lift", className)}>
+    <div className={cn("bower-product mx-auto w-full max-w-[220px] rounded-[26px] border border-border bg-card p-2", className)}>
       <div className="rounded-[20px] bg-foreground p-3 text-background">
         <div className="flex items-center justify-between text-[7px] text-background/60">
           <span>M-PESA</span>

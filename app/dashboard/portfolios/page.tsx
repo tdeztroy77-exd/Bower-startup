@@ -151,7 +151,7 @@ export default function PortfoliosPage() {
         </form>
       </Panel>
 
-      {loading ? <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card py-14 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading portfolios</div> : portfolios.length === 0 ? (
+      {loading ? <div className="flex items-center justify-center gap-2 border-b border-border/60 bg-transparent py-14 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading portfolios</div> : portfolios.length === 0 ? (
         <Panel><div className="py-8 text-center"><FolderKanban className="mx-auto size-7 text-muted-foreground" /><p className="mt-3 font-medium">No portfolios yet</p><p className="mt-1 text-sm text-muted-foreground">Create a personal or company portfolio to group properties.</p></div></Panel>
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">

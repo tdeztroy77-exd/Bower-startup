@@ -41,7 +41,7 @@ export function Panel({
         "flex min-w-0 flex-col",
         plain
           ? "overflow-visible rounded-none border-0 bg-transparent shadow-none"
-          : "overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(12,20,17,0.04)]",
+          : "overflow-visible rounded-none border-0 border-b border-border/60 bg-transparent shadow-none",
         className,
       )}
     >
@@ -50,8 +50,8 @@ export function Panel({
           className={cn(
             plain
               ? "flex flex-wrap items-start justify-between gap-3 px-0 py-3"
-              : "flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-4",
-            divided && "border-b border-border/70",
+              : "flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4",
+            divided && "border-b border-border/60",
           )}
         >
           <div className="min-w-0">
@@ -69,7 +69,7 @@ export function Panel({
       ) : null}
       <div
         className={cn(
-          plain ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-5 pb-5 pt-1",
+          plain ? "min-w-0 flex-1 px-0 py-3" : "min-w-0 flex-1 px-4 pb-4 pt-2",
           bodyClassName,
           contentClassName,
         )}

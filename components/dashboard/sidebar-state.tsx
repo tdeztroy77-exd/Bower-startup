@@ -32,7 +32,7 @@ const STORAGE_KEY = "bower.sidebar.collapsed"
 /** Rail gutter: left inset (8px) + rail panel (72px) + gap to the sidebar (4px). */
 const RAIL_WIDTH = "84px"
 /** Sidebar gutter: panel (252px) + right gap (12px). */
-const SIDEBAR_WIDTH = { expanded: "264px", collapsed: "0px" } as const
+const SIDEBAR_WIDTH = { expanded: "240px", collapsed: "0px" } as const
 const PREVIEW_CLOSE_DELAY = 220
 
 export type SidebarPreview = {

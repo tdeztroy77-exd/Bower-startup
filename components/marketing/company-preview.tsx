@@ -77,7 +77,7 @@ export function CompanyPreview({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "bower-product overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lift",
+        "bower-product overflow-hidden border-b border-border/60 bg-transparent",
         className,
       )}
     >

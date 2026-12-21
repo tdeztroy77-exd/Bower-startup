@@ -284,7 +284,7 @@ export function FeatureRow({
         </Link>
       </div>
       <div className={cn(flip && "lg:order-1")}>
-        <div className="rounded-[20px] border border-border/70 bg-white p-2 shadow-[0_24px_60px_-32px_rgba(12,20,17,0.35)]">
+        <div className="rounded-[20px] border border-border/70 bg-white p-2">
           <div className="overflow-hidden rounded-[14px]">{visual}</div>
         </div>
       </div>

@@ -117,8 +117,8 @@ export function PropertyMap({ properties, height = 520 }: { properties: MapPrope
           </Marker>
         ))}
       </MapContainer>
-      {selectedId && properties.some((property) => property.id === selectedId) && <div className="absolute bottom-4 left-4 right-4 z-[1000] rounded-xl border border-border bg-card/95 p-3 text-sm shadow-lg backdrop-blur"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{properties.find((property) => property.id === selectedId)?.name}</p><p className="mt-1 text-muted-foreground">{properties.find((property) => property.id === selectedId)?.address}</p></div><button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setSelectedId(null)}>Close</button></div></div>}
-      {!properties.length && <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[1000] rounded-xl border border-border bg-card/95 p-3 text-sm shadow-lg backdrop-blur"><p className="font-medium">No property pins yet</p><p className="mt-1 text-muted-foreground">No mapped properties yet.</p></div>}
+      {selectedId && properties.some((property) => property.id === selectedId) && <div className="absolute bottom-4 left-4 right-4 z-[1000] border-b border-border/60 bg-transparent/95 p-3 text-sm shadow-lg backdrop-blur"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{properties.find((property) => property.id === selectedId)?.name}</p><p className="mt-1 text-muted-foreground">{properties.find((property) => property.id === selectedId)?.address}</p></div><button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setSelectedId(null)}>Close</button></div></div>}
+      {!properties.length && <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[1000] border-b border-border/60 bg-transparent/95 p-3 text-sm shadow-lg backdrop-blur"><p className="font-medium">No property pins yet</p><p className="mt-1 text-muted-foreground">No mapped properties yet.</p></div>}
     </div>
   )
 }

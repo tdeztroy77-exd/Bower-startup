@@ -34,7 +34,7 @@ function TooltipBox({
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-border bg-popover px-3 py-2 shadow-lift">
+    <div className="rounded-xl border border-border bg-popover px-3 py-2">
       {label ? (
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</p>
       ) : null}

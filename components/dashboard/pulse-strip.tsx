@@ -47,7 +47,7 @@ export function PulseStrip({
         {Array.from({ length: columns }).map((_, index) => (
           <div
             key={index}
-            className="h-[96px] animate-pulse rounded-2xl border border-border/60 bg-card"
+            className="h-[96px] animate-pulse border-b border-border/60 bg-transparent"
           />
         ))}
       </div>
@@ -84,13 +84,13 @@ export function PulseStrip({
         )
 
         const base =
-          "block min-w-0 rounded-2xl border border-border/70 bg-card px-4 py-4 shadow-[0_1px_2px_rgba(12,20,17,0.04)] transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          "block min-w-0 border-b border-border/60 bg-transparent px-4 py-4 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
         return metric.href ? (
           <Link
             key={metric.label}
             href={metric.href}
-            className={cn(base, "hover:border-primary/30 hover:shadow-[0_6px_18px_-10px_rgba(12,20,17,0.22)]")}
+            className={cn(base, "hover:bg-secondary/40")}
           >
             {body}
           </Link>

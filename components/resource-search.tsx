@@ -59,7 +59,7 @@ export function ResourceSearch({ mode = "all" }: { mode?: Mode }) {
   }, [q, mode])
 
   return (
-    <div className="rounded-2xl border border-border bg-card">
+    <div className="border-b border-border/60 bg-transparent">
       <div className="flex items-center gap-3 border-b border-border px-5 py-4">
         <Search className="size-4 text-muted-foreground" />
         <input

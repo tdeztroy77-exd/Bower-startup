@@ -94,7 +94,7 @@ export default async function PropertiesMapPage({ searchParams }: { searchParams
         <RegeocodeButton />
       </div>
 
-      <div className="rounded-2xl border border-border/80 bg-card p-3">
+      <div className="border-b border-border/60 bg-transparent p-3">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" method="get">
           <Input
             name="q"

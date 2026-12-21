@@ -299,7 +299,7 @@ function SidebarContent({
   }
 
   return (
-          <div className="flex h-full min-h-0 flex-col bg-gradient-to-b from-[var(--background)] to-[color-mix(in_srgb,var(--primary)_5%,var(--background))] dark:from-[var(--card)] dark:to-[color-mix(in_srgb,var(--primary)_10%,var(--card))]">
+          <div className="flex h-full min-h-0 flex-col bg-[var(--background)]">
       <div className="flex min-h-12 shrink-0 items-center gap-1 px-3 py-1.5">
         <h2 className="min-w-0 flex-1 break-words text-[15px] font-semibold leading-tight tracking-[-0.015em] text-foreground">
           {title}
@@ -548,16 +548,14 @@ export function DashboardSidebar({ userEmail, userName, companyName, avatarUrl }
         collapsed ? (preview ? "w-[264px]" : "w-0") : "w-[var(--bower-sidebar-w,264px)]",
       )}
     >
-      <div className="h-full w-[264px] pr-3">
+      <div className="h-full w-[240px] pr-0">
         <div
           inert={hidden || undefined}
           className={cn(
-            "flex h-full w-[252px] flex-col overflow-hidden rounded-2xl border border-sidebar-border/80 bg-sidebar transition-[opacity,transform,box-shadow] duration-200 ease-expo",
+            "flex h-full w-[228px] flex-col overflow-hidden border-r border-border/60 bg-sidebar transition-[opacity,transform] duration-200 ease-expo",
             hidden
               ? "-translate-x-1 opacity-0"
-              : preview
-                ? "translate-x-0 opacity-100 shadow-[var(--shadow-lift)]"
-                : "translate-x-0 opacity-100 shadow-[var(--shadow-card)]",
+              : "translate-x-0 opacity-100",
           )}
         >
           <SidebarContent
