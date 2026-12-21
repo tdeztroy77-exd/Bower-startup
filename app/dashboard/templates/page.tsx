@@ -443,9 +443,11 @@ export default function TemplatesPage() {
     try {
       const rows = await apiFetch<Template[]>("/api/templates")
       setTemplates(Array.isArray(rows) ? rows : [])
+      setSelectedTemplateId(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load saved templates")
       setTemplates([])
+      setSelectedTemplateId(null)
     }
   }, [])
 
@@ -497,6 +499,7 @@ export default function TemplatesPage() {
   }
 
   function backToLibrary() {
+    setSelectedTemplateId(null)
     setView("library")
     setError(null)
     setMessage(null)
