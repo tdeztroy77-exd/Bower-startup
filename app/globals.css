@@ -55,26 +55,26 @@
   --gradient-5: #10b981;
   --gradient-6: #06b6d4;
 
-  --destructive: #b0443b;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --success: #171717;
+  --success: #10b981;
   --success-foreground: #ffffff;
 
-  --warning: #a86a1d;
+  --warning: #f59e0b;
   --warning-foreground: #ffffff;
 
-  --info: #3f6e8c;
+  --info: #06b6d4;
   --info-foreground: #ffffff;
 
-  --clay: #737373;
+  --clay: #f59e0b;
 
   /* Violet: the company-directory hue for admin/holiday chips. */
-  --violet: #6d4ba3;
+  --violet: #8b5cf6;
   --violet-foreground: #ffffff;
 
   /* Clay as a surface — the warm band on the public site. */
-  --brand-clay: #b5764a;
+  --brand-clay: #ec4899;
   --brand-clay-soft: #f2e6d7;
 
   /* Brand ink — the deep forest surface. The one place the palette goes
@@ -88,12 +88,12 @@
   --brand-ink-accent: #d4d4d4;
 
   /* Live — the signal hue for presence and activity states. */
-  --live: #111111;
+  --live: #6366f1;
   --live-foreground: #ffffff;
 
   --border: #e2dccf;
   --input: #ffffff;
-  --ring: #111111;
+  --ring: #6366f1;
 
   --chart-1: #6366f1;
   --chart-2: #8b5cf6;
@@ -105,12 +105,12 @@
 
   --sidebar: #ffffff;
   --sidebar-foreground: #4e5a52;
-  --sidebar-primary: #111111;
+  --sidebar-primary: #6366f1;
   --sidebar-primary-foreground: #fdfbf5;
   --sidebar-accent: #f2f2f2;
   --sidebar-accent-foreground: #111111;
   --sidebar-border: #ece7db;
-  --sidebar-ring: #111111;
+  --sidebar-ring: #6366f1;
 
   --shadow-card: 0 1px 2px rgba(28, 35, 29, 0.04), 0 8px 24px -20px rgba(28, 35, 29, 0.24);
   --shadow-lift: 0 2px 4px rgba(28, 35, 29, 0.05), 0 18px 40px -28px rgba(28, 35, 29, 0.38);
@@ -140,24 +140,24 @@
   --accent: #262626;
   --accent-foreground: #e5e5e5;
 
-  --destructive: #e07a70;
+  --destructive: #f87171;
   --destructive-foreground: #2a0b08;
 
-  --success: #e5e5e5;
+  --success: #34d399;
   --success-foreground: #0a0a0a;
 
-  --warning: #e0b36a;
+  --warning: #fbbf24;
   --warning-foreground: #2a1d00;
 
-  --info: #86aec7;
+  --info: #22d3ee;
   --info-foreground: #071433;
 
-  --clay: #a3a3a3;
+  --clay: #fbbf24;
 
-  --violet: #b79ce0;
+  --violet: #a78bfa;
   --violet-foreground: #1b0f33;
 
-  --brand-clay: #d9a36a;
+  --brand-clay: #f472b6;
   --brand-clay-soft: #2a231b;
 
   --brand-ink: #0a0a0a;
@@ -166,12 +166,12 @@
   --brand-ink-muted: #a3a3a3;
   --brand-ink-accent: #d4d4d4;
 
-  --live: #e5e5e5;
-  --live-foreground: #05231b;
+  --live: #818cf8;
+  --live-foreground: #0a0a0a;
 
   --border: #334038;
   --input: #16201a;
-  --ring: #e5e5e5;
+  --ring: #818cf8;
 
   --chart-1: #818cf8;
   --chart-2: #a78bfa;
@@ -567,8 +567,8 @@
      so it reads as a physical button rather than a flat block of colour. */
   .btn-sheen {
     background-image:
-      radial-gradient(120% 140% at 10% -12%, color-mix(in srgb, #ffffff 18%, transparent) 0%, transparent 54%),
-      linear-gradient(180deg, #2a2a2a 0%, var(--primary) 58%, #000000 100%);
+      radial-gradient(120% 140% at 10% -12%, color-mix(in srgb, #ffffff 25%, transparent) 0%, transparent 54%),
+      linear-gradient(180deg, var(--primary-light) 0%, var(--primary) 50%, var(--primary-dark) 100%);
   }
 
   /* Colour that reads as a light source rather than a border. */
@@ -805,21 +805,21 @@
   --accent: #f2f2f2;
   --accent-foreground: #5a3420;
 
-  --destructive: #b0443b;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --success: #171717;
+  --success: #10b981;
   --success-foreground: #ffffff;
 
-  --warning: #a86a1d;
+  --warning: #f59e0b;
   --warning-foreground: #ffffff;
 
-  --info: #3f6e8c;
+  --info: #06b6d4;
   --info-foreground: #ffffff;
 
   --border: #e3e0d9;
   --input: #ffffff;
-  --ring: #111111;
+  --ring: #6366f1;
 
   background-color: var(--m-bone);
   background-image:
@@ -861,21 +861,21 @@
   --accent: #f2f2f2;
   --accent-foreground: #111111;
 
-  --destructive: #b0443b;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --success: #171717;
+  --success: #10b981;
   --success-foreground: #ffffff;
 
-  --warning: #a86a1d;
+  --warning: #f59e0b;
   --warning-foreground: #ffffff;
 
-  --info: #3f6e8c;
+  --info: #06b6d4;
   --info-foreground: #ffffff;
 
   --border: #e2dccf;
   --input: #ffffff;
-  --ring: #111111;
+  --ring: #6366f1;
 }
 
 /* Proxera-style headings: light weight by default, one <strong> word
