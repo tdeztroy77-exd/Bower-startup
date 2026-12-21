@@ -255,8 +255,8 @@ export default function PropertiesPage() {
         </div>
       ) : (
         <div className="overflow-hidden border-b border-border/60 bg-transparent">
-          <div className="overflow-x-auto">
-            <table className="pd-table">
+          <div className="w-full overflow-hidden">
+            <table className="pd-table w-full">
               <thead>
                 <tr>
                   <th>Property</th>

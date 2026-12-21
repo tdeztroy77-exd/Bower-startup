@@ -226,7 +226,7 @@ export default function TenantsPage() {
                     {unit ? ` · Unit ${unit}` : ""}
                   </p>
                 </div>
-                <div className="hidden shrink-0 text-right sm:block">
+                <div className="shrink-0 text-right">
                   <p className="text-[13px] font-semibold tabular text-foreground">
                     {rent != null && rent !== "" ? formatKenyaCurrency(Number(rent)) : "—"}
                   </p>

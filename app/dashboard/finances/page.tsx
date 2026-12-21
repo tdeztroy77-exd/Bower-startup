@@ -284,13 +284,13 @@ export default function FinancesPage() {
             {loading ? (
               <TableSkeleton rows={5} />
             ) : rentPayments && rentPayments.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="pd-table">
+              <div className="w-full overflow-hidden">
+                <table className="pd-table w-full">
                   <thead>
                     <tr>
                       <th>Tenant</th>
-                      <th>Property</th>
-                      <th>Due</th>
+                      <th className="hidden sm:table-cell">Property</th>
+                      <th className="hidden md:table-cell">Due</th>
                       <th>Status</th>
                       <th className="text-right">Amount</th>
                     </tr>
@@ -299,8 +299,8 @@ export default function FinancesPage() {
                     {rentPayments.map((payment: any) => (
                       <tr key={payment.id}>
                         <td className="font-medium text-foreground"><span className="inline-flex items-center gap-2"><span className={cn("h-3 w-1 shrink-0 rounded-full", payment.status === "paid" || payment.status === "completed" ? "bg-success" : payment.status === "overdue" ? "bg-destructive" : "bg-warning")} aria-hidden="true" />{tenantName(payment.tenants)}</span></td>
-                        <td className="text-muted-foreground">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</td>
-                        <td className="text-muted-foreground">{formatDate(payment.due_date)}</td>
+                        <td className="hidden text-muted-foreground sm:table-cell">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</td>
+                        <td className="hidden text-muted-foreground md:table-cell">{formatDate(payment.due_date)}</td>
                         <td>
                           <StatusPill tone={paymentTone(payment.status)} dot>
                             {payment.status || "unrecorded"}
@@ -329,14 +329,14 @@ export default function FinancesPage() {
             {loading ? (
               <TableSkeleton rows={5} />
             ) : expenses && expenses.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="pd-table">
+              <div className="w-full overflow-hidden">
+                <table className="pd-table w-full">
                   <thead>
                     <tr>
                       <th>Expense</th>
                       <th>Category</th>
-                      <th>Property</th>
-                      <th>Date</th>
+                      <th className="hidden sm:table-cell">Property</th>
+                      <th className="hidden md:table-cell">Date</th>
                       <th className="text-right">Amount</th>
                     </tr>
                   </thead>
@@ -361,8 +361,8 @@ export default function FinancesPage() {
                           ) : null}
                         </td>
                         <td className="capitalize text-muted-foreground">{expense.category || "—"}</td>
-                        <td className="text-muted-foreground">{expense.properties?.name || "General"}{expense.property_units?.unit_code ? ` · Unit ${expense.property_units.unit_code}` : ""}</td>
-                        <td className="text-muted-foreground">{formatDate(expense.expense_date)}</td>
+                        <td className="hidden text-muted-foreground sm:table-cell">{expense.properties?.name || "General"}{expense.property_units?.unit_code ? ` · Unit ${expense.property_units.unit_code}` : ""}</td>
+                        <td className="hidden text-muted-foreground md:table-cell">{formatDate(expense.expense_date)}</td>
                         <td className="text-right font-medium tabular text-foreground">
                           {formatCurrency(expense.amount)}
                         </td>

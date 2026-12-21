@@ -74,7 +74,7 @@ function statusLabel(status?: string | null) {
 
 function RequestCard({ request }: { request: MaintenanceRequestRow }) {
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary/40">
+    <li className="flex flex-wrap items-center gap-3 px-3 py-2.5 transition-colors hover:bg-secondary/40">
       <span
         className={cn(
           "h-8 w-1 shrink-0 rounded-full",
