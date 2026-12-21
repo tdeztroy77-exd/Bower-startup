@@ -254,8 +254,57 @@ export default function PropertiesPage() {
           })}
         </div>
       ) : (
-        <div className="overflow-hidden border-b border-border/60 bg-transparent">
-          <div className="w-full overflow-hidden">
+        <div className="border-b border-border/60 bg-transparent">
+          <ul className="divide-y divide-border/60 sm:hidden">
+            {filtered.map((property) => {
+              const rent = rentFor(property)
+              const size = property.size_sqft || property.square_feet
+              return (
+                <li key={property.id} className="flex items-start gap-3 px-3 py-3">
+                  <span className={cn("mt-1 h-8 w-1 shrink-0 rounded-full", property.status === "occupied" ? "bg-success" : property.status === "vacant" || property.status === "available" ? "bg-warning" : property.status === "maintenance" ? "bg-destructive" : "bg-muted")} aria-hidden="true" />
+                  {property.cover_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={property.cover_url} alt="" className="size-9 shrink-0 rounded-lg border border-border/70 object-cover" loading="lazy" />
+                  ) : (
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                      <Building2 className="size-4" strokeWidth={1.9} />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/dashboard/properties/${property.id}`} className="block truncate text-[13.5px] font-medium text-foreground hover:text-primary">
+                      {property.name}
+                    </Link>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="size-3 shrink-0" />
+                      <span className="truncate">{property.address}</span>
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <StatusPill tone={propertyTone(property.status)} dot>{property.status || "unknown"}</StatusPill>
+                      <span className="text-[11px] capitalize text-muted-foreground">{property.type || property.property_type || "—"}</span>
+                      {property.bedrooms != null ? <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Bed className="size-3" /> {property.bedrooms}</span> : null}
+                      {property.bathrooms != null ? <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Bath className="size-3" /> {property.bathrooms}</span> : null}
+                      {size ? <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Square className="size-3" /> {Number(size).toLocaleString()}</span> : null}
+                    </div>
+                    <div className="mt-2 flex items-end justify-between gap-2">
+                      <div>
+                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Monthly rent</p>
+                        <p className="mt-0.5 text-[15px] font-semibold tabular text-foreground">{rent ? formatKenyaCurrency(rent) : "—"}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button asChild variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-primary">
+                          <Link href={`/dashboard/properties/${property.id}`}>View</Link>
+                        </Button>
+                        <Button asChild variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs text-muted-foreground hover:text-primary">
+                          <Link href={`/dashboard/properties/${property.id}/edit`}>Edit</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden w-full overflow-hidden sm:block">
             <table className="pd-table w-full">
               <thead>
                 <tr>

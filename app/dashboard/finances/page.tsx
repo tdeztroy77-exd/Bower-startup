@@ -284,11 +284,28 @@ export default function FinancesPage() {
             {loading ? (
               <TableSkeleton rows={5} />
             ) : rentPayments && rentPayments.length > 0 ? (
-              <div className="w-full overflow-hidden">
-                <table className="pd-table w-full">
-                  <thead>
-                    <tr>
-                      <th>Tenant</th>
+              <div className="border-b border-border/60 bg-transparent">
+                <ul className="divide-y divide-border/60 sm:hidden">
+                  {rentPayments.map((payment: any) => (
+                    <li key={payment.id} className="flex items-start gap-3 px-3 py-3">
+                      <span className={cn("mt-1 h-8 w-1 shrink-0 rounded-full", payment.status === "paid" || payment.status === "completed" ? "bg-success" : payment.status === "overdue" ? "bg-destructive" : "bg-warning")} aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-foreground">{tenantName(payment.tenants)}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{payment.properties?.name || "—"}{payment.property_units?.unit_code ? ` · Unit ${payment.property_units.unit_code}` : ""}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <StatusPill tone={paymentTone(payment.status)} dot>{payment.status || "unrecorded"}</StatusPill>
+                          <span className="text-[11px] text-muted-foreground">{formatDate(payment.due_date)}</span>
+                        </div>
+                        <p className="mt-1.5 text-[15px] font-semibold tabular text-foreground">{formatCurrency(payment.amount)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden w-full overflow-hidden sm:block">
+                  <table className="pd-table w-full">
+                    <thead>
+                      <tr>
+                        <th>Tenant</th>
                       <th className="hidden sm:table-cell">Property</th>
                       <th className="hidden md:table-cell">Due</th>
                       <th>Status</th>
@@ -314,6 +331,7 @@ export default function FinancesPage() {
                   </tbody>
                 </table>
               </div>
+              </div>
             ) : (
               <EmptyBlock
                 icon={Receipt}
@@ -329,11 +347,30 @@ export default function FinancesPage() {
             {loading ? (
               <TableSkeleton rows={5} />
             ) : expenses && expenses.length > 0 ? (
-              <div className="w-full overflow-hidden">
-                <table className="pd-table w-full">
-                  <thead>
-                    <tr>
-                      <th>Expense</th>
+              <div className="border-b border-border/60 bg-transparent">
+                <ul className="divide-y divide-border/60 sm:hidden">
+                  {expenses.map((expense: any) => (
+                    <li key={expense.id} className="flex items-start gap-3 px-3 py-3">
+                      <span className="mt-1 h-8 w-1 shrink-0 rounded-full bg-muted" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-foreground">{expense.description}</p>
+                        {expense.vendor ? <p className="truncate text-[11px] text-muted-foreground">{expense.vendor}</p> : null}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] capitalize text-muted-foreground">{expense.category || "—"}</span>
+                          <span className="text-[11px] text-muted-foreground">{expense.properties?.name || "General"}{expense.property_units?.unit_code ? ` · Unit ${expense.property_units.unit_code}` : ""}</span>
+                          <span className="text-[11px] text-muted-foreground">{formatDate(expense.expense_date)}</span>
+                          {expense.is_recurring ? <StatusPill tone="brand"><Repeat className="size-3" strokeWidth={2.2} />{expense.recurring_frequency || "recurring"}</StatusPill> : null}
+                        </div>
+                        <p className="mt-1.5 text-[15px] font-semibold tabular text-foreground">{formatCurrency(expense.amount)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden w-full overflow-hidden sm:block">
+                  <table className="pd-table w-full">
+                    <thead>
+                      <tr>
+                        <th>Expense</th>
                       <th>Category</th>
                       <th className="hidden sm:table-cell">Property</th>
                       <th className="hidden md:table-cell">Date</th>
@@ -370,6 +407,7 @@ export default function FinancesPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
               </div>
             ) : (
               <EmptyBlock

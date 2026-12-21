@@ -103,7 +103,7 @@ function RequestCard({ request }: { request: MaintenanceRequestRow }) {
           {request.category ? ` · ${request.category}` : ""}
         </p>
       </div>
-      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <StatusPill tone={priorityTone(request.priority)}>{request.priority || "not set"}</StatusPill>
         <span className="text-[11px] tabular text-muted-foreground">{formatDate(request.created_at)}</span>
         {request.estimated_cost ? (

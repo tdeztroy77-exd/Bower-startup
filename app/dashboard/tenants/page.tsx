@@ -232,7 +232,7 @@ export default function TenantsPage() {
                   </p>
                   <p className="text-[10.5px] text-muted-foreground">monthly rent</p>
                 </div>
-                <div className="hidden shrink-0 sm:block">
+                <div className="shrink-0">
                   {tenant.signature_status === "signed" ? (
                     <StatusPill tone="success" dot>signed</StatusPill>
                   ) : tenant.signature_status === "viewed" ? (
