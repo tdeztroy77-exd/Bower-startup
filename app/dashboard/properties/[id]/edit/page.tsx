@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/dashboard/page-header"
 import { Panel } from "@/components/dashboard/panel"
 import { EmptyBlock } from "@/components/dashboard/empty-block"
 import { PropertyForm } from "@/components/property-form"
-import { createClient } from "@/lib/supabase/client"
+
 
 export default function EditPropertyPage() {
   const params = useParams<{ id: string }>()
@@ -21,13 +21,9 @@ export default function EditPropertyPage() {
     if (!params?.id) return
     const fetchProperty = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("properties")
-          .select("*")
-          .eq("id", params.id)
-          .maybeSingle()
-        if (error) throw error
+        const res = await fetch(`/api/properties/${params.id}`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Property not found")
         if (!data) setNotFound(true)
         else setProperty(data)
       } catch (error) {

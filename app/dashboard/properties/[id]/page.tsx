@@ -15,7 +15,7 @@ import { OwnerStatementButton } from "@/components/owner-statement-button"
 import { PropertyPhotoGallery } from "@/components/property-photo-gallery"
 import { PropertyManagementPanel } from "@/components/property-management-panel"
 import { PropertyOwnershipTransferPanel } from "@/components/property-ownership-transfer-panel"
-import { createClient } from "@/lib/supabase/client"
+
 import { useApiData } from "@/lib/hooks/use-api-data"
 import { apiFetch } from "@/lib/api/client"
 import { formatCurrency, formatDate, tenantName } from "@/lib/utils"
@@ -56,19 +56,21 @@ export default function PropertyPage() {
     if (!params?.id) return
     const fetchData = async () => {
       try {
-        const supabase = createClient()
-        const [propRes, tenantRows, relationshipsRes] = await Promise.all([
-          supabase.from("properties").select("*").eq("id", params.id).maybeSingle(),
+        const [propData, tenantRows] = await Promise.all([
+          fetch(`/api/properties/${params.id}`, { cache: "no-store" }).then(async (r) => {
+            const d = await r.json()
+            if (!r.ok) throw new Error(d.error || "Property not found")
+            return d
+          }),
           apiFetch<any[]>(`/api/tenants?property_id=${encodeURIComponent(params.id)}&status=active`).catch(() => []),
-          supabase.from("property_party_roles").select("id, role, ownership_percentage, management_scope, is_primary, contact:contacts(name, email, phone)").eq("property_id", params.id).order("created_at", { ascending: true }),
         ])
-        if (!propRes.data) {
+        if (!propData) {
           setNotFound(true)
         } else {
-          setProperty(propRes.data)
+          setProperty(propData)
+          setRelationships(Array.isArray(propData.ownership_relationships) ? propData.ownership_relationships : [])
         }
-        setRelationships(relationshipsRes.data || [])
-        setRelationshipsError(relationshipsRes.error?.message ?? null)
+        setRelationshipsError(null)
       } catch (error) {
         console.error("[bower] fetch property error", error)
         setNotFound(true)

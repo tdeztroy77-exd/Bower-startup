@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { StatusPill, statusTone } from "@/components/dashboard/status-pill"
 import { SearchInput } from "@/components/search-input"
 import { formatKenyaCurrency } from "@/lib/utils"
-import { createClient } from "@/lib/supabase/client"
+
 import { cn } from "@/lib/utils"
 
 type ViewMode = "grid" | "list"
@@ -33,18 +33,13 @@ export default function PropertiesPage() {
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("properties")
-          .select("*, property_photos(file_url, is_cover, display_order)")
-          .order("created_at", { ascending: false })
-
-        if (error) throw error
-        const withCover = (data || []).map((p: any) => {
-          const photos = (p.property_photos || []) as any[]
-          const cover = photos.find((ph) => ph.is_cover) || photos.sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))[0]
-          return { ...p, cover_url: cover?.file_url || null }
-        })
+        const res = await fetch("/api/properties", { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Failed to load properties")
+        const withCover = (Array.isArray(data) ? data : []).map((p: any) => ({
+          ...p,
+          cover_url: null,
+        }))
         setProperties(withCover)
       } catch (err: any) {
         console.error("[bower] fetch properties error", err)
