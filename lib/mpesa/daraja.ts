@@ -96,6 +96,7 @@ function platformConfig(): DarajaConfig {
   const sandbox = requested === "sandbox"
   const env: DarajaEnv = sandbox ? "sandbox" : "production"
   const mockRequested = process.env.MPESA_SANDBOX_MOCK === "1"
+  const defaultCallbackUrl = process.env.MPESA_CALLBACK_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}/api/payments/callback` : "") || "https://v0-bower-startup.vercel.app/api/payments/callback"
   const mock = mockRequested && isMockEnvironment()
   return {
     env,
@@ -105,7 +106,7 @@ function platformConfig(): DarajaConfig {
     consumerSecret: process.env.MPESA_CONSUMER_SECRET || "",
     shortCode: process.env.MPESA_SHORTCODE || "",
     passkey: process.env.MPESA_PASSKEY || "",
-    callbackUrl: process.env.MPESA_CALLBACK_URL || "",
+    callbackUrl: defaultCallbackUrl,
     shortcodeType:
       (process.env.MPESA_SHORTCODE_TYPE || "paybill").trim().toLowerCase() === "till"
         ? "till"

@@ -32,6 +32,7 @@ test("explicit external callbacks remain outside browser-session enforcement", (
     "/api/auth/session",
     "/api/auth/signout",
     "/api/mpesa/callback",
+    "/api/payments/callback",
     "/api/mpesa/c2b/validation",
     "/api/mpesa/c2b/confirmation",
     "/api/portal/opaque-token",

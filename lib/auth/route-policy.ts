@@ -23,6 +23,7 @@ const EXTERNAL_API_PATHS = new Set([
   "/api/auth/session",
   "/api/auth/signout",
   "/api/mpesa/callback",
+  "/api/payments/callback",
   "/api/mpesa/c2b/validation",
   "/api/mpesa/c2b/confirmation",
 ])
