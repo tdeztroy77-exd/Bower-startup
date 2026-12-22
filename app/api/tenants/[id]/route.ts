@@ -5,9 +5,10 @@ const TENANT_FIELDS = [
   "full_name", "first_name", "last_name", "email", "phone",
   "property_id", "unit_id", "lease_start_date", "lease_end_date", "monthly_rent",
   "deposit_amount", "deposit_paid", "status", "notes", "archived_at",
+  "emergency_contact_name", "emergency_contact_phone", "emergency_contact_email",
 ] as const
 
-const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_email, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
 
 export const GET = withAuth(async (_req, { supabase }, params) => {
   const { data, error } = await supabase
@@ -73,6 +74,9 @@ export const PUT = withAuth(async (req, { supabase }, params) => {
   }
   if (fields.status !== undefined) update.status = fields.status
   if (fields.notes !== undefined) update.notes = blankToNull(fields.notes)
+  if (fields.emergency_contact_name !== undefined) update.emergency_contact_name = blankToNull(fields.emergency_contact_name)
+  if (fields.emergency_contact_phone !== undefined) update.emergency_contact_phone = blankToNull(fields.emergency_contact_phone)
+  if (fields.emergency_contact_email !== undefined) update.emergency_contact_email = blankToNull(fields.emergency_contact_email)
   if (fields.archived_at !== undefined) update.archived_at = blankToNull(fields.archived_at)
 
   const { data, error } = await supabase

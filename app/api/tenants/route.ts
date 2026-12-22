@@ -19,9 +19,12 @@ const TENANT_FIELDS = [
   "deposit_paid",
   "status",
   "notes",
+  "emergency_contact_name",
+  "emergency_contact_phone",
+  "emergency_contact_email",
 ] as const
 
-const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
+const TENANT_SELECT = "id, user_id, company_id, property_id, unit_id, tenant_type, assigned_member_id, management_arrangement_id, full_name, first_name, last_name, email, phone, lease_start_date, lease_end_date, monthly_rent, deposit_amount, status, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_email, archived_at, created_at, updated_at, properties(name, address), property_units(unit_code, name)"
 
 export const GET = withAuth(async (req: NextRequest, { supabase }) => {
   const { searchParams } = new URL(req.url)
@@ -106,6 +109,9 @@ export const POST = withAuth(async (req: NextRequest, { supabase, userId }) => {
     deposit_amount: toNumberOrNull(fields.deposit_amount) ?? toNumberOrNull(fields.deposit_paid),
     status: blankToNull(fields.status) || "active",
     notes: blankToNull(fields.notes),
+    emergency_contact_name: blankToNull(fields.emergency_contact_name),
+    emergency_contact_phone: blankToNull(fields.emergency_contact_phone),
+    emergency_contact_email: blankToNull(fields.emergency_contact_email),
   }
 
   const { data, error } = await supabase

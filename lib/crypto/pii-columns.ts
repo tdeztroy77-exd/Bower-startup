@@ -159,6 +159,33 @@ export const PII_COLUMNS: readonly PiiColumnSpec[] = [
     lookup: "none",
     rationale: "Internal tenant notes can contain personal, dispute or access information.",
   },
+  {
+    table: "tenants",
+    column: "emergency_contact_name",
+    mode: "randomised",
+    context: "tenants.emergency_contact_name",
+    lookup: "none",
+    rationale:
+      "Legacy emergency contact name kept on the tenants row until migration 81 retires the column. Encrypted like the dedicated tenant_emergency_contacts record; display only.",
+  },
+  {
+    table: "tenants",
+    column: "emergency_contact_phone",
+    mode: "randomised",
+    context: "tenants.emergency_contact_phone",
+    lookup: "none",
+    rationale:
+      "Legacy emergency contact phone number kept on the tenants row until migration 81 retires the column. Encrypted like the dedicated tenant_emergency_contacts record; never searched.",
+  },
+  {
+    table: "tenants",
+    column: "emergency_contact_email",
+    mode: "randomised",
+    context: "tenants.emergency_contact_email",
+    lookup: "none",
+    rationale:
+      "Legacy emergency contact email kept on the tenants row until migration 81 retires the column. Encrypted like the dedicated tenant_emergency_contacts record; never searched.",
+  },
 
   /* ------------------------------------------------------- tenant addresses */
   {
