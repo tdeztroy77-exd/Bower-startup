@@ -1,18 +1,16 @@
-// Simple in-memory rate limiter. Suitable for single-instance/dev use.
-// For multi-instance production, back this with a shared store (e.g. Upstash Redis).
+// Thin adapter over the shared rate limiter (`lib/api/rate-limit`).
+// Keeps the legacy `{ allowed, retryAfter }` shape for existing call sites.
 
-const buckets = new Map<string, { count: number; resetAt: number }>()
+import { checkRateLimit as sharedCheckRateLimit } from "@/lib/api/rate-limit"
 
-export function checkRateLimit(key: string, limit: number, windowMs: number): { allowed: boolean; retryAfter: number } {
-  const now = Date.now()
-  const bucket = buckets.get(key)
-  if (!bucket || now >= bucket.resetAt) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs })
-    return { allowed: true, retryAfter: 0 }
+export async function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; retryAfter: number }> {
+  const result = await sharedCheckRateLimit(key, limit, windowMs)
+  return {
+    allowed: result.ok,
+    retryAfter: result.ok ? 0 : result.resetInSeconds,
   }
-  if (bucket.count >= limit) {
-    return { allowed: false, retryAfter: Math.ceil((bucket.resetAt - now) / 1000) }
-  }
-  bucket.count += 1
-  return { allowed: true, retryAfter: 0 }
 }

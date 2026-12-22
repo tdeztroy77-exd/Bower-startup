@@ -26,7 +26,7 @@ const RATE_WINDOW_MS = 60_000
 
 export async function POST(request: NextRequest) {
   const ip = clientIdentifier(request)
-  const limit = checkRateLimit(`pricing-lead:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)
+  const limit = await checkRateLimit(`pricing-lead:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please try again shortly." },

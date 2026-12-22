@@ -35,7 +35,7 @@ function mapStatus(raw: string): "delivered" | "failed" | null {
 }
 
 export async function POST(request: NextRequest) {
-  const limit = checkRateLimit(`sms-webhook:${clientIdentifier(request)}`, 120, 60_000)
+  const limit = await checkRateLimit(`sms-webhook:${clientIdentifier(request)}`, 120, 60_000)
   if (!limit.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429 })
   if (!authorised(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 

@@ -5,7 +5,7 @@ import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params
-  const limit = checkRateLimit("sign-doc:" + clientIdentifier(request), 20, 60_000)
+  const limit = await checkRateLimit("sign-doc:" + clientIdentifier(request), 20, 60_000)
   if (!limit.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429 })
   const loaded = await loadSignRequest(token)
   if (!loaded) return NextResponse.json({ error: "This signing link is not active" }, { status: 404 })

@@ -34,7 +34,7 @@ function slugify(title: string, ref: string): string {
 
 export async function POST(request: NextRequest) {
   const ip = clientIdentifier(request)
-  const limit = checkRateLimit(`feedback:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)
+  const limit = await checkRateLimit(`feedback:${ip}`, RATE_LIMIT, RATE_WINDOW_MS)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many submissions. Please try again shortly." },

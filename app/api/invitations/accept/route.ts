@@ -31,7 +31,7 @@ function rpcErrorStatus(message: string): number {
  * through Firebase before this endpoint is called.
  */
 export async function POST(request: NextRequest) {
-  const limit = checkRateLimit(`invite-accept:${clientIdentifier(request)}`, 10, 10 * 60_000)
+  const limit = await checkRateLimit(`invite-accept:${clientIdentifier(request)}`, 10, 10 * 60_000)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many attempts. Please wait a few minutes and try again." },

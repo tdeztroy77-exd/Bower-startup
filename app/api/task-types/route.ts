@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const body = await request.json().catch(() => ({}))
-  const rl = checkRateLimit(`task-types:${user.id}`, 20, 60_000)
+  const rl = await checkRateLimit(`task-types:${user.id}`, 20, 60_000)
   if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(rl.retryAfter) } })
   const name = typeof body?.name === "string" ? body.name.trim() : ""
   if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 })

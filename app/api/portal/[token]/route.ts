@@ -10,7 +10,7 @@ export async function GET(
   request: NextRequest,
   ctx: { params: Promise<{ token: string }> },
 ) {
-  const limit = checkRateLimit(`portal:${clientIdentifier(request)}`, 60, 60_000)
+  const limit = await checkRateLimit(`portal:${clientIdentifier(request)}`, 60, 60_000)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a moment." },

@@ -13,7 +13,7 @@ import {
 
 export async function GET(request: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params
-  const limit = checkRateLimit("sign-view:" + clientIdentifier(request), 60, 60_000)
+  const limit = await checkRateLimit("sign-view:" + clientIdentifier(request), 60, 60_000)
   if (!limit.ok) return NextResponse.json({ error: "Too many requests" }, { status: 429 })
   const loaded = await loadSignRequest(token, { recordView: true })
   if (!loaded) return NextResponse.json({ error: "This signing link is not active" }, { status: 404 })
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ token: 
 
 export async function POST(request: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params
-  const limit = checkRateLimit("sign-submit:" + clientIdentifier(request), 10, 10 * 60_000)
+  const limit = await checkRateLimit("sign-submit:" + clientIdentifier(request), 10, 10 * 60_000)
   if (!limit.ok) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 })
 
   const loaded = await loadSignRequest(token)

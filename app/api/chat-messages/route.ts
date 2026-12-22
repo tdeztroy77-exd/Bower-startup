@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const rl = checkRateLimit(`chat:${user.id}`, 30, 60_000)
+  const rl = await checkRateLimit(`chat:${user.id}`, 30, 60_000)
   if (!rl.allowed) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(rl.retryAfter) } })
   const body = await request.json().catch(() => ({}))
   const text = typeof body?.body === "string" ? body.body.trim() : ""

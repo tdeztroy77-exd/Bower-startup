@@ -40,7 +40,7 @@ export async function POST(
 
   const { service, link, tenant } = resolved
 
-  const limit = checkRateLimit(`portal-maint:${clientIdentifier(request)}`, 5, 60 * 60_000)
+  const limit = await checkRateLimit(`portal-maint:${clientIdentifier(request)}`, 5, 60 * 60_000)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please contact your landlord directly." },

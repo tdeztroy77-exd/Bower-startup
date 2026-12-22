@@ -23,7 +23,7 @@ export async function POST(
 
   const { service, link, tenant } = resolved
 
-  const limit = checkRateLimit(`portal-pay:${clientIdentifier(request)}`, 6, 10 * 60_000)
+  const limit = await checkRateLimit(`portal-pay:${clientIdentifier(request)}`, 6, 10 * 60_000)
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many payment attempts. Please try again later." },

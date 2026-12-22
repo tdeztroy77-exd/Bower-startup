@@ -15,7 +15,7 @@ export async function GET(
   const resolved = await resolvePortalToken(token)
   if (!resolved) return NextResponse.json({ error: "This link has expired" }, { status: 404 })
 
-  const limit = checkRateLimit(`portal-status:${clientIdentifier(request)}`, 120, 60_000)
+  const limit = await checkRateLimit(`portal-status:${clientIdentifier(request)}`, 120, 60_000)
   if (!limit.ok) return NextResponse.json({ error: "Too many checks" }, { status: 429 })
 
   const checkout = new URL(request.url).searchParams.get("checkout")

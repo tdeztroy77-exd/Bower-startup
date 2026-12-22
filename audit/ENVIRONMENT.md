@@ -18,10 +18,15 @@ environment.
 ## Required server and public configuration
 
 - `NEXT_PUBLIC_APP_URL` must match the canonical production origin.
-- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` identify the
-  Supabase project and public Data API key.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+  (fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`) identify the Supabase project and
+  public Data API key.
 - `SUPABASE_SERVICE_ROLE_KEY` is server-only and is used only for privileged
-  maintenance operations.
+  maintenance operations. Use a Supabase secret key (`sb_secret_...`) here.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (fallback
+  `KV_REST_API_URL` / `KV_REST_API_TOKEN`) configure the shared Redis store for
+  API rate limiting. If unset or unreachable, the limiter falls back to a
+  per-instance in-memory counter.
 - `NEXT_PUBLIC_FIREBASE_*` contains the Firebase web app configuration.
 - `FIREBASE_PROJECT_ID` and `FIREBASE_SERVICE_ACCOUNT_JSON` are server-only
   Firebase Admin configuration.

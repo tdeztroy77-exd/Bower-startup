@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (!isAllowedRequestOrigin(request.headers.get("origin"), request.url)) {
     return json({ error: "Untrusted request origin" }, 403)
   }
-  const rateLimit = checkRateLimit(`firebase-session:${clientIdentifier(request)}`, 40, 10 * 60_000)
+  const rateLimit = await checkRateLimit(`firebase-session:${clientIdentifier(request)}`, 40, 10 * 60_000)
   if (!rateLimit.ok) return json({ error: "Too many session attempts. Try again shortly." }, 429)
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return json({ error: "Content-Type must be application/json" }, 415)

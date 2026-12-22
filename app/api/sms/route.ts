@@ -41,7 +41,7 @@ export const POST = withAuth(async (request, { supabase, userId }) => {
   const body = (await request.json().catch(() => ({}))) as { tenant_id?: string; message?: string }
   if (!body.tenant_id) throw new HttpError("Tenant is required", 400)
 
-  const limit = checkRateLimit(`sms-send:${userId}`, 20, 60 * 60_000)
+  const limit = await checkRateLimit(`sms-send:${userId}`, 20, 60 * 60_000)
   if (!limit.ok) return errorResponse("Too many messages. Try again later.", 429)
 
   const { data: rawTenant, error } = await supabase

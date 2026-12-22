@@ -1,21 +1,14 @@
 /**
- * In-memory fixed-window rate limiter.
+ * Fixed-window rate limiter backed by a shared Upstash Redis store.
  *
- * Used to throttle the PUBLIC write endpoints (newsletter, contact, lead
- * capture, feedback, support, customer-request votes). Without it any
- * anonymous visitor can flood the marketing tables or use the platform as a
- * spam relay.
+ * Uses the Upstash REST API directly (plain `fetch`, no extra dependency) so
+ * the counter is shared by every serverless instance. When Redis is not
+ * configured or is unreachable, it falls back to the previous in-memory
+ * counter (per instance) so endpoints keep working during an outage.
  *
- * KNOWN LIMITATION — read this before relying on it:
- * This is a per-instance, in-memory counter. On Vercel each serverless
- * instance has its own memory, so the effective limit is (limit x number of
- * concurrent instances). It is a meaningful speed bump, not a hard guarantee.
- * The production fix is a shared store (Vercel KV / Upstash Redis) behind the
- * same interface — swap the implementation of `checkRateLimit` and the
- * call sites do not change.
- *
- * The limiter is deliberately dependency-free: no new packages, no build
- * steps, and it works on the Edge and Node runtimes alike.
+ * Env vars (either pair works):
+ *   UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN
+ *   KV_REST_API_URL / KV_REST_API_TOKEN
  */
 
 type Bucket = {
@@ -38,22 +31,7 @@ function sweep(now: number) {
   }
 }
 
-export interface RateLimitResult {
-  ok: boolean
-  limit: number
-  remaining: number
-  /** Seconds until the current window resets. */
-  resetInSeconds: number
-}
-
-/**
- * Count one request against `key` and report whether it is allowed.
- *
- * @param key     an opaque identity for the caller (usually IP + purpose)
- * @param limit   max requests allowed per window
- * @param windowMs window length in milliseconds
- */
-export function checkRateLimit(key: string, limit: number, windowMs = 60_000): RateLimitResult {
+function inMemoryCheck(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now()
   sweep(now)
 
@@ -71,6 +49,110 @@ export function checkRateLimit(key: string, limit: number, windowMs = 60_000): R
     remaining,
     resetInSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
   }
+}
+
+// INCR the counter; set the window expiry when the counter is created.
+// Returns [count, ttlMs].
+const LUA_SCRIPT = `
+local current = redis.call("INCR", KEYS[1])
+if current == 1 then
+  redis.call("PEXPIRE", KEYS[1], ARGV[1])
+end
+local ttl = redis.call("PTTL", KEYS[1])
+return {current, ttl}
+`
+
+function redisConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+  if (!url || !token) return null
+  return { url: url.replace(/\/$/, ""), token }
+}
+
+let warnedAboutFallback = false
+function warnFallback(error: unknown) {
+  if (warnedAboutFallback) return
+  warnedAboutFallback = true
+  console.warn("[rate-limit] Shared Redis store unavailable; using in-memory fallback", error)
+}
+
+async function redisCheck(
+  config: { url: string; token: string },
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<RateLimitResult | null> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 3000)
+  try {
+    const response = await fetch(config.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(["EVAL", LUA_SCRIPT, "1", `bower:ratelimit:${key}`, String(windowMs)]),
+      signal: controller.signal,
+      cache: "no-store",
+    })
+    if (!response.ok) {
+      warnFallback(new Error(`Upstash HTTP ${response.status}`))
+      return null
+    }
+    const payload = (await response.json()) as { result?: [number, number]; error?: string }
+    if (payload.error || !Array.isArray(payload.result)) {
+      warnFallback(new Error(payload.error || "Unexpected Upstash response"))
+      return null
+    }
+    const count = Number(payload.result[0])
+    const ttlMs = Number(payload.result[1])
+    if (!Number.isFinite(count)) {
+      warnFallback(new Error("Unexpected Upstash count"))
+      return null
+    }
+    const ttl = Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : windowMs
+    return {
+      ok: count <= limit,
+      limit,
+      remaining: Math.max(0, limit - count),
+      resetInSeconds: Math.max(1, Math.ceil(ttl / 1000)),
+    }
+  } catch (error) {
+    warnFallback(error)
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+export interface RateLimitResult {
+  ok: boolean
+  limit: number
+  remaining: number
+  /** Seconds until the current window resets. */
+  resetInSeconds: number
+}
+
+/**
+ * Count one request against `key` and report whether it is allowed.
+ *
+ * @param key      an opaque identity for the caller (usually IP + purpose)
+ * @param limit    max requests allowed per window
+ * @param windowMs window length in milliseconds
+ */
+export async function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs = 60_000,
+): Promise<RateLimitResult> {
+  const config = redisConfig()
+  if (config) {
+    const result = await redisCheck(config, key, limit, windowMs)
+    if (result) return result
+  } else {
+    warnFallback(new Error("UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN are not set"))
+  }
+  return inMemoryCheck(key, limit, windowMs)
 }
 
 /**
@@ -99,7 +181,7 @@ export function clientIdentifier(request: {
   return "unknown"
 }
 
-/** Test helper — clears all counters. */
+/** Test helper — clears all in-memory counters. */
 export function resetRateLimits(): void {
   buckets.clear()
 }
