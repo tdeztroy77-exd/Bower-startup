@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabase/service"
 import { timingSafeEqualString } from "@/lib/crypto/field-encryption"
 import { checkRateLimit, clientIdentifier } from "@/lib/api/rate-limit"
+import { encryptRow } from "@/lib/crypto/pii-columns"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
   if (status === "failed") {
     patch.error = String(payload.failureReason ?? payload.failure_reason ?? "Gateway reported a failed delivery").slice(0, 300)
   }
-  const { error: updateError } = await service.from("sms_messages").update(patch).eq("id", row.id)
+  const { error: updateError } = await service.from("sms_messages").update(encryptRow("sms_messages", patch)).eq("id", row.id)
   if (updateError) return NextResponse.json({ error: "Could not update the message log" }, { status: 500 })
   return NextResponse.json({ ok: true, matched: 1, status })
 }
